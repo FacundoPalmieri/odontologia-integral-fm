@@ -40,22 +40,16 @@ public class ConsultationInstanceController {
     private final GetProsthesesByPatientUseCase getProsthesesByPatientUseCase;
     private final GetClinicalContextByPatientUseCase getClinicalContextByPatientUseCase;
     private final GetCatalogTreeUseCase getCatalogTreeUseCase;
-//    private final GetConsultationInstanceUseCase getConsultationInstanceUseCase;
-//    private final UpdateConsultationInstanceUseCase updateConsultationInstanceUseCase;
 
     ConsultationInstanceController(CreateConsultationInstanceUseCase createConsultationInstanceUseCase,
                                    GetProsthesesByPatientUseCase getProsthesesByPatientUseCase,
                                    GetClinicalContextByPatientUseCase getClinicalContextByPatientUseCase,
                                    GetCatalogTreeUseCase getCatalogTreeUseCase
-//                                   , GetConsultationInstanceUseCase getConsultationInstanceUseCase,
-//                                   UpdateConsultationInstanceUseCase updateConsultationInstanceUseCase
     ) {
         this.createConsultationInstanceUseCase = createConsultationInstanceUseCase;
         this.getProsthesesByPatientUseCase = getProsthesesByPatientUseCase;
         this.getClinicalContextByPatientUseCase = getClinicalContextByPatientUseCase;
         this.getCatalogTreeUseCase = getCatalogTreeUseCase;
-//        this.getConsultationInstanceUseCase = getConsultationInstanceUseCase;
-//        this.updateConsultationInstanceUseCase = updateConsultationInstanceUseCase;
     }
 
 
@@ -114,39 +108,4 @@ public class ConsultationInstanceController {
         Response<CatalogTreeResponseDTO> response = getCatalogTreeUseCase.execute(consultationInstanceId);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
-
-        /*
-    @Operation(summary = "Obtener detalle de instancia de consulta", description = "Devuelve el detalle de una instancia de consulta por ID.")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Instancia de consulta encontrada"),
-            @ApiResponse(responseCode = "401", description = "No autenticado."),
-            @ApiResponse(responseCode = "403", description = "No autorizado para acceder a este recurso."),
-            @ApiResponse(responseCode = "404", description = "Instancia de consulta no encontrada."),
-    })
-    @GetMapping("/{id}")
-    @OnlyAccessConsultationRead
-    public ResponseEntity<Response<ConsultationInstanceResponseDTO>> getById(@PathVariable Long id) {
-        Response<ConsultationInstanceResponseDTO> response = getConsultationInstanceUseCase.execute(id);
-        return new ResponseEntity<>(response, HttpStatus.OK);
-    }
-
-
-    @Operation(summary = "Corregir instancia de consulta", description = "Corrige el contenido de una instancia de consulta dentro de la ventana de tiempo permitida.")
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Instancia de consulta corregida"),
-            @ApiResponse(responseCode = "401", description = "No autenticado."),
-            @ApiResponse(responseCode = "403", description = "No autorizado para acceder a este recurso."),
-            @ApiResponse(responseCode = "404", description = "Instancia de consulta no encontrada."),
-            @ApiResponse(responseCode = "409", description = "Ventana de corrección vencida u otro conflicto de estado."),
-    })
-    @PutMapping("/{idConsultationInstance}")
-    @OnlyAccessConsultationUpdate
-    public ResponseEntity<Response<ConsultationInstanceBasicResponseDTO>> update(@PathVariable Long idConsultationInstance,
-                                                                             @Valid @RequestBody ConsultationInstanceUpdateRequestDTO consultationInstanceUpdateRequestDTO) {
-        Response<ConsultationInstanceBasicResponseDTO> response = updateConsultationInstanceUseCase.execute(idConsultationInstance, consultationInstanceUpdateRequestDTO);
-        return new ResponseEntity<>(response, HttpStatus.OK);
-    }
-
-
-     */
 }
