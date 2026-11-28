@@ -10,6 +10,8 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Request del create: tratamientos y prestaciones de la consulta. id presente = existente; ausente = nace ahora (D-21, D-22).
@@ -48,6 +50,44 @@ public record ConsultationInstanceCreateRequestDTO(
     public boolean isItemIdsUnique() {
         return noRepeatedIds(treatmentInstance == null ? List.of() : treatmentInstance.stream().filter(Objects::nonNull).map(TreatmentInstanceItemRequestDTO::id).toList())
                 && noRepeatedIds(prestation == null ? List.of() : prestation.stream().filter(Objects::nonNull).map(PrestationInstanceItemRequestDTO::id).toList());
+    }
+
+    /**
+     * Un tratamiento nuevo al que apunta el treatmentInstanceRef.tempId de alguna prestación nueva no trae condición:
+     * se deriva de sus prestaciones (D-64).
+     */
+    @AssertTrue(message = "consultationInstanceCreateRequestDTO.referencedNewTreatmentHasNoCondition")
+    public boolean isReferencedNewTreatmentHasNoCondition() {
+        Set<String> referencedTempIds = referencedTreatmentTempIds();
+        return newTreatments().noneMatch(item -> item.treatmentCondition() != null && isReferenced(item, referencedTempIds));
+    }
+
+    /**
+     * Un tratamiento nuevo que ninguna prestación referencia con treatmentInstanceRef trae su condición; también el
+     * que no tiene tempId, porque no se puede referenciar (D-64).
+     */
+    @AssertTrue(message = "consultationInstanceCreateRequestDTO.unreferencedNewTreatmentHasCondition")
+    public boolean isUnreferencedNewTreatmentHasCondition() {
+        Set<String> referencedTempIds = referencedTreatmentTempIds();
+        return newTreatments().allMatch(item -> item.treatmentCondition() != null || isReferenced(item, referencedTempIds));
+    }
+
+    private Stream<TreatmentInstanceItemRequestDTO> newTreatments() {
+        if (treatmentInstance == null) return Stream.empty();
+        return treatmentInstance.stream().filter(item -> item != null && item.id() == null);
+    }
+
+    /** Los tempId que apuntan a un tratamiento desde el treatmentInstanceRef de una prestación nueva; el origen no cuenta. */
+    private Set<String> referencedTreatmentTempIds() {
+        if (prestation == null) return Set.of();
+        return prestation.stream()
+                .filter(item -> item != null && item.id() == null && item.treatmentInstanceRef() != null && item.treatmentInstanceRef().tempId() != null)
+                .map(item -> item.treatmentInstanceRef().tempId())
+                .collect(Collectors.toSet());
+    }
+
+    private static boolean isReferenced(TreatmentInstanceItemRequestDTO item, Set<String> referencedTempIds) {
+        return item.tempId() != null && referencedTempIds.contains(item.tempId());
     }
 
     private static boolean isEmpty(List<?> list) {

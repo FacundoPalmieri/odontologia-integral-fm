@@ -343,7 +343,7 @@ public class CreateConsultationInstanceUseCase {
         }
     }
 
-    /** Paso 5: valida especialidad (D-61) y ubicación (D-08), crea el tratamiento con su alta en el historial (D-19, D-51). */
+    /** Paso 5: valida especialidad (D-61) y ubicación (D-08), crea el tratamiento y, si trae condición explícita, su fila de historial (D-19, D-51, D-64). */
     private TreatmentInstance createTreatmentInstance(TreatmentInstanceItemRequestDTO item, Patient patient, Dentist dentist, ConsultationInstance consultationInstance) {
         Treatment treatment = treatmentService.findById(item.treatmentId());
         validateTreatmentSpecialty(dentist, treatment);
@@ -353,7 +353,10 @@ public class CreateConsultationInstanceUseCase {
 
         TreatmentConditionType condition = item.treatmentCondition() != null ? item.treatmentCondition() : TreatmentConditionType.REQUIRED;
         TreatmentInstance created = treatmentInstanceRepository.save(TreatmentInstance.build(patient, scope, treatment, condition));
-        treatmentInstanceHistoryRepository.save(TreatmentInstanceHistory.build(created, consultationInstance, condition));
+        // D-64: sin condición explícita lo referencia una prestación; el paso 8 deriva la condición final y escribe su única fila.
+        if (item.treatmentCondition() != null) {
+            treatmentInstanceHistoryRepository.save(TreatmentInstanceHistory.build(created, consultationInstance, condition));
+        }
         return created;
     }
 

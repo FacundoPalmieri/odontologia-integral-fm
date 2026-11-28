@@ -511,11 +511,11 @@ class CreateConsultationInstanceUseCaseTest {
     // ─── Nacimiento (D-12, D-13, D-14, D-19, D-23, D-51) ──────────────────────
 
     /**
-     * CASO: TreatmentInstance nuevo (diente 16) + PrestationInstance nueva con 2 steps sobre él por tempId;
-     * calculateTreatmentCondition devuelve IN_PROGRESS.
-     * Regla: D-12, D-13 y Decisión 14 — una fila de historial por evento mecánico.
-     * Validación: 2 filas de TreatmentInstanceHistory (alta REQUIRED y derivación IN_PROGRESS) y 2 de
-     * PrestationStepInstanceHistory (una por step, con el estado de cada uno), las 4 con la misma ConsultationInstance.
+     * CASO: TreatmentInstance nuevo (diente 16) sin treatmentCondition + PrestationInstance nueva con 2 steps sobre él
+     * por tempId; calculateTreatmentCondition devuelve IN_PROGRESS.
+     * Regla: D-12, D-13, D-64 y Decisión 14 — un tratamiento nuevo deja una sola fila de historial, con la condición final.
+     * Validación: 1 fila de TreatmentInstanceHistory (IN_PROGRESS, la derivada; ninguna REQUIRED) y 2 de
+     * PrestationStepInstanceHistory (una por step, con el estado de cada uno), las 3 con la misma ConsultationInstance.
      * Sobre las entidades capturadas: el TreatmentInstance trae el paciente de la consulta, el Treatment pedido y la
      * condición IN_PROGRESS aplicada; la PrestationInstance trae paciente, tipo, el estado que devolvió
      * calculatePrestationInstanceStatus y scope vacío; cada historial de step apunta a un step de catálogo distinto.
@@ -545,10 +545,10 @@ class CreateConsultationInstanceUseCaseTest {
         assertThat(created.getObservation()).isEqualTo("observación");
         verify(treatmentInstanceRepository, atLeastOnceSave()).save(treatmentCaptor.capture());
         TreatmentInstance savedTreatment = lastOf(treatmentCaptor);
-        verify(treatmentInstanceHistoryRepository, times(2)).save(treatmentHistoryCaptor.capture());
+        verify(treatmentInstanceHistoryRepository, times(1)).save(treatmentHistoryCaptor.capture());
         List<TreatmentInstanceHistory> treatmentHistories = treatmentHistoryCaptor.getAllValues();
         assertThat(treatmentHistories).extracting(TreatmentInstanceHistory::getTreatmentCondition)
-                .containsExactly(TreatmentConditionType.REQUIRED, TreatmentConditionType.IN_PROGRESS);
+                .containsExactly(TreatmentConditionType.IN_PROGRESS);
         assertThat(treatmentHistories).allSatisfy(h -> {
             assertThat(h.getConsultationInstance()).isSameAs(created);
             assertThat(h.getTreatmentInstance()).isSameAs(savedTreatment);
@@ -593,32 +593,123 @@ class CreateConsultationInstanceUseCaseTest {
     }
 
     /**
-     * CASO: Tratamiento nuevo en REQUIRED + prestación nueva sobre él; calculateTreatmentCondition devuelve IN_PROGRESS.
-     * Regla: Decisión 14 — el alta y la derivación son dos eventos mecánicos distintos.
-     * Validación: 2 filas de historial del tratamiento, en orden REQUIRED y después IN_PROGRESS, ambas con la misma
-     * ConsultationInstance; el TreatmentInstance guardado queda con la condición IN_PROGRESS aplicada (no solo el
-     * historial). calculateTreatmentCondition es un thenAnswer que devuelve IN_PROGRESS solo si la lista recibida trae la
-     * prestación nueva: un use case que deriva con la lista incompleta recibe REQUIRED y el test falla.
+     * CASO: Tratamiento nuevo (diente 16) sin treatmentCondition + prestación nueva sobre él por tempId;
+     * calculateTreatmentCondition devuelve IN_PROGRESS.
+     * Regla: D-64 y Decisión 14 — el tratamiento referenciado deja una sola fila de historial, la de la condición derivada.
+     * Validación: exactamente 1 fila de TreatmentInstanceHistory para ese tratamiento, con IN_PROGRESS y la
+     * ConsultationInstance creada; ninguna fila con REQUIRED. El TreatmentInstance guardado queda con la condición
+     * IN_PROGRESS aplicada (no solo el historial). calculateTreatmentCondition es un thenAnswer que devuelve IN_PROGRESS
+     * solo si la lista recibida trae la prestación nueva: un use case que deriva con la lista incompleta recibe REQUIRED
+     * y el test falla.
      */
     @Test
-    void execute_treatmentWithPrestationInSameRequest_writesBirthAndDerivationEvents() {
+    void execute_treatmentWithPrestationInSameRequest_writesSingleDerivedEvent() {
         when(treatmentInstanceDomainService.calculateTreatmentCondition(anyList())).thenAnswer(inv ->
                 containsNewPrestation(inv.getArgument(0)) ? TreatmentConditionType.IN_PROGRESS : TreatmentConditionType.REQUIRED);
         ConsultationInstanceCreateRequestDTO dto = request(
-                List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, TreatmentConditionType.REQUIRED)),
+                List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
                         new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
         verify(consultationInstanceRepository).save(consultationInstanceCaptor.capture());
+        verify(treatmentInstanceRepository, atLeastOnceSave()).save(treatmentCaptor.capture());
+        verify(treatmentInstanceHistoryRepository, times(1)).save(treatmentHistoryCaptor.capture());
+        TreatmentInstanceHistory history = treatmentHistoryCaptor.getValue();
+        assertThat(history.getTreatmentCondition()).isEqualTo(TreatmentConditionType.IN_PROGRESS);
+        assertThat(history.getConsultationInstance()).isSameAs(consultationInstanceCaptor.getValue());
+        assertThat(history.getTreatmentInstance()).isSameAs(lastOf(treatmentCaptor));
+        assertThat(lastOf(treatmentCaptor).getTreatmentCondition()).isEqualTo(TreatmentConditionType.IN_PROGRESS);
+    }
+
+    /**
+     * CASO: treatmentInstance[{tempId: null, tooth [26], REQUIRED}] y prestation[] vacía (un diagnóstico que queda
+     * pendiente para una consulta próxima).
+     * Regla: D-64 — un tratamiento con condición explícita deja su fila de alta y no se deriva (no hay prestación).
+     * Validación: el TreatmentInstance guardado queda REQUIRED; exactamente 1 fila de TreatmentInstanceHistory, con
+     * REQUIRED y la ConsultationInstance creada; calculateTreatmentCondition nunca se invoca.
+     */
+    @Test
+    void execute_birthRequiredTreatmentAlone_writesSingleRequiredEvent() {
+        ConsultationInstanceCreateRequestDTO dto = request(
+                List.of(newTreatment(null, scope(Tooth.T26), 5L, TreatmentConditionType.REQUIRED)),
+                List.of());
+
+        useCase.execute(dto);
+
+        verify(consultationInstanceRepository).save(consultationInstanceCaptor.capture());
+        verify(treatmentInstanceRepository, atLeastOnceSave()).save(treatmentCaptor.capture());
+        assertThat(lastOf(treatmentCaptor).getTreatmentCondition()).isEqualTo(TreatmentConditionType.REQUIRED);
+        verify(treatmentInstanceHistoryRepository, times(1)).save(treatmentHistoryCaptor.capture());
+        TreatmentInstanceHistory history = treatmentHistoryCaptor.getValue();
+        assertThat(history.getTreatmentCondition()).isEqualTo(TreatmentConditionType.REQUIRED);
+        assertThat(history.getConsultationInstance()).isSameAs(consultationInstanceCaptor.getValue());
+        verify(treatmentInstanceDomainService, never()).calculateTreatmentCondition(any());
+    }
+
+    /**
+     * CASO: Tratamiento nuevo (diente 16) sin treatmentCondition + prestación nueva sobre él por tempId con todos sus
+     * steps FINISHED; calculatePrestationInstanceStatus devuelve FINISHED y calculateTreatmentCondition devuelve FINISHED
+     * solo si la lista recibida trae la prestación nueva (si no, REQUIRED).
+     * Regla: D-64 y Decisión 14 — un tratamiento que nace y termina en el mismo request deja una sola fila, la FINISHED.
+     * Validación: el TreatmentInstance guardado queda FINISHED; exactamente 1 fila de TreatmentInstanceHistory, con
+     * FINISHED; ninguna con REQUIRED ni con IN_PROGRESS.
+     */
+    @Test
+    void execute_treatmentBornAndFinishedInSameRequest_writesSingleFinishedEvent() {
+        when(prestationInstanceDomainService.calculatePrestationInstanceStatus(any(), any())).thenReturn(PrestationInstanceStatus.FINISHED);
+        when(treatmentInstanceDomainService.calculateTreatmentCondition(anyList())).thenAnswer(inv ->
+                containsNewPrestation(inv.getArgument(0)) ? TreatmentConditionType.FINISHED : TreatmentConditionType.REQUIRED);
+        ConsultationInstanceCreateRequestDTO dto = request(
+                List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
+                List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.FINISHED),
+                        new StepItemRequestDTO(null, STEP_2, PrestationStepStatus.FINISHED))));
+
+        useCase.execute(dto);
+
+        verify(treatmentInstanceRepository, atLeastOnceSave()).save(treatmentCaptor.capture());
+        assertThat(lastOf(treatmentCaptor).getTreatmentCondition()).isEqualTo(TreatmentConditionType.FINISHED);
+        verify(treatmentInstanceHistoryRepository, times(1)).save(treatmentHistoryCaptor.capture());
+        assertThat(treatmentHistoryCaptor.getValue().getTreatmentCondition()).isEqualTo(TreatmentConditionType.FINISHED);
+        assertThat(treatmentHistoryCaptor.getAllValues()).extracting(TreatmentInstanceHistory::getTreatmentCondition)
+                .doesNotContain(TreatmentConditionType.REQUIRED, TreatmentConditionType.IN_PROGRESS);
+    }
+
+    /**
+     * CASO: Dos tratamientos nuevos: uno en el diente 26 con REQUIRED y sin prestación, y otro en el 16 sin condición
+     * con una prestación nueva por tempId que lo deriva a IN_PROGRESS.
+     * Regla: D-64 y Decisión 14 — cada tratamiento nuevo deja una sola fila, el explícito con su condición y el
+     * referenciado con la derivada.
+     * Validación: exactamente 2 filas de TreatmentInstanceHistory: una REQUIRED cuyo getTreatmentInstance() es el del 26
+     * y una IN_PROGRESS cuyo getTreatmentInstance() es el del 16. El del 26 queda REQUIRED y el del 16 IN_PROGRESS.
+     * calculateTreatmentCondition es un thenAnswer que devuelve IN_PROGRESS solo si la lista recibida trae la prestación nueva.
+     */
+    @Test
+    void execute_explicitAndReferencedTreatmentsInSameRequest_eachWritesSingleEvent() {
+        when(treatmentInstanceDomainService.calculateTreatmentCondition(anyList())).thenAnswer(inv ->
+                containsNewPrestation(inv.getArgument(0)) ? TreatmentConditionType.IN_PROGRESS : TreatmentConditionType.REQUIRED);
+        ConsultationInstanceCreateRequestDTO dto = request(
+                List.of(newTreatment(null, scope(Tooth.T26), 5L, TreatmentConditionType.REQUIRED),
+                        newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
+                List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+
+        useCase.execute(dto);
+
+        verify(treatmentInstanceRepository, atLeastOnceSave()).save(treatmentCaptor.capture());
+        TreatmentInstance tooth26 = savedTreatmentOnTooth(Tooth.T26);
+        TreatmentInstance tooth16 = savedTreatmentOnTooth(Tooth.T16);
+        assertThat(tooth26.getTreatmentCondition()).isEqualTo(TreatmentConditionType.REQUIRED);
+        assertThat(tooth16.getTreatmentCondition()).isEqualTo(TreatmentConditionType.IN_PROGRESS);
         verify(treatmentInstanceHistoryRepository, times(2)).save(treatmentHistoryCaptor.capture());
         List<TreatmentInstanceHistory> histories = treatmentHistoryCaptor.getAllValues();
-        assertThat(histories).extracting(TreatmentInstanceHistory::getTreatmentCondition)
-                .containsExactly(TreatmentConditionType.REQUIRED, TreatmentConditionType.IN_PROGRESS);
-        assertThat(histories).allSatisfy(h -> assertThat(h.getConsultationInstance()).isSameAs(consultationInstanceCaptor.getValue()));
-        verify(treatmentInstanceRepository, atLeastOnceSave()).save(treatmentCaptor.capture());
-        assertThat(lastOf(treatmentCaptor).getTreatmentCondition()).isEqualTo(TreatmentConditionType.IN_PROGRESS);
+        assertThat(histories).hasSize(2);
+        assertThat(histories).filteredOn(h -> h.getTreatmentInstance() == tooth26)
+                .extracting(TreatmentInstanceHistory::getTreatmentCondition).containsExactly(TreatmentConditionType.REQUIRED);
+        assertThat(histories).filteredOn(h -> h.getTreatmentInstance() == tooth16)
+                .extracting(TreatmentInstanceHistory::getTreatmentCondition).containsExactly(TreatmentConditionType.IN_PROGRESS);
     }
 
     // ─── Referencias por tempId (D-23, D-38) ──────────────────────────────────
