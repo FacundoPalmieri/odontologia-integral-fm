@@ -47,6 +47,7 @@ public class TreatmentInstance extends AuditableJPA {
     @Audited(targetAuditMode = RelationTargetAuditMode.NOT_AUDITED)
     private Treatment treatment;
 
+    /** Se deriva de las prestaciones. Solo viaja explícita al nacer sin prestación (REQUIRED o PREEXISTING) o al cerrar un REQUIRED (REPLACED o CANCELED). */
     @Enumerated(EnumType.STRING)
     @Column(name = "treatment_condition", nullable = false)
     private TreatmentConditionType treatmentCondition;

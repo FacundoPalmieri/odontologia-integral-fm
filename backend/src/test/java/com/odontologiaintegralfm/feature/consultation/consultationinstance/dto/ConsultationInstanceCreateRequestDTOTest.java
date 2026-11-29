@@ -1,15 +1,14 @@
 package com.odontologiaintegralfm.feature.consultation.consultationinstance.dto;
 
-import com.odontologiaintegralfm.feature.consultation.consultationinstance.dto.ConsultationInstanceCreateRequestDTO;
+import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.StepItemRequestDTO;
+import com.odontologiaintegralfm.feature.consultation.scope.dto.ScopeRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.treatment.enums.TreatmentConditionType;
-import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.PrestationInstanceItemDTO;
-import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.StepItemDTO;
+import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.PrestationInstanceItemRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.enums.PrestationStepStatus;
-import com.odontologiaintegralfm.feature.consultation.scope.dto.ScopeDTO;
 import com.odontologiaintegralfm.feature.consultation.scope.enums.Maxillary;
 import com.odontologiaintegralfm.feature.consultation.scope.enums.Quadrant;
 import com.odontologiaintegralfm.feature.consultation.scope.enums.Tooth;
-import com.odontologiaintegralfm.feature.consultation.treatmentinstance.dto.TreatmentInstanceItemDTO;
+import com.odontologiaintegralfm.feature.consultation.treatmentinstance.dto.TreatmentInstanceItemRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.treatmentinstance.dto.TreatmentInstanceRefDTO;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
@@ -19,6 +18,8 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.util.List;
 
@@ -54,32 +55,44 @@ class ConsultationInstanceCreateRequestDTOTest {
                 .toList();
     }
 
-    /** Tratamiento que nace: diente 16, treatmentId 5, condición ausente (REQUIRED por default). */
-    private static TreatmentInstanceItemDTO newTreatment(String tempId) {
-        return new TreatmentInstanceItemDTO(null, tempId,
-                new ScopeDTO(List.of(Tooth.T16), null, null, null, null), 5L, null);
+    /** Tratamiento que nace: diente 16, treatmentId 5, sin condición (solo es válido si una prestación lo referencia, D-64). */
+    private static TreatmentInstanceItemRequestDTO newTreatment(String tempId) {
+        return newTreatment(tempId, null);
+    }
+
+    /** Tratamiento que nace: diente 16, treatmentId 5, con la condición indicada (válido si ninguna prestación lo referencia, D-64). */
+    private static TreatmentInstanceItemRequestDTO newTreatment(String tempId, TreatmentConditionType condition) {
+        return new TreatmentInstanceItemRequestDTO(null, tempId,
+                new ScopeRequestDTO(List.of(Tooth.T16), null, null, null, null), 5L, condition);
     }
 
     /** Tratamiento existente en REQUIRED que se cierra por REPLACED. */
-    private static TreatmentInstanceItemDTO existingTreatment(Long id) {
-        return new TreatmentInstanceItemDTO(id, null, null, null, TreatmentConditionType.REPLACED);
+    private static TreatmentInstanceItemRequestDTO existingTreatment(Long id) {
+        return new TreatmentInstanceItemRequestDTO(id, null, null, null, TreatmentConditionType.REPLACED);
     }
 
     /** Prestación existente que avanza un step. */
-    private static PrestationInstanceItemDTO existingPrestation(Long id) {
-        return new PrestationInstanceItemDTO(id, null, null, null, null, null, null, null,
-                List.of(new StepItemDTO(9L, null, PrestationStepStatus.FINISHED)));
+    private static PrestationInstanceItemRequestDTO existingPrestation(Long id) {
+        return new PrestationInstanceItemRequestDTO(id, null, null, null, null, null, null, null,
+                List.of(new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED)));
     }
 
     /** Prestación que nace sobre el tratamiento naciente identificado por tempId. */
-    private static PrestationInstanceItemDTO newPrestationOnTemp(Long typeId, String tempId, Long stepId) {
-        return new PrestationInstanceItemDTO(null, typeId, new TreatmentInstanceRefDTO(null, tempId),
+    private static PrestationInstanceItemRequestDTO newPrestationOnTemp(Long typeId, String tempId, Long stepId) {
+        return new PrestationInstanceItemRequestDTO(null, typeId, new TreatmentInstanceRefDTO(null, tempId),
                 null, null, null, null, null,
-                List.of(new StepItemDTO(null, stepId, PrestationStepStatus.IN_PROGRESS)));
+                List.of(new StepItemRequestDTO(null, stepId, PrestationStepStatus.IN_PROGRESS)));
     }
 
-    private static ConsultationInstanceCreateRequestDTO request(List<TreatmentInstanceItemDTO> treatments,
-                                                                List<PrestationInstanceItemDTO> prestations) {
+    /** Prestación que nace sobre un tratamiento ya persistido, referenciado por id. */
+    private static PrestationInstanceItemRequestDTO newPrestationOnExistingTreatment(Long treatmentInstanceId) {
+        return new PrestationInstanceItemRequestDTO(null, 3L, new TreatmentInstanceRefDTO(treatmentInstanceId, null),
+                null, null, null, null, null,
+                List.of(new StepItemRequestDTO(null, 3L, PrestationStepStatus.IN_PROGRESS)));
+    }
+
+    private static ConsultationInstanceCreateRequestDTO request(List<TreatmentInstanceItemRequestDTO> treatments,
+                                                                List<PrestationInstanceItemRequestDTO> prestations) {
         return new ConsultationInstanceCreateRequestDTO(1L, null, treatments, prestations);
     }
 
@@ -109,14 +122,15 @@ class ConsultationInstanceCreateRequestDTOTest {
     }
 
     /**
-     * CASO: Dos tratamientos nuevos del diente 16 con el mismo tempId "tmp-1".
+     * CASO: Dos tratamientos nuevos del diente 16 con el mismo tempId "tmp-1", los dos con treatmentCondition REQUIRED (sin prestación, D-64).
      * Regla: D-23 — los tempId de un mismo request son únicos, si no la prestación quedaría colgada del tratamiento equivocado.
      * Validación: una única violación con propertyPath tempIdsUnique.
      */
     @Test
     void isTempIdsUnique_duplicatedTempId_returnsFalse() {
         ConsultationInstanceCreateRequestDTO dto = request(
-                List.of(newTreatment("tmp-1"), newTreatment("tmp-1")), List.of());
+                List.of(newTreatment("tmp-1", TreatmentConditionType.REQUIRED), newTreatment("tmp-1", TreatmentConditionType.REQUIRED)),
+                List.of());
 
         assertThat(paths(dto)).containsExactly("tempIdsUnique");
     }
@@ -181,7 +195,7 @@ class ConsultationInstanceCreateRequestDTOTest {
      */
     @Test
     void prestation_nestedItemInvalid_violatesThroughCascade() {
-        PrestationInstanceItemDTO withoutSteps = new PrestationInstanceItemDTO(812L, null, null, null, null,
+        PrestationInstanceItemRequestDTO withoutSteps = new PrestationInstanceItemRequestDTO(812L, null, null, null, null,
                 null, null, null, List.of());
 
         assertThat(paths(request(List.of(), List.of(withoutSteps)))).containsExactly("prestation[0].steps");
@@ -189,7 +203,7 @@ class ConsultationInstanceCreateRequestDTOTest {
 
     /**
      * CASO: Bety solo con una Consulta (treatmentInstance = null y un prestation[] válido), y el caso inverso
-     * (prestation = null con un treatmentInstance[] válido).
+     * (prestation = null con un treatmentInstance[] válido, cuyo tratamiento nuevo trae treatmentCondition REQUIRED, D-64).
      * Regla: D-31 — una de las dos listas puede venir null y se trata como vacía; las reglas tempIdsUnique e itemIdsUnique
      * tienen que ser null-safe con una sola lista null.
      * Validación: ninguna violación en ninguno de los dos requests. Si una regla no es null-safe, el Validator
@@ -198,11 +212,11 @@ class ConsultationInstanceCreateRequestDTOTest {
     @Test
     void nullTreatmentOrPrestationList_withOtherListPopulated_noViolations() {
         assertThat(paths(request(null, List.of(existingPrestation(812L))))).isEmpty();
-        assertThat(paths(request(List.of(newTreatment("tmp-1")), null))).isEmpty();
+        assertThat(paths(request(List.of(newTreatment("tmp-1", TreatmentConditionType.REQUIRED)), null))).isEmpty();
     }
 
     /**
-     * CASO: Request válido salvo un tratamiento nuevo de Bety (treatmentId 5) cuyo scope trae diente 16 y cuadrante a la vez.
+     * CASO: Request válido salvo un tratamiento nuevo de Bety (treatmentId 5) cuyo scope trae diente 16 y cuadrante a la vez (el tratamiento trae treatmentCondition REQUIRED, D-64).
      * Regla: D-10 — un scope tiene a lo sumo un grupo de ubicación; el @Valid del request tiene que bajar
      * a treatmentInstance[] y de ahí al scope.
      * Validación: una única violación con propertyPath treatmentInstance[0].scope.singleLocationGroup. Si falta
@@ -210,8 +224,8 @@ class ConsultationInstanceCreateRequestDTOTest {
      */
     @Test
     void treatmentInstance_nestedScopeInvalid_violatesThroughCascade() {
-        TreatmentInstanceItemDTO twoGroups = new TreatmentInstanceItemDTO(null, "tmp-1",
-                new ScopeDTO(List.of(Tooth.T16), null, Quadrant.UPPER_RIGHT, null, null), 5L, null);
+        TreatmentInstanceItemRequestDTO twoGroups = new TreatmentInstanceItemRequestDTO(null, "tmp-1",
+                new ScopeRequestDTO(List.of(Tooth.T16), null, Quadrant.UPPER_RIGHT, null, null), 5L, TreatmentConditionType.REQUIRED);
 
         assertThat(paths(request(List.of(twoGroups), List.of()))).containsExactly("treatmentInstance[0].scope.singleLocationGroup");
     }
@@ -226,9 +240,9 @@ class ConsultationInstanceCreateRequestDTOTest {
      */
     @Test
     void prestation_nestedScopeInvalid_violatesThroughCascade() {
-        PrestationInstanceItemDTO withTwoGroupScope = new PrestationInstanceItemDTO(null, 3L, null,
-                new ScopeDTO(null, null, Quadrant.UPPER_RIGHT, Maxillary.UPPER, null), null, null, null, null,
-                List.of(new StepItemDTO(null, 3L, PrestationStepStatus.IN_PROGRESS)));
+        PrestationInstanceItemRequestDTO withTwoGroupScope = new PrestationInstanceItemRequestDTO(null, 3L, null,
+                new ScopeRequestDTO(null, null, Quadrant.UPPER_RIGHT, Maxillary.UPPER, null), null, null, null, null,
+                List.of(new StepItemRequestDTO(null, 3L, PrestationStepStatus.IN_PROGRESS)));
 
         assertThat(paths(request(List.of(), List.of(withTwoGroupScope)))).containsExactly("prestation[0].scope.singleLocationGroup");
     }
@@ -242,9 +256,9 @@ class ConsultationInstanceCreateRequestDTOTest {
      */
     @Test
     void prestation_nestedTreatmentRefInvalid_violatesThroughCascade() {
-        PrestationInstanceItemDTO withBadRef = new PrestationInstanceItemDTO(null, 3L,
+        PrestationInstanceItemRequestDTO withBadRef = new PrestationInstanceItemRequestDTO(null, 3L,
                 new TreatmentInstanceRefDTO(145L, "tmp-1"), null, null, null, null, null,
-                List.of(new StepItemDTO(null, 3L, PrestationStepStatus.IN_PROGRESS)));
+                List.of(new StepItemRequestDTO(null, 3L, PrestationStepStatus.IN_PROGRESS)));
 
         assertThat(paths(request(List.of(), List.of(withBadRef))))
                 .containsExactly("prestation[0].treatmentInstanceRef.exactlyOneIdentifier");
@@ -259,9 +273,9 @@ class ConsultationInstanceCreateRequestDTOTest {
      */
     @Test
     void prestation_nestedOriginRefInvalid_violatesThroughCascade() {
-        PrestationInstanceItemDTO withBadOrigin = new PrestationInstanceItemDTO(null, 3L,
+        PrestationInstanceItemRequestDTO withBadOrigin = new PrestationInstanceItemRequestDTO(null, 3L,
                 new TreatmentInstanceRefDTO(null, "tmp-1"), null, new TreatmentInstanceRefDTO(145L, "tmp-2"),
-                null, null, null, List.of(new StepItemDTO(null, 3L, PrestationStepStatus.IN_PROGRESS)));
+                null, null, null, List.of(new StepItemRequestDTO(null, 3L, PrestationStepStatus.IN_PROGRESS)));
 
         assertThat(paths(request(List.of(newTreatment("tmp-1")), List.of(withBadOrigin))))
                 .containsExactly("prestation[0].originTreatmentInstanceRef.exactlyOneIdentifier");
@@ -282,15 +296,128 @@ class ConsultationInstanceCreateRequestDTOTest {
     }
 
     /**
-     * CASO: Request válido (un tratamiento nuevo de Bety) salvo consultationId = null.
+     * CASO: Request válido (un tratamiento nuevo de Bety con treatmentCondition REQUIRED, D-64) salvo consultationId = null.
      * Regla: el request tiene que identificar a qué consulta pertenece la instancia.
      * Validación: una única violación con propertyPath consultationId.
      */
     @Test
     void consultationId_null_violatesNotNull() {
         ConsultationInstanceCreateRequestDTO dto = new ConsultationInstanceCreateRequestDTO(
-                null, null, List.of(newTreatment("tmp-1")), List.of());
+                null, null, List.of(newTreatment("tmp-1", TreatmentConditionType.REQUIRED)), List.of());
 
         assertThat(paths(dto)).containsExactly("consultationId");
+    }
+
+    /**
+     * CASO: El tratamiento nuevo "tmp-1" del diente 16 de Bety trae una condición explícita (REQUIRED, y aparte PREEXISTING)
+     * y una prestación nueva lo referencia con treatmentInstanceRef.tempId "tmp-1".
+     * Regla: D-64 — si una prestación del request referencia al tratamiento nuevo, la condición se deriva y el request no la trae.
+     * Validación: en los dos valores, una única violación con propertyPath referencedNewTreatmentHasNoCondition
+     * (y por lo tanto ninguna con unreferencedNewTreatmentHasCondition). Si falta el @AssertTrue, o la regla no mira
+     * el tempId de las prestaciones, la violación no aparece y el test falla.
+     */
+    @ParameterizedTest
+    @EnumSource(value = TreatmentConditionType.class, names = {"REQUIRED", "PREEXISTING"})
+    void isReferencedNewTreatmentHasNoCondition_referencedWithExplicitCondition_returnsFalse(TreatmentConditionType condition) {
+        ConsultationInstanceCreateRequestDTO dto = request(
+                List.of(newTreatment("tmp-1", condition)),
+                List.of(newPrestationOnTemp(3L, "tmp-1", 3L)));
+
+        assertThat(paths(dto)).containsExactly("referencedNewTreatmentHasNoCondition");
+    }
+
+    /**
+     * CASO: El ejemplo de Bety con la caries del 16: tratamiento nuevo "tmp-1" sin treatmentCondition y una
+     * prestación nueva que lo referencia con treatmentInstanceRef.tempId "tmp-1".
+     * Regla: D-64 — un tratamiento referenciado deriva su condición y no la trae.
+     * Validación: ninguna violación con propertyPath referencedNewTreatmentHasNoCondition ni unreferencedNewTreatmentHasCondition.
+     */
+    @Test
+    void isReferencedNewTreatmentHasNoCondition_referencedWithoutCondition_returnsTrue() {
+        ConsultationInstanceCreateRequestDTO dto = request(
+                List.of(newTreatment("tmp-1")),
+                List.of(newPrestationOnTemp(3L, "tmp-1", 3L)));
+
+        assertThat(paths(dto)).doesNotContain("referencedNewTreatmentHasNoCondition", "unreferencedNewTreatmentHasCondition");
+    }
+
+    /**
+     * CASO: Dos requests. Uno con un tratamiento nuevo "tmp-1" sin condición y ninguna prestación que lo referencie;
+     * otro con un tratamiento nuevo sin tempId y sin condición (con una prestación sobre un tratamiento existente, id 300).
+     * Regla: D-64 — sin prestación no hay de donde derivar la condición; el tratamiento sin tempId no se puede referenciar.
+     * Validación: en los dos, una única violación con propertyPath unreferencedNewTreatmentHasCondition. Si falta el
+     * @AssertTrue, o el tratamiento sin tempId se da por referenciado, la violación no aparece y el test falla.
+     */
+    @Test
+    void isUnreferencedNewTreatmentHasCondition_noConditionAndNoReference_returnsFalse() {
+        ConsultationInstanceCreateRequestDTO withTempIdNoReference = request(
+                List.of(newTreatment("tmp-1")), List.of());
+        ConsultationInstanceCreateRequestDTO withoutTempId = request(
+                List.of(newTreatment(null)), List.of(newPrestationOnExistingTreatment(300L)));
+
+        assertThat(paths(withTempIdNoReference)).containsExactly("unreferencedNewTreatmentHasCondition");
+        assertThat(paths(withoutTempId)).containsExactly("unreferencedNewTreatmentHasCondition");
+    }
+
+    /**
+     * CASO: Tratamiento nuevo del diente 16 de Bety con condición explícita (REQUIRED, y aparte PREEXISTING) y ninguna
+     * prestación que lo referencie (un diagnóstico pendiente o un hecho clínico previo).
+     * Regla: D-64 — sin prestación que lo referencie, el tratamiento trae su condición.
+     * Validación: en los dos valores, ninguna violación con propertyPath unreferencedNewTreatmentHasCondition ni
+     * referencedNewTreatmentHasNoCondition.
+     */
+    @ParameterizedTest
+    @EnumSource(value = TreatmentConditionType.class, names = {"REQUIRED", "PREEXISTING"})
+    void isUnreferencedNewTreatmentHasCondition_explicitConditionAndNoReference_returnsTrue(TreatmentConditionType condition) {
+        ConsultationInstanceCreateRequestDTO dto = request(
+                List.of(newTreatment("tmp-1", condition)), List.of());
+
+        assertThat(paths(dto)).doesNotContain("unreferencedNewTreatmentHasCondition", "referencedNewTreatmentHasNoCondition");
+    }
+
+    /**
+     * CASO: El ejemplo de Alan. Primer request: prótesis nueva "protesis" PREEXISTING referenciada por una prestación
+     * solo con originTreatmentInstanceRef "protesis", y "agregado-11" nuevo sin condición referenciado por otra
+     * prestación con treatmentInstanceRef "agregado-11". Segundo request: un tratamiento nuevo "protesis" sin condición
+     * referenciado solo como origen.
+     * Regla: D-64 — el originTreatmentInstanceRef no cuenta como referencia, porque no deriva la condición del origen.
+     * Validación: en el primero, ninguna violación de las dos reglas; en el segundo, una única violación con propertyPath
+     * unreferencedNewTreatmentHasCondition. Si la regla contara el origen como referencia, el segundo no violaría.
+     */
+    @Test
+    void newTreatmentCondition_originReferenceDoesNotCountAsReference() {
+        PrestationInstanceItemRequestDTO onlyOrigin = new PrestationInstanceItemRequestDTO(null, 3L, null, null,
+                new TreatmentInstanceRefDTO(null, "protesis"), null, null, null,
+                List.of(new StepItemRequestDTO(null, 3L, PrestationStepStatus.IN_PROGRESS)));
+
+        ConsultationInstanceCreateRequestDTO alan = request(
+                List.of(newTreatment("protesis", TreatmentConditionType.PREEXISTING), newTreatment("agregado-11")),
+                List.of(onlyOrigin, newPrestationOnTemp(4L, "agregado-11", 5L)));
+        ConsultationInstanceCreateRequestDTO originOnlyWithoutCondition = request(
+                List.of(newTreatment("protesis")), List.of(onlyOrigin));
+
+        assertThat(paths(alan)).doesNotContain("referencedNewTreatmentHasNoCondition", "unreferencedNewTreatmentHasCondition");
+        assertThat(paths(originOnlyWithoutCondition)).containsExactly("unreferencedNewTreatmentHasCondition");
+    }
+
+    /**
+     * CASO: Un tratamiento existente de Bety (id 145, cerrado por REPLACED) que trae ademas tempId "tmp-1", y una
+     * prestacion nueva con treatmentInstanceRef.tempId "tmp-1". En un request real ese tempId junto al id da
+     * existingOnlyCondition; aca esta a proposito, porque es lo unico que hace saltar la regla si evalua los items con id.
+     * Regla: D-64 — los tratamientos con id no entran en la regla; su condicion la define D-33.
+     * Validacion: ninguna violacion con propertyPath referencedNewTreatmentHasNoCondition ni
+     * unreferencedNewTreatmentHasCondition. La violacion existingOnlyCondition del propio item puede aparecer y no se
+     * afirma. Si la regla evaluara tambien los items con id, el 145 (tempId referenciado y con condicion) dispararia
+     * referencedNewTreatmentHasNoCondition.
+     */
+    @Test
+    void newTreatmentCondition_existingTreatmentIsNotEvaluated() {
+        TreatmentInstanceItemRequestDTO existingWithTempId = new TreatmentInstanceItemRequestDTO(145L, "tmp-1", null, null,
+                TreatmentConditionType.REPLACED);
+
+        ConsultationInstanceCreateRequestDTO dto = request(
+                List.of(existingWithTempId), List.of(newPrestationOnTemp(3L, "tmp-1", 3L)));
+
+        assertThat(paths(dto)).doesNotContain("referencedNewTreatmentHasNoCondition", "unreferencedNewTreatmentHasCondition");
     }
 }

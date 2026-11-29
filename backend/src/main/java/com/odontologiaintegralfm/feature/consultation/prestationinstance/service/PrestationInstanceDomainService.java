@@ -5,7 +5,7 @@ import com.odontologiaintegralfm.feature.consultation.prestation.enums.Prestatio
 import com.odontologiaintegralfm.feature.consultation.prestation.model.PrestationStep;
 import com.odontologiaintegralfm.feature.consultation.prestation.model.PrestationType;
 import com.odontologiaintegralfm.feature.consultation.prestation.service.PrestationStepService;
-import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.StepItemDTO;
+import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.StepItemRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.enums.PrestationInstanceStatus;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.enums.PrestationStepStatus;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.model.PrestationInstance;
@@ -13,6 +13,7 @@ import com.odontologiaintegralfm.feature.consultation.prestationinstance.model.P
 import com.odontologiaintegralfm.feature.consultation.scope.enums.Maxillary;
 import com.odontologiaintegralfm.feature.consultation.scope.model.Scope;
 import com.odontologiaintegralfm.feature.consultation.scope.service.ScopeDomainService;
+import com.odontologiaintegralfm.feature.consultation.treatment.model.Treatment;
 import com.odontologiaintegralfm.feature.consultation.treatmentinstance.dto.TreatmentInstanceRefDTO;
 import com.odontologiaintegralfm.feature.consultation.treatmentinstance.model.TreatmentInstance;
 import com.odontologiaintegralfm.shared.enums.LogLevel;
@@ -131,7 +132,7 @@ public class PrestationInstanceDomainService {
      * cadena cuenta como antecedente válido.
      */
     public void validateStepAdvancement(PrestationInstance prestationInstance, List<PrestationStep> catalogSteps,
-                                        List<PrestationStepInstance> stepInstancesPersistidos, List<StepItemDTO> stepItems) {
+                                        List<PrestationStepInstance> stepInstancesPersistidos, List<StepItemRequestDTO> stepItems) {
         Long prestationId = prestationInstance != null ? prestationInstance.getId() : null;
         if (prestationInstance != null && prestationInstance.getStatus() != PrestationInstanceStatus.IN_PROGRESS) {
             throw new ConflictException("exception.prestationInstanceDomainService.validateStepAdvancement.notInProgress.user", new Object[]{prestationId}, "exception.prestationInstanceDomainService.validateStepAdvancement.notInProgress.log", new Object[]{prestationId, prestationInstance.getStatus(), "PrestationInstanceDomainService", "validateStepAdvancement"}, LogLevel.ERROR);
@@ -146,7 +147,7 @@ public class PrestationInstanceDomainService {
         }
 
         List<ItemWithStep> items = new ArrayList<>();
-        for (StepItemDTO item : stepItems) {
+        for (StepItemRequestDTO item : stepItems) {
             if (item.id() != null) {
                 PrestationStepInstance persisted = persistedByInstanceId.get(item.id());
                 if (persisted == null) {
@@ -213,6 +214,25 @@ public class PrestationInstanceDomainService {
         }
     }
 
+
+    /**
+     * Si el catálogo del tipo tiene tratamientos ({@code PrestationType.treatments} no vacío), la prestación que nace
+     * tiene que colgar de un tratamiento cuyo {@code Treatment} sea uno de ellos (D-63). Sin tratamientos en el catálogo
+     * la regla no aplica. El {@code Treatment} se compara por id.
+     */
+    public void validateTreatmentAllowedForType(PrestationType type, TreatmentInstance treatmentInstance) {
+        Set<Treatment> catalogTreatments = type.getTreatments();
+        if (catalogTreatments == null || catalogTreatments.isEmpty()) {
+            return;
+        }
+        if (treatmentInstance == null) {
+            throw new ConflictException("exception.prestationInstanceDomainService.validateTreatmentAllowedForType.treatmentRequired.user", new Object[]{type.getLabel()}, "exception.prestationInstanceDomainService.validateTreatmentAllowedForType.treatmentRequired.log", new Object[]{type.getId(), "PrestationInstanceDomainService", "validateTreatmentAllowedForType"}, LogLevel.ERROR);
+        }
+        Long treatmentId = treatmentInstance.getTreatment().getId();
+        if (catalogTreatments.stream().noneMatch(catalog -> Objects.equals(catalog.getId(), treatmentId))) {
+            throw new ConflictException("exception.prestationInstanceDomainService.validateTreatmentAllowedForType.treatmentNotAllowed.user", new Object[]{type.getLabel()}, "exception.prestationInstanceDomainService.validateTreatmentAllowedForType.treatmentNotAllowed.log", new Object[]{type.getId(), treatmentId, "PrestationInstanceDomainService", "validateTreatmentAllowedForType"}, LogLevel.ERROR);
+        }
+    }
 
     /**
      * El nivel de la ubicación efectiva tiene que ser uno de los que admite el tipo (D-07). Una prestación con
@@ -375,7 +395,7 @@ public class PrestationInstanceDomainService {
         return status == PrestationStepStatus.REPLACED || status == PrestationStepStatus.CANCELED;
     }
 
-    private record ItemWithStep(StepItemDTO item, PrestationStep catalogStep, PrestationStepInstance persisted) {
+    private record ItemWithStep(StepItemRequestDTO item, PrestationStep catalogStep, PrestationStepInstance persisted) {
     }
 
 }

@@ -8,9 +8,11 @@ import com.odontologiaintegralfm.feature.consultation.prestation.model.Prestatio
 import com.odontologiaintegralfm.feature.consultation.prestation.service.PrestationStepService;
 import com.odontologiaintegralfm.feature.consultation.prestation.service.PrestationTypePriceService;
 import com.odontologiaintegralfm.feature.consultation.prestation.service.PrestationTypeService;
+import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.StepItemRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.promotion.model.Promotion;
 import com.odontologiaintegralfm.feature.consultation.promotion.enums.DiscountType;
 import com.odontologiaintegralfm.feature.consultation.promotion.service.PromotionQueryService;
+import com.odontologiaintegralfm.feature.consultation.scope.dto.ScopeRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.treatment.enums.TreatmentConditionType;
 import com.odontologiaintegralfm.feature.consultation.treatment.model.Treatment;
 import com.odontologiaintegralfm.feature.consultation.treatment.service.TreatmentService;
@@ -21,8 +23,7 @@ import com.odontologiaintegralfm.feature.consultation.consultation.service.Consu
 import com.odontologiaintegralfm.feature.consultation.consultationinstance.dto.ConsultationInstanceCreateRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.consultationinstance.model.ConsultationInstance;
 import com.odontologiaintegralfm.feature.consultation.consultationinstance.repository.IConsultationInstanceRepository;
-import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.PrestationInstanceItemDTO;
-import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.StepItemDTO;
+import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.PrestationInstanceItemRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.enums.PrestationInstanceStatus;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.enums.PrestationStepStatus;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.model.PrestationInstance;
@@ -34,13 +35,12 @@ import com.odontologiaintegralfm.feature.consultation.prestationinstance.reposit
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.service.PrestationInstanceDomainService;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.service.PrestationInstanceQueryService;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.service.PrestationStepInstanceQueryService;
-import com.odontologiaintegralfm.feature.consultation.scope.dto.ScopeDTO;
 import com.odontologiaintegralfm.feature.consultation.scope.enums.Tooth;
 import com.odontologiaintegralfm.feature.consultation.scope.mapper.ScopeMapper;
 import com.odontologiaintegralfm.feature.consultation.scope.mapper.ScopeMapperImpl;
 import com.odontologiaintegralfm.feature.consultation.scope.model.Scope;
 import com.odontologiaintegralfm.feature.consultation.scope.service.ScopeDomainService;
-import com.odontologiaintegralfm.feature.consultation.treatmentinstance.dto.TreatmentInstanceItemDTO;
+import com.odontologiaintegralfm.feature.consultation.treatmentinstance.dto.TreatmentInstanceItemRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.treatmentinstance.dto.TreatmentInstanceRefDTO;
 import com.odontologiaintegralfm.feature.consultation.treatmentinstance.model.TreatmentInstance;
 import com.odontologiaintegralfm.feature.consultation.treatmentinstance.model.TreatmentInstanceHistory;
@@ -64,6 +64,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InOrder;
@@ -88,6 +90,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
@@ -127,6 +130,7 @@ class CreateConsultationInstanceUseCaseTest {
     private static final Long STEP_2 = 32L;
 
     @Mock private AuthenticatedUserService authenticatedUserService;
+    @Mock private ConsultationInstanceDomainService consultationInstanceDomainService;
     @Mock private ConsultationQueryService consultationQueryService;
     @Mock private IConsultationInstanceRepository consultationInstanceRepository;
     @Mock private ITreatmentInstanceRepository treatmentInstanceRepository;
@@ -179,6 +183,7 @@ class CreateConsultationInstanceUseCaseTest {
     private Patient patient;
     private Person dentistPerson;
     private Person authPerson;
+    private UserSec authUser;
     private PrestationType type;
     private Treatment treatment;
 
@@ -191,7 +196,7 @@ class CreateConsultationInstanceUseCaseTest {
         lenient().when(authPerson.getId()).thenReturn(DENTIST_PERSON_ID);
         Dentist dentist = mock(Dentist.class);
         lenient().when(dentist.getPerson()).thenReturn(dentistPerson);
-        UserSec authUser = mock(UserSec.class);
+        authUser = mock(UserSec.class);
         lenient().when(authUser.getPerson()).thenReturn(authPerson);
         lenient().when(authenticatedUserService.getAuthenticatedUser()).thenReturn(authUser);
 
@@ -203,6 +208,8 @@ class CreateConsultationInstanceUseCaseTest {
         lenient().when(consultation.getPatient()).thenReturn(patient);
         lenient().when(consultation.getStatus()).thenReturn(ConsultationStatusType.IN_CONSULTATION);
         lenient().when(consultationQueryService.findById(CONSULTATION_ID)).thenReturn(consultation);
+        // El control de dueño vive en ConsultationInstanceDomainService (REQ-039, T-03): por defecto el usuario es el dueño.
+        lenient().when(consultationInstanceDomainService.isAssignedDentist(consultation, authUser)).thenReturn(true);
         lenient().when(consultationInstanceRepository.findByConsultationId(CONSULTATION_ID)).thenReturn(null);
         lenient().when(consultationInstanceRepository.save(any(ConsultationInstance.class))).thenAnswer(inv -> {
             ConsultationInstance saved = inv.getArgument(0);
@@ -260,20 +267,23 @@ class CreateConsultationInstanceUseCaseTest {
     // ─── Ownership y precondiciones (D-62, D-20) ──────────────────────────────
 
     /**
-     * CASO: El odontólogo de la consulta (persona 7) no es el usuario autenticado (persona 9), y además la consulta
-     * está en WAITING_ROOM.
+     * CASO: ConsultationInstanceDomainService.isAssignedDentist(consulta, usuario autenticado) responde false (el usuario
+     * no es el odontólogo de la consulta), y además la consulta está en WAITING_ROOM.
      * Regla: D-62 corre antes que D-20; una consulta ajena se ve igual que una inexistente.
-     * Validación: NotFoundException (no ConflictException), sin ningún acceso a los repositorios de escritura.
+     * Validación: NotFoundException (no ConflictException) con la clave de usuario consultationNotOwned.user, sin ningún
+     * acceso a los repositorios de escritura.
      */
     @Test
     void execute_consultationOfAnotherDentist_throwsNotFoundException() {
-        when(authPerson.getId()).thenReturn(9L);
+        when(consultationInstanceDomainService.isAssignedDentist(consultation, authUser)).thenReturn(false);
         lenient().when(consultation.getStatus()).thenReturn(ConsultationStatusType.WAITING_ROOM);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)), List.of());
 
         assertThatThrownBy(() -> useCase.execute(dto))
                 .isInstanceOf(NotFoundException.class)
-                .isNotInstanceOf(ConflictException.class);
+                .isNotInstanceOf(ConflictException.class)
+                .satisfies(ex -> assertThat(((NotFoundException) ex).getUserMessageKey())
+                        .isEqualTo("exception.createConsultationInstanceUseCase.consultationNotOwned.user"));
 
         verifyNoInteractions(consultationInstanceRepository, treatmentInstanceRepository, treatmentInstanceHistoryRepository,
                 prestationInstanceRepository, prestationStepInstanceRepository, prestationStepInstanceHistoryRepository);
@@ -346,7 +356,7 @@ class CreateConsultationInstanceUseCaseTest {
     void execute_prestationIdBelongsToOtherPatient_throwsNotFoundException() {
         when(prestationInstanceQueryService.findByIdAndPatientId(812L, PATIENT_ID)).thenThrow(notFound());
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemDTO(9L, null, PrestationStepStatus.FINISHED))));
+                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isInstanceOf(NotFoundException.class);
 
@@ -356,7 +366,7 @@ class CreateConsultationInstanceUseCaseTest {
 
     /**
      * CASO: El step 9 existe y es del mismo paciente, pero pertenece a otra prestación que la 812.
-     * Regla: D-60 — un StepItemDTO.id tiene que pertenecer a la PrestationInstance de su mismo ítem.
+     * Regla: D-60 — un StepItemRequestDTO.id tiene que pertenecer a la PrestationInstance de su mismo ítem.
      * Validación: NotFoundException; applyStatus nunca se llama y no se escribe historial de step.
      */
     @Test
@@ -365,7 +375,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(prestationInstanceQueryService.findByIdAndPatientId(812L, PATIENT_ID)).thenReturn(prestation812);
         when(prestationStepInstanceQueryService.findByIdAndPrestationInstanceId(9L, 812L)).thenThrow(notFound());
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemDTO(9L, null, PrestationStepStatus.FINISHED))));
+                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isInstanceOf(NotFoundException.class);
 
@@ -386,8 +396,8 @@ class CreateConsultationInstanceUseCaseTest {
         ConflictException conflict = conflict("exception.prestationInstanceDomainService.validatePrestationUnique.user");
         doThrow(conflict).when(prestationInstanceDomainService).validatePrestationUnique(anyList());
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
-                newPrestation(TYPE_ID, null, scope(Tooth.T24), null, null, new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
-                newPrestation(4L, null, scope(Tooth.T24), null, null, new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                newPrestation(TYPE_ID, null, scope(Tooth.T24), null, null, new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
+                newPrestation(4L, null, scope(Tooth.T24), null, null, new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isSameAs(conflict);
 
@@ -424,8 +434,9 @@ class CreateConsultationInstanceUseCaseTest {
     }
 
     /**
-     * CASO: Prestación nueva de Ortodoncia pedida por un odontólogo endodoncista (la validación mockeada lanza 403).
-     * Regla: D-61 — al nacer una PrestationInstance se valida contra las especialidades del PrestationType.
+     * CASO: Prestación nueva de Ortodoncia, sin treatmentInstanceRef (ubicación propia, sin tratamiento), pedida por un
+     * odontólogo endodoncista (la validación mockeada lanza 403).
+     * Regla: D-61 — una PrestationInstance que nace sin tratamiento se valida contra las especialidades del PrestationType.
      * Validación: ForbiddenException (403); la prestación nueva no se guarda. El stub solo lanza con el odontólogo de la
      * consulta, las especialidades del PrestationType y su label: si el use case pasa otros argumentos, el stub no
      * coincide y el test falla.
@@ -441,7 +452,7 @@ class CreateConsultationInstanceUseCaseTest {
         doThrow(forbidden).when(dentistSpecialtyDomainService)
                 .validateAllowed(dentist, typeSpecialties, "Ortodoncia");
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
-                newPrestation(TYPE_ID, null, scope(Tooth.T16), null, null, new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                newPrestation(TYPE_ID, null, scope(Tooth.T16), null, null, new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isSameAs(forbidden);
 
@@ -500,11 +511,11 @@ class CreateConsultationInstanceUseCaseTest {
     // ─── Nacimiento (D-12, D-13, D-14, D-19, D-23, D-51) ──────────────────────
 
     /**
-     * CASO: TreatmentInstance nuevo (diente 16) + PrestationInstance nueva con 2 steps sobre él por tempId;
-     * calculateTreatmentCondition devuelve IN_PROGRESS.
-     * Regla: D-12, D-13 y Decisión 14 — una fila de historial por evento mecánico.
-     * Validación: 2 filas de TreatmentInstanceHistory (alta REQUIRED y derivación IN_PROGRESS) y 2 de
-     * PrestationStepInstanceHistory (una por step, con el estado de cada uno), las 4 con la misma ConsultationInstance.
+     * CASO: TreatmentInstance nuevo (diente 16) sin treatmentCondition + PrestationInstance nueva con 2 steps sobre él
+     * por tempId; calculateTreatmentCondition devuelve IN_PROGRESS.
+     * Regla: D-12, D-13, D-64 y Decisión 14 — un tratamiento nuevo deja una sola fila de historial, con la condición final.
+     * Validación: 1 fila de TreatmentInstanceHistory (IN_PROGRESS, la derivada; ninguna REQUIRED) y 2 de
+     * PrestationStepInstanceHistory (una por step, con el estado de cada uno), las 3 con la misma ConsultationInstance.
      * Sobre las entidades capturadas: el TreatmentInstance trae el paciente de la consulta, el Treatment pedido y la
      * condición IN_PROGRESS aplicada; la PrestationInstance trae paciente, tipo, el estado que devolvió
      * calculatePrestationInstanceStatus y scope vacío; cada historial de step apunta a un step de catálogo distinto.
@@ -523,8 +534,8 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.FINISHED),
-                        new StepItemDTO(null, STEP_2, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.FINISHED),
+                        new StepItemRequestDTO(null, STEP_2, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -534,10 +545,10 @@ class CreateConsultationInstanceUseCaseTest {
         assertThat(created.getObservation()).isEqualTo("observación");
         verify(treatmentInstanceRepository, atLeastOnceSave()).save(treatmentCaptor.capture());
         TreatmentInstance savedTreatment = lastOf(treatmentCaptor);
-        verify(treatmentInstanceHistoryRepository, times(2)).save(treatmentHistoryCaptor.capture());
+        verify(treatmentInstanceHistoryRepository, times(1)).save(treatmentHistoryCaptor.capture());
         List<TreatmentInstanceHistory> treatmentHistories = treatmentHistoryCaptor.getAllValues();
         assertThat(treatmentHistories).extracting(TreatmentInstanceHistory::getTreatmentCondition)
-                .containsExactly(TreatmentConditionType.REQUIRED, TreatmentConditionType.IN_PROGRESS);
+                .containsExactly(TreatmentConditionType.IN_PROGRESS);
         assertThat(treatmentHistories).allSatisfy(h -> {
             assertThat(h.getConsultationInstance()).isSameAs(created);
             assertThat(h.getTreatmentInstance()).isSameAs(savedTreatment);
@@ -582,32 +593,123 @@ class CreateConsultationInstanceUseCaseTest {
     }
 
     /**
-     * CASO: Tratamiento nuevo en REQUIRED + prestación nueva sobre él; calculateTreatmentCondition devuelve IN_PROGRESS.
-     * Regla: Decisión 14 — el alta y la derivación son dos eventos mecánicos distintos.
-     * Validación: 2 filas de historial del tratamiento, en orden REQUIRED y después IN_PROGRESS, ambas con la misma
-     * ConsultationInstance; el TreatmentInstance guardado queda con la condición IN_PROGRESS aplicada (no solo el
-     * historial). calculateTreatmentCondition es un thenAnswer que devuelve IN_PROGRESS solo si la lista recibida trae la
-     * prestación nueva: un use case que deriva con la lista incompleta recibe REQUIRED y el test falla.
+     * CASO: Tratamiento nuevo (diente 16) sin treatmentCondition + prestación nueva sobre él por tempId;
+     * calculateTreatmentCondition devuelve IN_PROGRESS.
+     * Regla: D-64 y Decisión 14 — el tratamiento referenciado deja una sola fila de historial, la de la condición derivada.
+     * Validación: exactamente 1 fila de TreatmentInstanceHistory para ese tratamiento, con IN_PROGRESS y la
+     * ConsultationInstance creada; ninguna fila con REQUIRED. El TreatmentInstance guardado queda con la condición
+     * IN_PROGRESS aplicada (no solo el historial). calculateTreatmentCondition es un thenAnswer que devuelve IN_PROGRESS
+     * solo si la lista recibida trae la prestación nueva: un use case que deriva con la lista incompleta recibe REQUIRED
+     * y el test falla.
      */
     @Test
-    void execute_treatmentWithPrestationInSameRequest_writesBirthAndDerivationEvents() {
+    void execute_treatmentWithPrestationInSameRequest_writesSingleDerivedEvent() {
         when(treatmentInstanceDomainService.calculateTreatmentCondition(anyList())).thenAnswer(inv ->
                 containsNewPrestation(inv.getArgument(0)) ? TreatmentConditionType.IN_PROGRESS : TreatmentConditionType.REQUIRED);
         ConsultationInstanceCreateRequestDTO dto = request(
-                List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, TreatmentConditionType.REQUIRED)),
+                List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
         verify(consultationInstanceRepository).save(consultationInstanceCaptor.capture());
+        verify(treatmentInstanceRepository, atLeastOnceSave()).save(treatmentCaptor.capture());
+        verify(treatmentInstanceHistoryRepository, times(1)).save(treatmentHistoryCaptor.capture());
+        TreatmentInstanceHistory history = treatmentHistoryCaptor.getValue();
+        assertThat(history.getTreatmentCondition()).isEqualTo(TreatmentConditionType.IN_PROGRESS);
+        assertThat(history.getConsultationInstance()).isSameAs(consultationInstanceCaptor.getValue());
+        assertThat(history.getTreatmentInstance()).isSameAs(lastOf(treatmentCaptor));
+        assertThat(lastOf(treatmentCaptor).getTreatmentCondition()).isEqualTo(TreatmentConditionType.IN_PROGRESS);
+    }
+
+    /**
+     * CASO: treatmentInstance[{tempId: null, tooth [26], REQUIRED}] y prestation[] vacía (un diagnóstico que queda
+     * pendiente para una consulta próxima).
+     * Regla: D-64 — un tratamiento con condición explícita deja su fila de alta y no se deriva (no hay prestación).
+     * Validación: el TreatmentInstance guardado queda REQUIRED; exactamente 1 fila de TreatmentInstanceHistory, con
+     * REQUIRED y la ConsultationInstance creada; calculateTreatmentCondition nunca se invoca.
+     */
+    @Test
+    void execute_birthRequiredTreatmentAlone_writesSingleRequiredEvent() {
+        ConsultationInstanceCreateRequestDTO dto = request(
+                List.of(newTreatment(null, scope(Tooth.T26), 5L, TreatmentConditionType.REQUIRED)),
+                List.of());
+
+        useCase.execute(dto);
+
+        verify(consultationInstanceRepository).save(consultationInstanceCaptor.capture());
+        verify(treatmentInstanceRepository, atLeastOnceSave()).save(treatmentCaptor.capture());
+        assertThat(lastOf(treatmentCaptor).getTreatmentCondition()).isEqualTo(TreatmentConditionType.REQUIRED);
+        verify(treatmentInstanceHistoryRepository, times(1)).save(treatmentHistoryCaptor.capture());
+        TreatmentInstanceHistory history = treatmentHistoryCaptor.getValue();
+        assertThat(history.getTreatmentCondition()).isEqualTo(TreatmentConditionType.REQUIRED);
+        assertThat(history.getConsultationInstance()).isSameAs(consultationInstanceCaptor.getValue());
+        verify(treatmentInstanceDomainService, never()).calculateTreatmentCondition(any());
+    }
+
+    /**
+     * CASO: Tratamiento nuevo (diente 16) sin treatmentCondition + prestación nueva sobre él por tempId con todos sus
+     * steps FINISHED; calculatePrestationInstanceStatus devuelve FINISHED y calculateTreatmentCondition devuelve FINISHED
+     * solo si la lista recibida trae la prestación nueva (si no, REQUIRED).
+     * Regla: D-64 y Decisión 14 — un tratamiento que nace y termina en el mismo request deja una sola fila, la FINISHED.
+     * Validación: el TreatmentInstance guardado queda FINISHED; exactamente 1 fila de TreatmentInstanceHistory, con
+     * FINISHED; ninguna con REQUIRED ni con IN_PROGRESS.
+     */
+    @Test
+    void execute_treatmentBornAndFinishedInSameRequest_writesSingleFinishedEvent() {
+        when(prestationInstanceDomainService.calculatePrestationInstanceStatus(any(), any())).thenReturn(PrestationInstanceStatus.FINISHED);
+        when(treatmentInstanceDomainService.calculateTreatmentCondition(anyList())).thenAnswer(inv ->
+                containsNewPrestation(inv.getArgument(0)) ? TreatmentConditionType.FINISHED : TreatmentConditionType.REQUIRED);
+        ConsultationInstanceCreateRequestDTO dto = request(
+                List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
+                List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.FINISHED),
+                        new StepItemRequestDTO(null, STEP_2, PrestationStepStatus.FINISHED))));
+
+        useCase.execute(dto);
+
+        verify(treatmentInstanceRepository, atLeastOnceSave()).save(treatmentCaptor.capture());
+        assertThat(lastOf(treatmentCaptor).getTreatmentCondition()).isEqualTo(TreatmentConditionType.FINISHED);
+        verify(treatmentInstanceHistoryRepository, times(1)).save(treatmentHistoryCaptor.capture());
+        assertThat(treatmentHistoryCaptor.getValue().getTreatmentCondition()).isEqualTo(TreatmentConditionType.FINISHED);
+        assertThat(treatmentHistoryCaptor.getAllValues()).extracting(TreatmentInstanceHistory::getTreatmentCondition)
+                .doesNotContain(TreatmentConditionType.REQUIRED, TreatmentConditionType.IN_PROGRESS);
+    }
+
+    /**
+     * CASO: Dos tratamientos nuevos: uno en el diente 26 con REQUIRED y sin prestación, y otro en el 16 sin condición
+     * con una prestación nueva por tempId que lo deriva a IN_PROGRESS.
+     * Regla: D-64 y Decisión 14 — cada tratamiento nuevo deja una sola fila, el explícito con su condición y el
+     * referenciado con la derivada.
+     * Validación: exactamente 2 filas de TreatmentInstanceHistory: una REQUIRED cuyo getTreatmentInstance() es el del 26
+     * y una IN_PROGRESS cuyo getTreatmentInstance() es el del 16. El del 26 queda REQUIRED y el del 16 IN_PROGRESS.
+     * calculateTreatmentCondition es un thenAnswer que devuelve IN_PROGRESS solo si la lista recibida trae la prestación nueva.
+     */
+    @Test
+    void execute_explicitAndReferencedTreatmentsInSameRequest_eachWritesSingleEvent() {
+        when(treatmentInstanceDomainService.calculateTreatmentCondition(anyList())).thenAnswer(inv ->
+                containsNewPrestation(inv.getArgument(0)) ? TreatmentConditionType.IN_PROGRESS : TreatmentConditionType.REQUIRED);
+        ConsultationInstanceCreateRequestDTO dto = request(
+                List.of(newTreatment(null, scope(Tooth.T26), 5L, TreatmentConditionType.REQUIRED),
+                        newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
+                List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+
+        useCase.execute(dto);
+
+        verify(treatmentInstanceRepository, atLeastOnceSave()).save(treatmentCaptor.capture());
+        TreatmentInstance tooth26 = savedTreatmentOnTooth(Tooth.T26);
+        TreatmentInstance tooth16 = savedTreatmentOnTooth(Tooth.T16);
+        assertThat(tooth26.getTreatmentCondition()).isEqualTo(TreatmentConditionType.REQUIRED);
+        assertThat(tooth16.getTreatmentCondition()).isEqualTo(TreatmentConditionType.IN_PROGRESS);
         verify(treatmentInstanceHistoryRepository, times(2)).save(treatmentHistoryCaptor.capture());
         List<TreatmentInstanceHistory> histories = treatmentHistoryCaptor.getAllValues();
-        assertThat(histories).extracting(TreatmentInstanceHistory::getTreatmentCondition)
-                .containsExactly(TreatmentConditionType.REQUIRED, TreatmentConditionType.IN_PROGRESS);
-        assertThat(histories).allSatisfy(h -> assertThat(h.getConsultationInstance()).isSameAs(consultationInstanceCaptor.getValue()));
-        verify(treatmentInstanceRepository, atLeastOnceSave()).save(treatmentCaptor.capture());
-        assertThat(lastOf(treatmentCaptor).getTreatmentCondition()).isEqualTo(TreatmentConditionType.IN_PROGRESS);
+        assertThat(histories).hasSize(2);
+        assertThat(histories).filteredOn(h -> h.getTreatmentInstance() == tooth26)
+                .extracting(TreatmentInstanceHistory::getTreatmentCondition).containsExactly(TreatmentConditionType.REQUIRED);
+        assertThat(histories).filteredOn(h -> h.getTreatmentInstance() == tooth16)
+                .extracting(TreatmentInstanceHistory::getTreatmentCondition).containsExactly(TreatmentConditionType.IN_PROGRESS);
     }
 
     // ─── Referencias por tempId (D-23, D-38) ──────────────────────────────────
@@ -623,7 +725,7 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -646,7 +748,7 @@ class CreateConsultationInstanceUseCaseTest {
     void execute_tempIdWithoutMatch_throwsBadRequestException() {
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
                 newPrestation(TYPE_ID, ref("tmp-9"), null, null, null,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isInstanceOf(BadRequestException.class);
 
@@ -666,7 +768,7 @@ class CreateConsultationInstanceUseCaseTest {
         doThrow(conflict).when(treatmentInstanceDomainService).validateReferenceNotTerminal(finished);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
                 newPrestation(TYPE_ID, refId(145L), null, null, null,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isSameAs(conflict);
 
@@ -688,7 +790,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(prestationInstanceQueryService.findByIdAndPatientId(812L, PATIENT_ID)).thenReturn(prestation);
         when(prestationStepInstanceQueryService.findByIdAndPrestationInstanceId(9L, 812L)).thenReturn(step);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemDTO(9L, null, PrestationStepStatus.FINISHED))));
+                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
 
         useCase.execute(dto);
 
@@ -716,7 +818,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(prestationInstanceRepository.findByTreatmentInstanceId(100L)).thenReturn(List.of(prestation));
         when(treatmentInstanceDomainService.calculateTreatmentCondition(anyList())).thenReturn(TreatmentConditionType.FINISHED);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemDTO(9L, null, PrestationStepStatus.FINISHED))));
+                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
 
         useCase.execute(dto);
 
@@ -738,7 +840,7 @@ class CreateConsultationInstanceUseCaseTest {
         stubExistingStepAdvance(prestation, 9L, PrestationStepStatus.IN_PROGRESS);
         when(prestationInstanceRepository.findByTreatmentInstanceId(100L)).thenReturn(List.of(prestation));
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemDTO(9L, null, PrestationStepStatus.FINISHED))));
+                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
 
         useCase.execute(dto);
 
@@ -772,7 +874,7 @@ class CreateConsultationInstanceUseCaseTest {
                     : TreatmentConditionType.REPLACED;
         });
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemDTO(9L, null, PrestationStepStatus.REPLACED))));
+                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.REPLACED))));
 
         useCase.execute(dto);
 
@@ -821,9 +923,9 @@ class CreateConsultationInstanceUseCaseTest {
         when(treatmentInstanceDomainService.calculateTreatmentCondition(anyList())).thenAnswer(inv ->
                 containsNewPrestation(inv.getArgument(0)) ? TreatmentConditionType.IN_PROGRESS : TreatmentConditionType.REPLACED);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
-                existingPrestation(812L, new StepItemDTO(9L, null, PrestationStepStatus.REPLACED)),
+                existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.REPLACED)),
                 newPrestation(4L, refId(100L), null, null, null,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -895,10 +997,10 @@ class CreateConsultationInstanceUseCaseTest {
                         newTreatment("tmp-2", scope(Tooth.T11), 5L, null),
                         newTreatment("tmp-3", scope(Tooth.T11), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-2"), null, null, null,
-                                new StepItemDTO(null, STEP_1, PrestationStepStatus.FINISHED),
-                                new StepItemDTO(null, STEP_2, PrestationStepStatus.FINISHED)),
+                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.FINISHED),
+                                new StepItemRequestDTO(null, STEP_2, PrestationStepStatus.FINISHED)),
                         newPrestation(4L, ref("tmp-3"), null, ref("tmp-1"), null,
-                                new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -952,7 +1054,7 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -985,12 +1087,12 @@ class CreateConsultationInstanceUseCaseTest {
                         newTreatment("tmp-2", scope(Tooth.T17), 5L, null),
                         newTreatment("tmp-3", scope(Tooth.T18), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
-                                new StepItemDTO(null, STEP_1, PrestationStepStatus.FINISHED),
-                                new StepItemDTO(null, STEP_2, PrestationStepStatus.FINISHED)),
+                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.FINISHED),
+                                new StepItemRequestDTO(null, STEP_2, PrestationStepStatus.FINISHED)),
                         newPrestation(4L, ref("tmp-2"), null, ref("tmp-1"), null,
-                                new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
+                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
                         newPrestation(4L, ref("tmp-3"), null, ref("tmp-1"), null,
-                                new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1070,7 +1172,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(promotionQueryService.findById(9L)).thenReturn(promotion);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
                 newPrestation(TYPE_ID, null, scope(Tooth.T16), null, 9L,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1106,7 +1208,7 @@ class CreateConsultationInstanceUseCaseTest {
             return received.contains(prestationB) ? TreatmentConditionType.IN_PROGRESS : TreatmentConditionType.REPLACED;
         });
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemDTO(9L, null, PrestationStepStatus.REPLACED))));
+                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.REPLACED))));
 
         useCase.execute(dto);
 
@@ -1132,7 +1234,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(treatmentInstanceQueryService.findByIdAndPatientId(145L, PATIENT_ID)).thenThrow(notFound());
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
                 newPrestation(TYPE_ID, refId(145L), null, null, null,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isInstanceOf(NotFoundException.class);
 
@@ -1149,7 +1251,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(treatmentInstanceQueryService.findByIdAndPatientId(145L, PATIENT_ID)).thenThrow(notFound());
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
                 newPrestation(TYPE_ID, null, null, refId(145L), null,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isInstanceOf(NotFoundException.class);
 
@@ -1165,32 +1267,11 @@ class CreateConsultationInstanceUseCaseTest {
     void execute_originTempIdWithoutMatch_throwsBadRequestException() {
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
                 newPrestation(TYPE_ID, null, null, ref("tmp-9"), null,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isInstanceOf(BadRequestException.class);
 
         verify(prestationInstanceRepository, never()).save(any());
-    }
-
-    /**
-     * CASO: Request solo con avance de steps de una prestación existente y un TreatmentInstance existente cerrado
-     * CANCELED.
-     * Regla: D-61 — la especialidad se valida solo al nacer, no al avanzar ni al cerrar lo existente.
-     * Validación: dentistSpecialtyDomainService.validateAllowed nunca se invoca.
-     */
-    @Test
-    void execute_advanceStepsAndCloseExistingTreatment_doesNotValidateSpecialty() {
-        TreatmentInstance toClose = existingTreatment(145L, TreatmentConditionType.REQUIRED);
-        when(treatmentInstanceQueryService.findByIdAndPatientId(145L, PATIENT_ID)).thenReturn(toClose);
-        PrestationInstance prestation = existingPrestationMock(812L, PrestationInstanceStatus.IN_PROGRESS, null);
-        stubExistingStepAdvance(prestation, 9L, PrestationStepStatus.IN_PROGRESS);
-        ConsultationInstanceCreateRequestDTO dto = request(
-                List.of(closeTreatment(145L, TreatmentConditionType.CANCELED)),
-                List.of(existingPrestation(812L, new StepItemDTO(9L, null, PrestationStepStatus.FINISHED))));
-
-        useCase.execute(dto);
-
-        verifyNoInteractions(dentistSpecialtyDomainService);
     }
 
     /**
@@ -1215,9 +1296,9 @@ class CreateConsultationInstanceUseCaseTest {
         });
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
-                List.of(existingPrestation(812L, new StepItemDTO(9L, null, PrestationStepStatus.REPLACED)),
+                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.REPLACED)),
                         newPrestation(TYPE_ID, null, scope(Tooth.T24), null, null,
-                                new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1245,9 +1326,9 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, null, scope(Tooth.T24), null, null,
-                                new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
+                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
                         newPrestation(4L, ref("tmp-1"), null, null, null,
-                                new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1273,7 +1354,7 @@ class CreateConsultationInstanceUseCaseTest {
                 List.of(newTreatment("tmp-1", scope(Tooth.T12, Tooth.T13, Tooth.T14), 5L, TreatmentConditionType.PREEXISTING),
                         newTreatment("tmp-2", scope(Tooth.T11), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-2"), null, ref("tmp-1"), null,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1301,9 +1382,9 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
-                                new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
+                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
                         newPrestation(4L, ref("tmp-1"), null, null, null,
-                                new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         assertThatCode(() -> useCase.execute(dto)).doesNotThrowAnyException();
 
@@ -1326,7 +1407,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(prestationInstanceQueryService.findByIdAndPatientId(812L, PATIENT_ID)).thenReturn(prestation);
         when(prestationStepService.findById(999L)).thenThrow(notFound());
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemDTO(null, 999L, PrestationStepStatus.IN_PROGRESS))));
+                List.of(existingPrestation(812L, new StepItemRequestDTO(null, 999L, PrestationStepStatus.IN_PROGRESS))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isInstanceOf(NotFoundException.class);
 
@@ -1344,7 +1425,7 @@ class CreateConsultationInstanceUseCaseTest {
     void execute_nullTreatmentInstanceOrPrestationList_isTreatedAsEmpty() {
         ConsultationInstanceCreateRequestDTO withoutTreatments = request(null,
                 List.of(newPrestation(TYPE_ID, null, scope(Tooth.T24), null, null,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
         assertThat(useCase.execute(withoutTreatments).data()).isEqualTo(CONSULTATION_INSTANCE_ID);
 
         ConsultationInstanceCreateRequestDTO withoutPrestations = request(
@@ -1371,7 +1452,7 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1400,7 +1481,7 @@ class CreateConsultationInstanceUseCaseTest {
         TreatmentInstanceRefDTO originRef = refId(145L);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
                 List.of(newPrestation(TYPE_ID, null, null, originRef, null,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1418,13 +1499,13 @@ class CreateConsultationInstanceUseCaseTest {
      * Regla: § 7 paso 7.6 — los steps se resuelven y se valida su avance antes de crear nada de la prestación.
      * Validación: validatePrestationStep(tipo, stepId) se invoca una vez por cada step; validateStepAdvancement con
      * prestationInstance null (no hay estado previo), el catálogo exacto que devuelve findAllPrestationStepsByPrestation,
-     * sin steps persistidos y con exactamente los dos StepItemDTO enviados, se invoca antes de cualquier save de la
+     * sin steps persistidos y con exactamente los dos StepItemRequestDTO enviados, se invoca antes de cualquier save de la
      * PrestationInstance (InOrder). Un use case que pase List.of() como catálogo o como steps del request falla.
      */
     @Test
     void execute_newPrestation_resolvesAndValidatesStepsBeforeCreatingAnything() {
-        StepItemDTO firstStep = new StepItemDTO(null, STEP_1, PrestationStepStatus.FINISHED);
-        StepItemDTO secondStep = new StepItemDTO(null, STEP_2, PrestationStepStatus.IN_PROGRESS);
+        StepItemRequestDTO firstStep = new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.FINISHED);
+        StepItemRequestDTO secondStep = new StepItemRequestDTO(null, STEP_2, PrestationStepStatus.IN_PROGRESS);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
                 List.of(newPrestation(TYPE_ID, null, scope(Tooth.T16), null, null, firstStep, secondStep)));
 
@@ -1455,7 +1536,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(prestationStepInstanceQueryService.findByIdAndPrestationInstanceId(9L, 812L)).thenReturn(step);
         // lenient: el design no fija cómo se leen los steps persistidos; el contenido lo ata el eq(List.of(step)) de abajo.
         lenient().when(prestationStepInstanceRepository.findByPrestationInstance(prestation)).thenReturn(List.of(step));
-        StepItemDTO advance = new StepItemDTO(9L, null, PrestationStepStatus.FINISHED);
+        StepItemRequestDTO advance = new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(existingPrestation(812L, advance)));
 
         useCase.execute(dto);
@@ -1484,9 +1565,9 @@ class CreateConsultationInstanceUseCaseTest {
      */
     @Test
     void execute_newPrestationWithManualDiscount_passesDiscountToBuild() {
-        PrestationInstanceItemDTO withDiscount = new PrestationInstanceItemDTO(null, TYPE_ID, null, scope(Tooth.T16), null,
+        PrestationInstanceItemRequestDTO withDiscount = new PrestationInstanceItemRequestDTO(null, TYPE_ID, null, scope(Tooth.T16), null,
                 null, DiscountType.PERCENTAGE,
-                BigDecimal.TEN, List.of(new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)));
+                BigDecimal.TEN, List.of(new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)));
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(withDiscount));
 
         useCase.execute(dto);
@@ -1501,12 +1582,13 @@ class CreateConsultationInstanceUseCaseTest {
     }
 
     /**
-     * CASO: Un tratamiento nuevo (Treatment con especialidades {Ortodoncia}, label "Caries") y una prestación nueva
-     * (PrestationType con especialidades {Endodoncia}, label "Restauración") en el mismo request.
-     * Regla: D-61 — cada ítem que nace se valida contra su propio catálogo y con el odontólogo de la consulta.
-     * Validación: validateAllowed se invoca exactamente dos veces, una con (odontólogo, {Ortodoncia}, "Caries") y otra
-     * con (odontólogo, {Endodoncia}, "Restauración"). Un cruce de especialidades, de labels o de odontólogo hace fallar
-     * el verify; en un request con una sola de las dos cosas ese cruce no se podría observar.
+     * CASO: Un tratamiento nuevo tmp-1 (Treatment con especialidades {Ortodoncia}, label "Caries") y una prestación nueva
+     * que cuelga de él por treatmentInstanceRef (PrestationType con especialidades {Endodoncia}, label "Restauración").
+     * Regla: D-61 — una prestación con tratamiento se valida contra el catálogo del tratamiento, no el de su tipo.
+     * Validación: validateAllowed se invoca exactamente dos veces, las dos con (odontólogo de la consulta, {Ortodoncia},
+     * "Caries"): una por el tratamiento que nace y otra por la prestación que cuelga de él. Nunca con las
+     * especialidades ni el label del PrestationType. Los stubs del tipo son lenient porque el use case correcto no los
+     * lee: están para que el verify de never() detecte al que sí los usa.
      */
     @Test
     void execute_birthOfTreatmentAndPrestation_validatesSpecialtyWithEachCatalog() {
@@ -1516,17 +1598,18 @@ class CreateConsultationInstanceUseCaseTest {
                 Set.of(mock(DentistSpecialty.class));
         when(treatment.getDentistSpecialties()).thenReturn(treatmentSpecialties);
         when(treatment.getLabel()).thenReturn("Caries");
-        when(type.getDentistSpecialties()).thenReturn(typeSpecialties);
-        when(type.getLabel()).thenReturn("Restauración");
+        lenient().when(type.getDentistSpecialties()).thenReturn(typeSpecialties);
+        lenient().when(type.getLabel()).thenReturn("Restauración");
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
-        verify(dentistSpecialtyDomainService, times(1)).validateAllowed(consultation.getDentist(), treatmentSpecialties, "Caries");
-        verify(dentistSpecialtyDomainService, times(1)).validateAllowed(consultation.getDentist(), typeSpecialties, "Restauración");
+        verify(dentistSpecialtyDomainService, times(2)).validateAllowed(consultation.getDentist(), treatmentSpecialties, "Caries");
+        verify(dentistSpecialtyDomainService, never()).validateAllowed(any(), eq(typeSpecialties), any());
+        verify(dentistSpecialtyDomainService, never()).validateAllowed(any(), any(), eq("Restauración"));
         verify(dentistSpecialtyDomainService, times(2)).validateAllowed(any(), any(), any());
     }
 
@@ -1551,9 +1634,9 @@ class CreateConsultationInstanceUseCaseTest {
         stubExistingStepAdvance(existing, 9L, PrestationStepStatus.IN_PROGRESS);
         when(prestationTypeService.findById(4L)).thenReturn(radiografia);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
-                existingPrestation(812L, new StepItemDTO(9L, null, PrestationStepStatus.FINISHED)),
+                existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED)),
                 newPrestation(4L, null, scope(Tooth.T24), null, null,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1578,7 +1661,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(prestationInstanceDomainService.resolveLocation(any(), isNull())).thenReturn(null);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
                 List.of(newPrestation(TYPE_ID, null, null, refId(145L), null,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1611,11 +1694,11 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, null, scope(Tooth.T24), null, null,
-                                new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
+                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
                         newPrestation(TYPE_ID, treatmentRef, null, null, null,
-                                new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
+                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
                         newPrestation(8L, null, null, originRef, null,
-                                new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1649,20 +1732,39 @@ class CreateConsultationInstanceUseCaseTest {
      * Validación: validateOriginState se invoca una vez con ese tratamiento existente (resuelto con findByIdAndPatientId)
      * y validateReferenceNotTerminal nunca lo recibe (el chequeo de referencia no terminal es solo para
      * treatmentInstanceRef). Un use case que solo registra los orígenes por tempId no valida el origen por id.
+     * D-61: el Treatment de tmp-1 tiene {Ortodoncia} y label "Caries", el PrestationType {Endodoncia} y el Treatment del
+     * origen {Prótesis}. validateAllowed se invoca exactamente dos veces, las dos con (odontólogo, {Ortodoncia}, "Caries")
+     * (el tratamiento que nace y la prestación que cuelga de él), y nunca con las del tipo ni las del origen. Los stubs
+     * del tipo y del origen son lenient porque el use case correcto no los lee.
      */
     @Test
     void execute_originReferencedById_validatesOriginStateAndRegistersIt() {
+        Set<DentistSpecialty> treatmentSpecialties = Set.of(mock(DentistSpecialty.class));
+        Set<DentistSpecialty> typeSpecialties = Set.of(mock(DentistSpecialty.class));
+        Set<DentistSpecialty> originSpecialties = Set.of(mock(DentistSpecialty.class));
+        when(treatment.getDentistSpecialties()).thenReturn(treatmentSpecialties);
+        when(treatment.getLabel()).thenReturn("Caries");
+        lenient().when(type.getDentistSpecialties()).thenReturn(typeSpecialties);
+        lenient().when(type.getLabel()).thenReturn("Agregado");
+        Treatment originCatalog = mock(Treatment.class);
+        lenient().when(originCatalog.getDentistSpecialties()).thenReturn(originSpecialties);
+        lenient().when(originCatalog.getLabel()).thenReturn("Prótesis");
         TreatmentInstance origin = existingTreatment(145L, TreatmentConditionType.FINISHED);
+        lenient().when(origin.getTreatment()).thenReturn(originCatalog);
         when(treatmentInstanceQueryService.findByIdAndPatientId(145L, PATIENT_ID)).thenReturn(origin);
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T11), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, refId(145L), null,
-                        new StepItemDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
         verify(treatmentInstanceDomainService, times(1)).validateOriginState(origin);
         verify(treatmentInstanceDomainService, never()).validateReferenceNotTerminal(origin);
+        verify(dentistSpecialtyDomainService, times(2)).validateAllowed(consultation.getDentist(), treatmentSpecialties, "Caries");
+        verify(dentistSpecialtyDomainService, never()).validateAllowed(any(), eq(typeSpecialties), any());
+        verify(dentistSpecialtyDomainService, never()).validateAllowed(any(), eq(originSpecialties), any());
+        verify(dentistSpecialtyDomainService, times(2)).validateAllowed(any(), any(), any());
     }
 
     /**
@@ -1682,38 +1784,300 @@ class CreateConsultationInstanceUseCaseTest {
         PrestationStep catalogStep = catalogStep(5L, 3);
         when(prestationStepService.findById(5L)).thenReturn(catalogStep);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemDTO(null, 5L, PrestationStepStatus.IN_PROGRESS))));
+                List.of(existingPrestation(812L, new StepItemRequestDTO(null, 5L, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
         verify(prestationInstanceDomainService, times(1)).validatePrestationStep(existingTypeId, 5L);
     }
 
+    /**
+     * CASO: Avance de la prestación existente 812, sin tratamiento, cuyo PrestationType tiene especialidades
+     * {Ortodoncia}; el odontólogo no la tiene (la validación mockeada lanza 403).
+     * Regla: D-61 — al avanzar una prestación sin tratamiento se valida contra el catálogo del PrestationType, antes de
+     * aplicar nada.
+     * Validación: ForbiddenException (403); no se guarda ningún step, ni historial, ni la prestación, y el step no se
+     * modifica. El stub solo lanza con el odontólogo de la consulta, las especialidades del tipo y su label: si el use
+     * case pasa otros argumentos, el stub no coincide y el test falla.
+     */
+    @Test
+    void execute_existingPrestationWithoutTreatmentSpecialtyNotAllowed_throwsForbiddenException() {
+        Set<DentistSpecialty> typeSpecialties = Set.of(mock(DentistSpecialty.class));
+        when(type.getDentistSpecialties()).thenReturn(typeSpecialties);
+        when(type.getLabel()).thenReturn("Consulta");
+        Dentist dentist = consultation.getDentist();
+        ForbiddenException forbidden = forbidden();
+        doThrow(forbidden).when(dentistSpecialtyDomainService).validateAllowed(dentist, typeSpecialties, "Consulta");
+        PrestationInstance prestation = existingPrestationMock(812L, PrestationInstanceStatus.IN_PROGRESS, null);
+        PrestationStepInstance step = existingStep(9L, PrestationStepStatus.IN_PROGRESS);
+        when(prestationInstanceQueryService.findByIdAndPatientId(812L, PATIENT_ID)).thenReturn(prestation);
+        // lenient: la especialidad se valida antes de resolver los steps (§ 7 paso 6.0), así que un use case correcto no lo lee.
+        lenient().when(prestationStepInstanceQueryService.findByIdAndPrestationInstanceId(9L, 812L)).thenReturn(step);
+        ConsultationInstanceCreateRequestDTO dto = request(List.of(),
+                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
+
+        assertThatThrownBy(() -> useCase.execute(dto)).isSameAs(forbidden);
+
+        verify(step, never()).applyStatus(any());
+        verify(prestationStepInstanceRepository, never()).save(any());
+        verify(prestationStepInstanceHistoryRepository, never()).save(any());
+        verify(prestationInstanceRepository, never()).save(any());
+    }
+
+    /**
+     * CASO: Avance de la prestación existente 812, que cuelga de un tratamiento existente ("Tratamiento de conducto",
+     * Treatment con especialidades {Ortodoncia}); el PrestationType tiene {Endodoncia} (la validación mockeada lanza 403).
+     * Regla: D-61 — una prestación con tratamiento se valida contra el catálogo del tratamiento, no el de su tipo.
+     * Validación: ForbiddenException (403) solo si validateAllowed recibe el odontólogo de la consulta, las
+     * especialidades del Treatment y su label; no se guarda ningún step, ni historial, ni la prestación. Si el use case
+     * usa las del tipo, el stub no coincide, no se lanza nada y el test falla. Además validateAllowed nunca recibe las
+     * especialidades del PrestationType ni su label ("Endodoncia"): un use case que valida primero contra el tipo y
+     * después contra el tratamiento también falla. Los stubs del tipo son lenient porque el use case correcto no los lee.
+     */
+    @Test
+    void execute_existingPrestationWithTreatmentSpecialtyNotAllowed_throwsForbiddenException() {
+        Set<DentistSpecialty> treatmentSpecialties = Set.of(mock(DentistSpecialty.class));
+        Set<DentistSpecialty> typeSpecialties = Set.of(mock(DentistSpecialty.class));
+        Treatment catalog = mock(Treatment.class);
+        when(catalog.getDentistSpecialties()).thenReturn(treatmentSpecialties);
+        when(catalog.getLabel()).thenReturn("Tratamiento de conducto");
+        lenient().when(type.getDentistSpecialties()).thenReturn(typeSpecialties);
+        lenient().when(type.getLabel()).thenReturn("Endodoncia");
+        TreatmentInstance owner = existingTreatment(145L, TreatmentConditionType.IN_PROGRESS);
+        lenient().when(owner.getTreatment()).thenReturn(catalog);
+        Dentist dentist = consultation.getDentist();
+        ForbiddenException forbidden = forbidden();
+        doThrow(forbidden).when(dentistSpecialtyDomainService)
+                .validateAllowed(dentist, treatmentSpecialties, "Tratamiento de conducto");
+        PrestationInstance prestation = existingPrestationMock(812L, PrestationInstanceStatus.IN_PROGRESS, owner);
+        PrestationStepInstance step = existingStep(9L, PrestationStepStatus.IN_PROGRESS);
+        when(prestationInstanceQueryService.findByIdAndPatientId(812L, PATIENT_ID)).thenReturn(prestation);
+        lenient().when(prestationStepInstanceQueryService.findByIdAndPrestationInstanceId(9L, 812L)).thenReturn(step);
+        ConsultationInstanceCreateRequestDTO dto = request(List.of(),
+                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
+
+        assertThatThrownBy(() -> useCase.execute(dto)).isSameAs(forbidden);
+
+        // Un use case que valida también contra el tipo (antes del tratamiento) no lanza en esa llamada, y el 403 del
+        // tratamiento taparía el error: por eso se afirma que el tipo nunca se consultó.
+        verify(dentistSpecialtyDomainService, never()).validateAllowed(any(), eq(typeSpecialties), any());
+        verify(dentistSpecialtyDomainService, never()).validateAllowed(any(), any(), eq("Endodoncia"));
+        verify(step, never()).applyStatus(any());
+        verify(prestationStepInstanceRepository, never()).save(any());
+        verify(prestationStepInstanceHistoryRepository, never()).save(any());
+        verify(prestationInstanceRepository, never()).save(any());
+    }
+
+    /**
+     * CASO: Prestación nueva con treatmentInstanceRef {id: 145} a un tratamiento existente del paciente; su Treatment
+     * tiene especialidades {Ortodoncia} y label "Caries", y el PrestationType tiene {Endodoncia} y "Restauración".
+     * Regla: D-61 — la especialidad se valida después de resolver el tratamiento referenciado, contra el catálogo del
+     * tratamiento.
+     * Validación: validateAllowed se invoca exactamente una vez, con (odontólogo de la consulta, {Ortodoncia}, "Caries"),
+     * y nunca con las especialidades ni el label del PrestationType. Los stubs del tipo son lenient porque el use case
+     * correcto no los lee.
+     */
+    @Test
+    void execute_newPrestationInsideExistingTreatment_validatesSpecialtyAgainstTreatmentNotType() {
+        Set<DentistSpecialty> treatmentSpecialties = Set.of(mock(DentistSpecialty.class));
+        Set<DentistSpecialty> typeSpecialties = Set.of(mock(DentistSpecialty.class));
+        Treatment catalog = mock(Treatment.class);
+        when(catalog.getDentistSpecialties()).thenReturn(treatmentSpecialties);
+        when(catalog.getLabel()).thenReturn("Caries");
+        lenient().when(type.getDentistSpecialties()).thenReturn(typeSpecialties);
+        lenient().when(type.getLabel()).thenReturn("Restauración");
+        TreatmentInstance owner = existingTreatment(145L, TreatmentConditionType.IN_PROGRESS);
+        lenient().when(owner.getTreatment()).thenReturn(catalog);
+        when(treatmentInstanceQueryService.findByIdAndPatientId(145L, PATIENT_ID)).thenReturn(owner);
+        ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
+                newPrestation(TYPE_ID, refId(145L), null, null, null,
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+
+        useCase.execute(dto);
+
+        verify(dentistSpecialtyDomainService, times(1)).validateAllowed(consultation.getDentist(), treatmentSpecialties, "Caries");
+        verify(dentistSpecialtyDomainService, never()).validateAllowed(any(), eq(typeSpecialties), any());
+        verify(dentistSpecialtyDomainService, never()).validateAllowed(any(), any(), eq("Restauración"));
+        verify(dentistSpecialtyDomainService, times(1)).validateAllowed(any(), any(), any());
+    }
+
+    /**
+     * CASO: Un TreatmentInstance existente en REQUIRED al que el request le manda REPLACED o CANCELED (corrida con cada
+     * condición); su Treatment tiene especialidades {Ortodoncia} y label "Caries" (la validación mockeada lanza 403).
+     * Regla: D-61 — solo cierra un tratamiento el odontólogo con acceso a su especialidad, validado antes de aplicar la
+     * condición.
+     * Validación: ForbiddenException (403) en los dos casos, con el stub atado a (odontólogo de la consulta,
+     * especialidades del Treatment, "Caries"); no se crea la ConsultationInstance, no se aplica la condición, ni se guarda
+     * el tratamiento ni su historial.
+     */
+    @ParameterizedTest
+    @EnumSource(value = TreatmentConditionType.class, names = {"REPLACED", "CANCELED"})
+    void execute_closeExistingTreatmentSpecialtyNotAllowed_throwsForbiddenException(TreatmentConditionType requested) {
+        Set<DentistSpecialty> treatmentSpecialties = Set.of(mock(DentistSpecialty.class));
+        Treatment catalog = mock(Treatment.class);
+        when(catalog.getDentistSpecialties()).thenReturn(treatmentSpecialties);
+        when(catalog.getLabel()).thenReturn("Caries");
+        TreatmentInstance toClose = existingTreatment(145L, TreatmentConditionType.REQUIRED);
+        lenient().when(toClose.getTreatment()).thenReturn(catalog);
+        when(treatmentInstanceQueryService.findByIdAndPatientId(145L, PATIENT_ID)).thenReturn(toClose);
+        Dentist dentist = consultation.getDentist();
+        ForbiddenException forbidden = forbidden();
+        doThrow(forbidden).when(dentistSpecialtyDomainService).validateAllowed(dentist, treatmentSpecialties, "Caries");
+        ConsultationInstanceCreateRequestDTO dto = request(List.of(closeTreatment(145L, requested)), List.of());
+
+        assertThatThrownBy(() -> useCase.execute(dto)).isSameAs(forbidden);
+
+        verify(consultationInstanceRepository, never()).save(any());
+        verify(toClose, never()).applyCondition(any());
+        verify(treatmentInstanceRepository, never()).save(any());
+        verify(treatmentInstanceHistoryRepository, never()).save(any());
+    }
+
+    /**
+     * CASO: Rebasado nuevo (tipo con allowedScopes vacío, especialidades {Prótesis}, label "Rebasado") con solo
+     * originTreatmentInstanceRef {id: 145}; el Treatment del origen tiene {Ortodoncia} y label "Caries".
+     * Regla: D-61 — una prestación sin tratamiento propio se valida contra su PrestationType; el origen no es su
+     * tratamiento.
+     * Validación: validateAllowed se invoca exactamente una vez, con (odontólogo de la consulta, {Prótesis}, "Rebasado"),
+     * y nunca con las especialidades ni el label del Treatment del origen. Los stubs del origen son lenient porque el
+     * use case correcto no los lee.
+     */
+    @Test
+    void execute_newPrestationWithOnlyOrigin_validatesSpecialtyAgainstTypeNotAgainstOrigin() {
+        Set<DentistSpecialty> typeSpecialties = Set.of(mock(DentistSpecialty.class));
+        Set<DentistSpecialty> originSpecialties = Set.of(mock(DentistSpecialty.class));
+        when(type.getDentistSpecialties()).thenReturn(typeSpecialties);
+        when(type.getLabel()).thenReturn("Rebasado");
+        when(type.getAllowedScopes()).thenReturn(Set.of());
+        Treatment originCatalog = mock(Treatment.class);
+        lenient().when(originCatalog.getDentistSpecialties()).thenReturn(originSpecialties);
+        lenient().when(originCatalog.getLabel()).thenReturn("Caries");
+        TreatmentInstance origin = existingTreatment(145L, TreatmentConditionType.FINISHED);
+        lenient().when(origin.getTreatment()).thenReturn(originCatalog);
+        when(treatmentInstanceQueryService.findByIdAndPatientId(145L, PATIENT_ID)).thenReturn(origin);
+        ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
+                newPrestation(TYPE_ID, null, null, refId(145L), null,
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+
+        useCase.execute(dto);
+
+        verify(dentistSpecialtyDomainService, times(1)).validateAllowed(consultation.getDentist(), typeSpecialties, "Rebasado");
+        verify(dentistSpecialtyDomainService, never()).validateAllowed(any(), eq(originSpecialties), any());
+        verify(dentistSpecialtyDomainService, never()).validateAllowed(any(), any(), eq("Caries"));
+        verify(dentistSpecialtyDomainService, times(1)).validateAllowed(any(), any(), any());
+    }
+
+    /**
+     * CASO: Prestación nueva (tipo "Restauración") con treatmentInstanceRef {id: 145} a un tratamiento existente del
+     * paciente (Treatment con {Ortodoncia} y label "Caries"), y una segunda prestación nueva (tipo "Radiografía", con
+     * especialidades propias) sin treatmentInstanceRef, con ubicación propia.
+     * Regla: D-63 — el use case valida que el tratamiento resuelto sea uno de los del catálogo del tipo, después de
+     * resolverlo y antes de validar la especialidad (D-61) y de guardar la prestación.
+     * Validación: validateTreatmentAllowedForType se invoca una vez por prestación nueva, con exactamente (tipo,
+     * tratamiento resuelto de 145) en la primera y (tipo, null) en la segunda; en cada una antes de su validateAllowed
+     * (InOrder) y antes del primer save de esa prestación (InOrder).
+     */
+    @Test
+    void execute_newPrestation_validatesTreatmentAllowedForTypeBeforeSpecialty() {
+        Set<DentistSpecialty> treatmentSpecialties = Set.of(mock(DentistSpecialty.class));
+        Set<DentistSpecialty> radiografiaSpecialties = Set.of(mock(DentistSpecialty.class));
+        Treatment catalog = mock(Treatment.class);
+        when(catalog.getDentistSpecialties()).thenReturn(treatmentSpecialties);
+        when(catalog.getLabel()).thenReturn("Caries");
+        TreatmentInstance owner = existingTreatment(145L, TreatmentConditionType.IN_PROGRESS);
+        lenient().when(owner.getTreatment()).thenReturn(catalog);
+        when(treatmentInstanceQueryService.findByIdAndPatientId(145L, PATIENT_ID)).thenReturn(owner);
+        PrestationType radiografia = mock(PrestationType.class);
+        lenient().when(radiografia.getId()).thenReturn(4L);
+        when(radiografia.getDentistSpecialties()).thenReturn(radiografiaSpecialties);
+        when(radiografia.getLabel()).thenReturn("Radiografía");
+        when(prestationTypeService.findById(4L)).thenReturn(radiografia);
+        ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
+                newPrestation(TYPE_ID, refId(145L), null, null, null,
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
+                newPrestation(4L, null, scope(Tooth.T24), null, null,
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+
+        useCase.execute(dto);
+
+        Dentist dentist = consultation.getDentist();
+        verify(prestationInstanceDomainService, times(1)).validateTreatmentAllowedForType(type, owner);
+        verify(prestationInstanceDomainService, times(1)).validateTreatmentAllowedForType(radiografia, null);
+        verify(prestationInstanceDomainService, times(2)).validateTreatmentAllowedForType(any(), any());
+        InOrder withTreatment = inOrder(prestationInstanceDomainService, dentistSpecialtyDomainService, prestationInstanceRepository);
+        withTreatment.verify(prestationInstanceDomainService).validateTreatmentAllowedForType(type, owner);
+        withTreatment.verify(dentistSpecialtyDomainService).validateAllowed(dentist, treatmentSpecialties, "Caries");
+        withTreatment.verify(prestationInstanceRepository, atLeastOnceSave())
+                .save(argThat((PrestationInstance p) -> p.getType() == type));
+        InOrder withoutTreatment = inOrder(prestationInstanceDomainService, dentistSpecialtyDomainService, prestationInstanceRepository);
+        withoutTreatment.verify(prestationInstanceDomainService).validateTreatmentAllowedForType(radiografia, null);
+        withoutTreatment.verify(dentistSpecialtyDomainService).validateAllowed(dentist, radiografiaSpecialties, "Radiografía");
+        withoutTreatment.verify(prestationInstanceRepository, atLeastOnceSave())
+                .save(argThat((PrestationInstance p) -> p.getType() == radiografia));
+    }
+
+    /**
+     * CASO: Tratamiento nuevo tmp-1 (Treatment con {Ortodoncia} y label "Caries"); prestación nueva colgada de él
+     * (treatmentInstanceRef a tmp-1; PrestationType con {Endodoncia}) y con originTreatmentInstanceRef {id: 145} a un
+     * tratamiento existente cuyo Treatment tiene {Prótesis}.
+     * Regla: D-61 — con treatmentInstanceRef y origen a la vez, manda el tratamiento propio.
+     * Validación: validateAllowed se invoca exactamente dos veces, las dos con (odontólogo de la consulta, {Ortodoncia},
+     * "Caries") (el tratamiento que nace y la prestación que cuelga de él), y nunca con las especialidades del tipo ni
+     * las del origen. Los stubs del tipo y del origen son lenient porque el use case correcto no los lee.
+     */
+    @Test
+    void execute_newPrestationWithTreatmentAndOrigin_validatesSpecialtyAgainstTreatmentNotOrigin() {
+        Set<DentistSpecialty> treatmentSpecialties = Set.of(mock(DentistSpecialty.class));
+        Set<DentistSpecialty> typeSpecialties = Set.of(mock(DentistSpecialty.class));
+        Set<DentistSpecialty> originSpecialties = Set.of(mock(DentistSpecialty.class));
+        when(treatment.getDentistSpecialties()).thenReturn(treatmentSpecialties);
+        when(treatment.getLabel()).thenReturn("Caries");
+        lenient().when(type.getDentistSpecialties()).thenReturn(typeSpecialties);
+        lenient().when(type.getLabel()).thenReturn("Agregado");
+        Treatment originCatalog = mock(Treatment.class);
+        lenient().when(originCatalog.getDentistSpecialties()).thenReturn(originSpecialties);
+        lenient().when(originCatalog.getLabel()).thenReturn("Prótesis");
+        TreatmentInstance origin = existingTreatment(145L, TreatmentConditionType.FINISHED);
+        lenient().when(origin.getTreatment()).thenReturn(originCatalog);
+        when(treatmentInstanceQueryService.findByIdAndPatientId(145L, PATIENT_ID)).thenReturn(origin);
+        ConsultationInstanceCreateRequestDTO dto = request(
+                List.of(newTreatment("tmp-1", scope(Tooth.T11), 5L, null)),
+                List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, refId(145L), null,
+                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+
+        useCase.execute(dto);
+
+        verify(dentistSpecialtyDomainService, times(2)).validateAllowed(consultation.getDentist(), treatmentSpecialties, "Caries");
+        verify(dentistSpecialtyDomainService, never()).validateAllowed(any(), eq(typeSpecialties), any());
+        verify(dentistSpecialtyDomainService, never()).validateAllowed(any(), eq(originSpecialties), any());
+        verify(dentistSpecialtyDomainService, times(2)).validateAllowed(any(), any(), any());
+    }
+
     // ─── Helpers de request ───────────────────────────────────────────────────
 
-    private ConsultationInstanceCreateRequestDTO request(List<TreatmentInstanceItemDTO> treatments, List<PrestationInstanceItemDTO> prestations) {
+    private ConsultationInstanceCreateRequestDTO request(List<TreatmentInstanceItemRequestDTO> treatments, List<PrestationInstanceItemRequestDTO> prestations) {
         return new ConsultationInstanceCreateRequestDTO(CONSULTATION_ID, "observación", treatments, prestations);
     }
 
-    private ScopeDTO scope(Tooth... teeth) {
-        return new ScopeDTO(List.of(teeth), null, null, null, null);
+    private ScopeRequestDTO scope(Tooth... teeth) {
+        return new ScopeRequestDTO(List.of(teeth), null, null, null, null);
     }
 
-    private TreatmentInstanceItemDTO newTreatment(String tempId, ScopeDTO scope, Long treatmentId, TreatmentConditionType condition) {
-        return new TreatmentInstanceItemDTO(null, tempId, scope, treatmentId, condition);
+    private TreatmentInstanceItemRequestDTO newTreatment(String tempId, ScopeRequestDTO scope, Long treatmentId, TreatmentConditionType condition) {
+        return new TreatmentInstanceItemRequestDTO(null, tempId, scope, treatmentId, condition);
     }
 
-    private TreatmentInstanceItemDTO closeTreatment(Long id, TreatmentConditionType condition) {
-        return new TreatmentInstanceItemDTO(id, null, null, null, condition);
+    private TreatmentInstanceItemRequestDTO closeTreatment(Long id, TreatmentConditionType condition) {
+        return new TreatmentInstanceItemRequestDTO(id, null, null, null, condition);
     }
 
-    private PrestationInstanceItemDTO newPrestation(Long typeId, TreatmentInstanceRefDTO treatmentRef, ScopeDTO ownScope,
-                                                    TreatmentInstanceRefDTO originRef, Long promotionId, StepItemDTO... steps) {
-        return new PrestationInstanceItemDTO(null, typeId, treatmentRef, ownScope, originRef, promotionId, null, null, List.of(steps));
+    private PrestationInstanceItemRequestDTO newPrestation(Long typeId, TreatmentInstanceRefDTO treatmentRef, ScopeRequestDTO ownScope,
+                                                           TreatmentInstanceRefDTO originRef, Long promotionId, StepItemRequestDTO... steps) {
+        return new PrestationInstanceItemRequestDTO(null, typeId, treatmentRef, ownScope, originRef, promotionId, null, null, List.of(steps));
     }
 
-    private PrestationInstanceItemDTO existingPrestation(Long id, StepItemDTO... steps) {
-        return new PrestationInstanceItemDTO(id, null, null, null, null, null, null, null, List.of(steps));
+    private PrestationInstanceItemRequestDTO existingPrestation(Long id, StepItemRequestDTO... steps) {
+        return new PrestationInstanceItemRequestDTO(id, null, null, null, null, null, null, null, List.of(steps));
     }
 
     private TreatmentInstanceRefDTO ref(String tempId) {
@@ -1766,6 +2130,8 @@ class CreateConsultationInstanceUseCaseTest {
         AtomicReference<TreatmentConditionType> condition = new AtomicReference<>(initial);
         lenient().when(existing.getId()).thenReturn(id);
         lenient().when(existing.getPatient()).thenReturn(patient);
+        // Catálogo neutro (sin especialidades): D-61 lo lee al cerrar o al colgar una prestación de este tratamiento.
+        lenient().when(existing.getTreatment()).thenReturn(treatment);
         lenient().when(existing.getTreatmentCondition()).thenAnswer(inv -> condition.get());
         lenient().doAnswer(inv -> {
             condition.set(inv.getArgument(0));
