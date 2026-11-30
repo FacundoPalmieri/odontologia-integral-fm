@@ -1,14 +1,4 @@
-.avatar-gradient {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: conic-gradient(
-    from 180deg at 50% 50%,
-    var(--mat-sys-primary) 0deg,
-    var(--mat-sys-secondary) 120deg,
-    var(--mat-sys-primary-fixed-dim) 240deg,
-    var(--mat-sys-primary) 360deg
-  );
+.avatar-ring {
   padding: 3px;
 }
 

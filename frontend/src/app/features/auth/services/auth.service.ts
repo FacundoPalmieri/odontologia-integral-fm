@@ -15,6 +15,8 @@ import { ApiResponseInterface } from "../../../shared/interfaces/api-response.in
 import { RefreshTokenDataDto } from "../data/dtos/auth.dto";
 import { RoleInterface } from "../../roles/data/interfaces/role.interface";
 import { LocalStorageService } from "../../../shared/services/local-storage.service";
+import { SnackbarService } from "../../../shared/services/snackbar.service";
+import { SnackbarTypeEnum } from "../../../shared/utils/enums/snackbar-type.enum";
 
 /**
  * Service for handling user authentication and authorization.
@@ -32,6 +34,7 @@ export class AuthService {
   router = inject(Router);
   accessControlService = inject(AccessControlService);
   localStorageService = inject(LocalStorageService);
+  private readonly snackbarService = inject(SnackbarService);
   apiUrl = environment.apiUrl;
 
   /** Flag indicating if a token refresh is currently in progress */
@@ -125,6 +128,34 @@ export class AuthService {
       `${this.apiUrl}/auth/password/reset-request`,
       null,
       { params },
+    );
+  }
+
+  /**
+   * Sends the password reset email to the user's first contact email and notifies the result.
+   *
+   * @param contactEmails - Contact email(s) of the user (the backend returns a list)
+   */
+  requestPasswordReset(contactEmails?: string | string[] | null): void {
+    const email = [contactEmails].flat()[0];
+    if (!email) {
+      this.snackbarService.openSnackbar(
+        "No se encontró un email asociado a tu cuenta.",
+        6000,
+        "center",
+        "bottom",
+        SnackbarTypeEnum.Error,
+      );
+      return;
+    }
+    this.resetPasswordRequest(email).subscribe(() =>
+      this.snackbarService.openSnackbar(
+        "Se ha enviado un correo con las instrucciones para restablecer tu contraseña.",
+        6000,
+        "center",
+        "top",
+        SnackbarTypeEnum.Success,
+      ),
     );
   }
 

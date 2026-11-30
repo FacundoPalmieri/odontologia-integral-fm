@@ -53,8 +53,7 @@
     <div class="overflow-x-auto">
       <app-odontogram
         [odontogram]="odontogram()"
-        [showToolbox]="true"
-        [showTemporaries]="true"
+        (changed)="odontogram.set($event)"
         [showDateSelector]="false"
       />
     </div>
@@ -64,13 +63,13 @@
   <app-treatments-table [treatments]="clinicalContext()?.treatmentInstances ?? []" />
 
   <!-- Open prestations with their steps (temporary, until the prestations table is built) -->
-  <app-clinical-context-panel [context]="clinicalContext()" />
+  <app-clinical-context-panel [context]="clinicalContext()" (advances)="advances.set($event)" />
 
   <!-- Treatments Table -->
   <app-prestation-table
-    [treatments]="treatments()"
+    [rows]="prestationRows()"
     (addTreatment)="openAddPrestationDialog()"
-    (scopeChange)="onScopeChange($event)"
+    (remove)="removeStandalone($event)"
   />
 
   <!-- Observations -->
@@ -80,6 +79,6 @@
 
   <!-- Cost Summary -->
   <app-consultation-summary-panel
-    [treatments]="treatments()"
+    [treatments]="prestationRows()"
   />
 </div>

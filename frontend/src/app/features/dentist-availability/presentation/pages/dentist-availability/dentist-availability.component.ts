@@ -9,21 +9,16 @@ import {
   Validators,
   AbstractControl,
 } from "@angular/forms";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatSelectModule } from "@angular/material/select";
-import { MatInputModule } from "@angular/material/input";
-import { MatDatepickerModule } from "@angular/material/datepicker";
-import { MatCheckboxModule } from "@angular/material/checkbox";
 import { MatButtonModule } from "@angular/material/button";
 import { MatTabsModule } from "@angular/material/tabs";
-import { Subject, takeUntil } from "rxjs";
+import { Subject, merge, takeUntil } from "rxjs";
 import { DayEnum } from "../../../../../shared/utils/enums/day.enum";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
 import { ApiResponseInterface } from "../../../../../shared/interfaces/api-response.interface";
 import { PageToolbarComponent } from "../../../../../shared/components/page-toolbar/page-toolbar.component";
 import { ActivatedRoute } from "@angular/router";
 import { MatCardModule } from "@angular/material/card";
-import { MatTooltipModule } from "@angular/material/tooltip";
+import { DayScheduleComponent } from "../../components/day-schedule/day-schedule.component";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatDialog } from "@angular/material/dialog";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
@@ -31,9 +26,9 @@ import { RecurrenceEnum } from "../../../../../shared/utils/enums/recurrence.enu
 import { DentistAvailabilityService } from "../../../services/dentist-availability.service";
 import { AppointmentsConflictDialogComponent } from "../../../../../shared/components/appointments-conflict-dialog/appointments-conflict-dialog.component";
 import {
-  DentistAvailabilityResponseInterface,
   DentistAvailabilitySaveResponseInterface,
   DentistDayAvailabilityInterface,
+  TimeInterface,
 } from "../../../data/interfaces/dentist-availability.interface";
 import { AppointmentConflictInterface } from "../../../../appointments/data/interfaces/appointment.inteface";
 
@@ -43,19 +38,13 @@ import { AppointmentConflictInterface } from "../../../../appointments/data/inte
   standalone: true,
   imports: [
     IconsModule,
-    ReactiveFormsModule,
-    MatFormFieldModule,
-    MatSelectModule,
-    MatInputModule,
-    MatDatepickerModule,
-    MatCheckboxModule,
     MatButtonModule,
     MatTabsModule,
     PageToolbarComponent,
     MatCardModule,
-    MatTooltipModule,
-    MatProgressSpinnerModule
-],
+    MatProgressSpinnerModule,
+    DayScheduleComponent,
+  ],
 })
 export class DentistAvailabilityComponent implements OnDestroy, OnInit {
   private readonly route = inject(ActivatedRoute);
@@ -66,32 +55,23 @@ export class DentistAvailabilityComponent implements OnDestroy, OnInit {
   private readonly snackbarService = inject(SnackbarService);
   private readonly fb = inject(FormBuilder);
   private readonly dialog = inject(MatDialog);
+  private readonly _destroy$ = new Subject<void>();
 
   dentistId: number | null = null;
 
-  weeklyAvailabilityForm: FormGroup = new FormGroup({
-    availability: new FormArray([]),
-  });
+  weeklyAvailabilityForm = new FormGroup({ availability: new FormArray([]) });
+  specificDaysForm = new FormGroup({ specificDays: new FormArray([]) });
 
-  specificDaysForm: FormGroup = new FormGroup({
-    specificDays: new FormArray([]),
-  });
+  isLoading = signal(false);
+  selectedTabIndex = signal(0);
+  isFormValid = signal(false);
 
-  dentistAvailability = signal<DentistAvailabilityResponseInterface | null>(
-    null,
-  );
+  // Weekly schedule and specific days are mutually exclusive
+  hasWeeklyConfiguration = signal(false);
+  hasSpecificDaysConfiguration = signal(false);
 
-  // Estado de inicialización
-  isConfigured = signal<boolean>(false);
-  isLoading = signal<boolean>(false);
-  selectedTabIndex = signal<number>(0);
-  isFormValidSignal = signal<boolean>(false);
-
-  // Control de exclusividad entre horario semanal y días específicos
-  hasWeeklyConfiguration = signal<boolean>(false);
-  hasSpecificDaysConfiguration = signal<boolean>(false);
-
-  private readonly _destroy$ = new Subject<void>();
+  // Specific days can only be set from tomorrow on
+  readonly minDate = new Date(new Date().setDate(new Date().getDate() + 1));
 
   private readonly weekDays = [
     DayEnum.MONDAY,
@@ -103,81 +83,33 @@ export class DentistAvailabilityComponent implements OnDestroy, OnInit {
     DayEnum.SUNDAY,
   ];
 
-  // Fecha mínima para el datepicker (mañana)
-  minDate = new Date(new Date().setDate(new Date().getDate() + 1));
+  private readonly dayLabels: Record<DayEnum, string> = {
+    [DayEnum.MONDAY]: "Lunes",
+    [DayEnum.TUESDAY]: "Martes",
+    [DayEnum.WEDNESDAY]: "Miércoles",
+    [DayEnum.THURSDAY]: "Jueves",
+    [DayEnum.FRIDAY]: "Viernes",
+    [DayEnum.SATURDAY]: "Sábado",
+    [DayEnum.SUNDAY]: "Domingo",
+  };
 
   constructor() {
-    // Suscribirse a los cambios de los formularios para actualizar la validez
-    this.weeklyAvailabilityForm.valueChanges
-      .pipe(takeUntil(this._destroy$))
-      .subscribe(() => this._updateFormValidity());
-
-    this.weeklyAvailabilityForm.statusChanges
-      .pipe(takeUntil(this._destroy$))
-      .subscribe(() => this._updateFormValidity());
-
-    this.specificDaysForm.valueChanges
-      .pipe(takeUntil(this._destroy$))
-      .subscribe(() => this._updateFormValidity());
-
-    this.specificDaysForm.statusChanges
+    merge(
+      this.weeklyAvailabilityForm.valueChanges,
+      this.weeklyAvailabilityForm.statusChanges,
+      this.specificDaysForm.valueChanges,
+      this.specificDaysForm.statusChanges,
+    )
       .pipe(takeUntil(this._destroy$))
       .subscribe(() => this._updateFormValidity());
   }
 
   ngOnInit(): void {
-    // Obtener el ID del dentista desde la ruta
     const id = this.route.snapshot.paramMap.get("id");
     if (id) {
-      this.dentistId = +id; // Convertir string a number
+      this.dentistId = +id;
       this._loadAvailability();
     }
-  }
-
-  private _loadAvailability(): void {
-    if (!this.dentistId) return;
-
-    // Set loading state to true
-    this.isLoading.set(true);
-
-    this.dentistAvailabilityService
-      .get(this.dentistId)
-      .pipe(takeUntil(this._destroy$))
-      .subscribe({
-        next: (response) => {
-          this.dentistAvailability.set(response.data);
-
-          // Siempre inicializar el formulario
-          this._initializeWeeklyForm();
-          this.isConfigured.set(true);
-
-          // Si hay datos, poblar formularios
-          if (
-            response.data &&
-            response.data.days &&
-            response.data.days.length > 0
-          ) {
-            this._populateForms();
-          }
-
-          // Actualizar validez después de cargar los datos
-          this._updateFormValidity();
-
-          // Set loading state to false
-          this.isLoading.set(false);
-        },
-        error: () => {
-          this.dentistAvailability.set(null);
-
-          // Incluso en error, inicializar el formulario vacío
-          this._initializeWeeklyForm();
-          this.isConfigured.set(true);
-          this._updateFormValidity();
-
-          // Set loading state to false even on error
-          this.isLoading.set(false);
-        },
-      });
   }
 
   ngOnDestroy(): void {
@@ -193,322 +125,133 @@ export class DentistAvailabilityComponent implements OnDestroy, OnInit {
     return this.specificDaysForm.get("specificDays") as FormArray;
   }
 
-  initializeConfiguration(): void {
-    this.isConfigured.set(true);
-    this._initializeWeeklyForm();
-    // Actualizar validez después de inicializar
-    this._updateFormValidity();
-  }
-
   getDayLabel(day: DayEnum): string {
-    const dayLabels: Record<DayEnum, string> = {
-      [DayEnum.MONDAY]: "Lunes",
-      [DayEnum.TUESDAY]: "Martes",
-      [DayEnum.WEDNESDAY]: "Miércoles",
-      [DayEnum.THURSDAY]: "Jueves",
-      [DayEnum.FRIDAY]: "Viernes",
-      [DayEnum.SATURDAY]: "Sábado",
-      [DayEnum.SUNDAY]: "Domingo",
-    };
-    return dayLabels[day] || day;
-  }
-
-  trackByIndex(index: number): number {
-    return index;
-  }
-
-  trackByValue(index: number, value: number): number {
-    return value;
+    return this.dayLabels[day] || day;
   }
 
   goBack(): void {
     this.location.back();
   }
 
-  private _updateFormValidity(): void {
-    const isValid = this._checkFormValidity();
-    this.isFormValidSignal.set(isValid);
-    this._updateConfigurationStatus();
-  }
+  /** Day whose panel is open: only one at a time across the page. */
+  openDay = signal<AbstractControl | null>(null);
 
-  private _updateConfigurationStatus(): void {
-    // Verificar si hay configuración semanal
-    const hasWeekly = this.weeklyAvailability.controls.some(
-      (control: AbstractControl) => control.get("isWorking")?.value === true,
-    );
-
-    // Verificar si hay días específicos
-    const hasSpecific = this.specificDays.length > 0;
-
-    this.hasWeeklyConfiguration.set(hasWeekly);
-    this.hasSpecificDaysConfiguration.set(hasSpecific);
-  }
-
-  private _checkFormValidity(): boolean {
-    // El formulario es válido si al menos uno de los dos tiene datos válidos
-    const hasValidWeeklyData =
-      this.weeklyAvailabilityForm.valid &&
-      this.weeklyAvailability.controls.some(
-        (control: AbstractControl) => control.get("isWorking")?.value === true,
-      );
-
-    const hasValidSpecificDays =
-      this.specificDaysForm.valid && this.specificDays.length > 0;
-
-    return hasValidWeeklyData || hasValidSpecificDays;
-  }
-
-  isFormValid(): boolean {
-    return this.isFormValidSignal();
+  onToggle(day: AbstractControl, opened: boolean): void {
+    this.openDay.update((current) => (opened ? day : current === day ? null : current));
   }
 
   addSpecificDay(): void {
-    const specificDayGroup = this.fb.group({
-      specificDate: [null, Validators.required],
-      startTime: this.fb.group({
-        hour: [9, Validators.required],
-        minute: [0, Validators.required],
-      }),
-      endTime: this.fb.group({
-        hour: [17, Validators.required],
-        minute: [0, Validators.required],
-      }),
-      hasBreak: [false],
-      breakStartTime: this.fb.group({
-        hour: [13, Validators.required],
-        minute: [0, Validators.required],
-      }),
-      breakEndTime: this.fb.group({
-        hour: [14, Validators.required],
-        minute: [0, Validators.required],
-      }),
-      appointmentDuration: [
-        30,
-        [Validators.required, Validators.min(5), Validators.max(120)],
-      ],
-    });
-
-    // Configurar lógica de habilitación/deshabilitación de campos de descanso
-    specificDayGroup.get("hasBreak")?.valueChanges.subscribe((hasBreak) => {
-      if (hasBreak) {
-        specificDayGroup.get("breakStartTime.hour")?.enable();
-        specificDayGroup.get("breakStartTime.minute")?.enable();
-        specificDayGroup.get("breakEndTime.hour")?.enable();
-        specificDayGroup.get("breakEndTime.minute")?.enable();
-
-        specificDayGroup
-          .get("breakStartTime.hour")
-          ?.setValidators([Validators.required]);
-        specificDayGroup
-          .get("breakStartTime.minute")
-          ?.setValidators([Validators.required]);
-        specificDayGroup
-          .get("breakEndTime.hour")
-          ?.setValidators([Validators.required]);
-        specificDayGroup
-          .get("breakEndTime.minute")
-          ?.setValidators([Validators.required]);
-      } else {
-        specificDayGroup.get("breakStartTime.hour")?.disable();
-        specificDayGroup.get("breakStartTime.minute")?.disable();
-        specificDayGroup.get("breakEndTime.hour")?.disable();
-        specificDayGroup.get("breakEndTime.minute")?.disable();
-
-        specificDayGroup.get("breakStartTime.hour")?.clearValidators();
-        specificDayGroup.get("breakStartTime.minute")?.clearValidators();
-        specificDayGroup.get("breakEndTime.hour")?.clearValidators();
-        specificDayGroup.get("breakEndTime.minute")?.clearValidators();
-      }
-
-      specificDayGroup.get("breakStartTime.hour")?.updateValueAndValidity();
-      specificDayGroup.get("breakStartTime.minute")?.updateValueAndValidity();
-      specificDayGroup.get("breakEndTime.hour")?.updateValueAndValidity();
-      specificDayGroup.get("breakEndTime.minute")?.updateValueAndValidity();
-    });
-
-    // Deshabilitar campos de descanso inicialmente ya que hasBreak es false por defecto
-    specificDayGroup.get("breakStartTime.hour")?.disable();
-    specificDayGroup.get("breakStartTime.minute")?.disable();
-    specificDayGroup.get("breakEndTime.hour")?.disable();
-    specificDayGroup.get("breakEndTime.minute")?.disable();
-
-    this.specificDays.push(specificDayGroup);
-    // Actualizar la validez después de agregar un día
-    this._updateFormValidity();
+    const day = this._dayGroup(undefined, { specificDate: [null, Validators.required] });
+    this.specificDays.push(day);
+    this.openDay.set(day);
   }
 
   removeSpecificDay(index: number): void {
     this.specificDays.removeAt(index);
-    // Actualizar la validez después de eliminar un día
-    this._updateFormValidity();
   }
 
-  private _initializeWeeklyForm(): void {
-    this.weeklyAvailability.clear();
+  /** Copies the schedule of `source` to every other weekly day that is active. */
+  copyToActiveDays(source: AbstractControl): void {
+    const { startTime, endTime, hasBreak, breakStartTime, breakEndTime, appointmentDuration } = source.getRawValue();
+    this.weeklyAvailability.controls
+      .filter((day) => day !== source && day.get("isWorking")?.value)
+      .forEach((day) =>
+        day.patchValue({ startTime, endTime, hasBreak, breakStartTime, breakEndTime, appointmentDuration }),
+      );
+  }
 
-    this.weekDays.forEach((day) => {
-      const dayGroup = this.fb.group({
-        dayName: [day],
-        isWorking: [false],
-        startTime: this.fb.group({
-          hour: [9, Validators.required],
-          minute: [0, Validators.required],
-        }),
-        endTime: this.fb.group({
-          hour: [17, Validators.required],
-          minute: [0, Validators.required],
-        }),
-        hasBreak: [false],
-        breakStartTime: this.fb.group({
-          hour: [13, Validators.required],
-          minute: [0, Validators.required],
-        }),
-        breakEndTime: this.fb.group({
-          hour: [14, Validators.required],
-          minute: [0, Validators.required],
-        }),
-        appointmentDuration: [
-          30,
-          [Validators.required, Validators.min(5), Validators.max(120)],
-        ],
+  private _loadAvailability(): void {
+    if (!this.dentistId) return;
+    this.isLoading.set(true);
+    this.dentistAvailabilityService
+      .get(this.dentistId)
+      .pipe(takeUntil(this._destroy$))
+      .subscribe({
+        next: (response) => this._buildForms(response.data?.days),
+        error: () => this._buildForms(),
       });
+  }
 
-      dayGroup.get("isWorking")?.valueChanges.subscribe((isWorking) => {
-        if (isWorking) {
-          dayGroup.get("startTime.hour")?.enable();
-          dayGroup.get("startTime.minute")?.enable();
-          dayGroup.get("endTime.hour")?.enable();
-          dayGroup.get("endTime.minute")?.enable();
-          dayGroup.get("hasBreak")?.enable();
-          dayGroup.get("appointmentDuration")?.enable();
+  private _buildForms(days: DentistDayAvailabilityInterface[] = []): void {
+    this.weeklyAvailability.clear({ emitEvent: false });
+    this.specificDays.clear({ emitEvent: false });
 
-          // Habilitar campos de descanso solo si hasBreak es true
-          const hasBreak = dayGroup.get("hasBreak")?.value;
-          if (hasBreak) {
-            dayGroup.get("breakStartTime.hour")?.enable();
-            dayGroup.get("breakStartTime.minute")?.enable();
-            dayGroup.get("breakEndTime.hour")?.enable();
-            dayGroup.get("breakEndTime.minute")?.enable();
-          }
-
-          dayGroup.get("startTime.hour")?.setValidators([Validators.required]);
-          dayGroup
-            .get("startTime.minute")
-            ?.setValidators([Validators.required]);
-          dayGroup.get("endTime.hour")?.setValidators([Validators.required]);
-          dayGroup.get("endTime.minute")?.setValidators([Validators.required]);
-
-          if (hasBreak) {
-            dayGroup
-              .get("breakStartTime.hour")
-              ?.setValidators([Validators.required]);
-            dayGroup
-              .get("breakStartTime.minute")
-              ?.setValidators([Validators.required]);
-            dayGroup
-              .get("breakEndTime.hour")
-              ?.setValidators([Validators.required]);
-            dayGroup
-              .get("breakEndTime.minute")
-              ?.setValidators([Validators.required]);
-          }
-
-          dayGroup
-            .get("appointmentDuration")
-            ?.setValidators([
-              Validators.required,
-              Validators.min(5),
-              Validators.max(120),
-            ]);
-        } else {
-          dayGroup.get("startTime.hour")?.disable();
-          dayGroup.get("startTime.minute")?.disable();
-          dayGroup.get("endTime.hour")?.disable();
-          dayGroup.get("endTime.minute")?.disable();
-          dayGroup.get("hasBreak")?.disable();
-          dayGroup.get("breakStartTime.hour")?.disable();
-          dayGroup.get("breakStartTime.minute")?.disable();
-          dayGroup.get("breakEndTime.hour")?.disable();
-          dayGroup.get("breakEndTime.minute")?.disable();
-          dayGroup.get("appointmentDuration")?.disable();
-
-          dayGroup.get("startTime.hour")?.clearValidators();
-          dayGroup.get("startTime.minute")?.clearValidators();
-          dayGroup.get("endTime.hour")?.clearValidators();
-          dayGroup.get("endTime.minute")?.clearValidators();
-          dayGroup.get("breakStartTime.hour")?.clearValidators();
-          dayGroup.get("breakStartTime.minute")?.clearValidators();
-          dayGroup.get("breakEndTime.hour")?.clearValidators();
-          dayGroup.get("breakEndTime.minute")?.clearValidators();
-          dayGroup.get("appointmentDuration")?.clearValidators();
-        }
-
-        dayGroup.get("startTime.hour")?.updateValueAndValidity();
-        dayGroup.get("startTime.minute")?.updateValueAndValidity();
-        dayGroup.get("endTime.hour")?.updateValueAndValidity();
-        dayGroup.get("endTime.minute")?.updateValueAndValidity();
-        dayGroup.get("breakStartTime.hour")?.updateValueAndValidity();
-        dayGroup.get("breakStartTime.minute")?.updateValueAndValidity();
-        dayGroup.get("breakEndTime.hour")?.updateValueAndValidity();
-        dayGroup.get("breakEndTime.minute")?.updateValueAndValidity();
-        dayGroup.get("appointmentDuration")?.updateValueAndValidity();
-
-        // Actualizar la validez del formulario completo cuando cambia isWorking
-        this._updateFormValidity();
-      });
-
-      // Suscribirse a cambios en hasBreak
-      dayGroup.get("hasBreak")?.valueChanges.subscribe((hasBreak) => {
-        if (hasBreak) {
-          dayGroup.get("breakStartTime.hour")?.enable();
-          dayGroup.get("breakStartTime.minute")?.enable();
-          dayGroup.get("breakEndTime.hour")?.enable();
-          dayGroup.get("breakEndTime.minute")?.enable();
-
-          dayGroup
-            .get("breakStartTime.hour")
-            ?.setValidators([Validators.required]);
-          dayGroup
-            .get("breakStartTime.minute")
-            ?.setValidators([Validators.required]);
-          dayGroup
-            .get("breakEndTime.hour")
-            ?.setValidators([Validators.required]);
-          dayGroup
-            .get("breakEndTime.minute")
-            ?.setValidators([Validators.required]);
-        } else {
-          dayGroup.get("breakStartTime.hour")?.disable();
-          dayGroup.get("breakStartTime.minute")?.disable();
-          dayGroup.get("breakEndTime.hour")?.disable();
-          dayGroup.get("breakEndTime.minute")?.disable();
-
-          dayGroup.get("breakStartTime.hour")?.clearValidators();
-          dayGroup.get("breakStartTime.minute")?.clearValidators();
-          dayGroup.get("breakEndTime.hour")?.clearValidators();
-          dayGroup.get("breakEndTime.minute")?.clearValidators();
-        }
-
-        dayGroup.get("breakStartTime.hour")?.updateValueAndValidity();
-        dayGroup.get("breakStartTime.minute")?.updateValueAndValidity();
-        dayGroup.get("breakEndTime.hour")?.updateValueAndValidity();
-        dayGroup.get("breakEndTime.minute")?.updateValueAndValidity();
-      });
-
-      // Deshabilitar todos los campos inicialmente ya que isWorking es false
-      dayGroup.get("startTime.hour")?.disable();
-      dayGroup.get("startTime.minute")?.disable();
-      dayGroup.get("endTime.hour")?.disable();
-      dayGroup.get("endTime.minute")?.disable();
-      dayGroup.get("hasBreak")?.disable();
-      dayGroup.get("breakStartTime.hour")?.disable();
-      dayGroup.get("breakStartTime.minute")?.disable();
-      dayGroup.get("breakEndTime.hour")?.disable();
-      dayGroup.get("breakEndTime.minute")?.disable();
-      dayGroup.get("appointmentDuration")?.disable();
-
-      this.weeklyAvailability.controls.push(dayGroup);
+    this.weekDays.forEach((dayName) => {
+      const data = days.find((d) => d.recurrence === RecurrenceEnum.WEEKLY && d.dayName === dayName);
+      this.weeklyAvailability.push(this._dayGroup(data, { dayName: [dayName], isWorking: [!!data] }), { emitEvent: false });
     });
+
+    days
+      .filter((d) => !d.recurrence || d.recurrence === RecurrenceEnum.NONE)
+      .forEach((d) =>
+        this.specificDays.push(
+          this._dayGroup(d, { specificDate: [this._parseLocalDate(d.specificDate), Validators.required] }),
+          { emitEvent: false },
+        ),
+      );
+
+    this._updateFormValidity();
+    this.isLoading.set(false);
+  }
+
+  /** Builds the form group of one day (weekly or specific, depending on `extra`). */
+  private _dayGroup(
+    day?: DentistDayAvailabilityInterface,
+    extra: Record<string, unknown> = {},
+  ): FormGroup {
+    const hasBreak = !!day && !this._isZero(day.breakStartTime) && !this._isZero(day.breakEndTime);
+    const time = (t: TimeInterface | undefined, fallback: TimeInterface) => [this._toDate(t ?? fallback), Validators.required];
+
+    const group = this.fb.group({
+      ...extra,
+      startTime: time(day?.startTime, { hour: 9, minute: 0 }),
+      endTime: time(day?.endTime, { hour: 17, minute: 0 }),
+      hasBreak: [hasBreak],
+      breakStartTime: time(hasBreak ? day?.breakStartTime : undefined, { hour: 13, minute: 0 }),
+      breakEndTime: time(hasBreak ? day?.breakEndTime : undefined, { hour: 14, minute: 0 }),
+      appointmentDuration: [day?.appointmentDuration ?? 30, [Validators.required, Validators.min(5), Validators.max(120)]],
+    });
+
+    // Fields are enabled only when they apply (day is active, break is on)
+    const sync = () => {
+      const working = group.get("isWorking")?.value ?? true;
+      const withBreak = group.get("hasBreak")?.value;
+      const toggle = (names: string[], enabled: boolean) =>
+        names.forEach((n) => (enabled ? group.get(n)?.enable({ emitEvent: false }) : group.get(n)?.disable({ emitEvent: false })));
+      toggle(["startTime", "endTime", "hasBreak", "appointmentDuration"], working);
+      toggle(["breakStartTime", "breakEndTime"], !!(working && withBreak));
+    };
+    merge(group.get("hasBreak")!.valueChanges, group.get("isWorking")?.valueChanges ?? [])
+      .pipe(takeUntil(this._destroy$))
+      .subscribe(sync);
+    sync();
+
+    return group;
+  }
+
+  private _updateFormValidity(): void {
+    const hasWeekly = this.weeklyAvailability.controls.some((c) => c.get("isWorking")?.value === true);
+    const hasSpecific = this.specificDays.length > 0;
+    this.hasWeeklyConfiguration.set(hasWeekly);
+    this.hasSpecificDaysConfiguration.set(hasSpecific);
+    // Valid if at least one of the two has valid data
+    this.isFormValid.set(
+      (hasWeekly && this.weeklyAvailabilityForm.valid) || (hasSpecific && this.specificDaysForm.valid),
+    );
+  }
+
+  private _isZero(t: TimeInterface): boolean {
+    return t.hour === 0 && t.minute === 0;
+  }
+
+  private _toDate(t: TimeInterface): Date {
+    const date = new Date();
+    date.setHours(t.hour, t.minute, 0, 0);
+    return date;
+  }
+
+  private _toTime(date: Date): TimeInterface {
+    return { hour: date.getHours(), minute: date.getMinutes() };
   }
 
   private _parseLocalDate(dateString: string | Date | null): Date | null {
@@ -528,175 +271,9 @@ export class DentistAvailabilityComponent implements OnDestroy, OnInit {
     return new Date(year, month - 1, day);
   }
 
-  private _populateForms(): void {
-    const availabilityData = this.dentistAvailability();
-
-    if (!availabilityData?.days || availabilityData.days.length === 0) {
-      return;
-    }
-
-    // Separar días semanales de días específicos
-    // Los días semanales tienen recurrence, los específicos no
-    const weeklyDays = availabilityData.days.filter(
-      (d) => d.recurrence === RecurrenceEnum.WEEKLY,
-    );
-    const specificDays = availabilityData.days.filter(
-      (d) => !d.recurrence || d.recurrence === RecurrenceEnum.NONE,
-    );
-
-    // Poblar formulario semanal
-    if (weeklyDays.length > 0) {
-      this.weeklyAvailability.controls.forEach(
-        (dayControl: AbstractControl) => {
-          const dayName = dayControl.get("dayName")?.value;
-          const dayData = weeklyDays.find((d) => d.dayName === dayName);
-          if (dayData) {
-            // hasBreak es true solo si el horario de descanso NO es 00:00
-            const hasBreak = !(
-              dayData.breakStartTime.hour === 0 &&
-              dayData.breakStartTime.minute === 0 &&
-              dayData.breakEndTime.hour === 0 &&
-              dayData.breakEndTime.minute === 0
-            );
-            dayControl.patchValue({
-              isWorking: true,
-              startTime: {
-                hour: dayData.startTime.hour,
-                minute: dayData.startTime.minute,
-              },
-              endTime: {
-                hour: dayData.endTime.hour,
-                minute: dayData.endTime.minute,
-              },
-              hasBreak: hasBreak,
-              breakStartTime: {
-                hour: dayData.breakStartTime.hour,
-                minute: dayData.breakStartTime.minute,
-              },
-              breakEndTime: {
-                hour: dayData.breakEndTime.hour,
-                minute: dayData.breakEndTime.minute,
-              },
-              appointmentDuration: dayData.appointmentDuration,
-            });
-          }
-        },
-      );
-    }
-
-    // Poblar días específicos
-    specificDays.forEach((dayData) => {
-      // hasBreak es true solo si el horario de descanso NO es 00:00
-      const hasBreak = !(
-        dayData.breakStartTime.hour === 0 &&
-        dayData.breakStartTime.minute === 0 &&
-        dayData.breakEndTime.hour === 0 &&
-        dayData.breakEndTime.minute === 0
-      );
-      const specificDayGroup = this.fb.group({
-        specificDate: [
-          this._parseLocalDate(dayData.specificDate),
-          Validators.required,
-        ],
-        startTime: this.fb.group({
-          hour: [dayData.startTime.hour, Validators.required],
-          minute: [dayData.startTime.minute, Validators.required],
-        }),
-        endTime: this.fb.group({
-          hour: [dayData.endTime.hour, Validators.required],
-          minute: [dayData.endTime.minute, Validators.required],
-        }),
-        hasBreak: [hasBreak],
-        breakStartTime: this.fb.group({
-          hour: [
-            dayData.breakStartTime.hour,
-            hasBreak ? Validators.required : null,
-          ],
-          minute: [
-            dayData.breakStartTime.minute,
-            hasBreak ? Validators.required : null,
-          ],
-        }),
-        breakEndTime: this.fb.group({
-          hour: [
-            dayData.breakEndTime.hour,
-            hasBreak ? Validators.required : null,
-          ],
-          minute: [
-            dayData.breakEndTime.minute,
-            hasBreak ? Validators.required : null,
-          ],
-        }),
-        appointmentDuration: [
-          dayData.appointmentDuration,
-          [Validators.required, Validators.min(5), Validators.max(120)],
-        ],
-      });
-
-      // Configurar lógica de habilitación/deshabilitación de campos de descanso
-      if (!hasBreak) {
-        specificDayGroup.get("breakStartTime.hour")?.disable();
-        specificDayGroup.get("breakStartTime.minute")?.disable();
-        specificDayGroup.get("breakEndTime.hour")?.disable();
-        specificDayGroup.get("breakEndTime.minute")?.disable();
-      }
-
-      specificDayGroup
-        .get("hasBreak")
-        ?.valueChanges.subscribe((hasBreakValue) => {
-          if (hasBreakValue) {
-            specificDayGroup.get("breakStartTime.hour")?.enable();
-            specificDayGroup.get("breakStartTime.minute")?.enable();
-            specificDayGroup.get("breakEndTime.hour")?.enable();
-            specificDayGroup.get("breakEndTime.minute")?.enable();
-
-            specificDayGroup
-              .get("breakStartTime.hour")
-              ?.setValidators([Validators.required]);
-            specificDayGroup
-              .get("breakStartTime.minute")
-              ?.setValidators([Validators.required]);
-            specificDayGroup
-              .get("breakEndTime.hour")
-              ?.setValidators([Validators.required]);
-            specificDayGroup
-              .get("breakEndTime.minute")
-              ?.setValidators([Validators.required]);
-          } else {
-            specificDayGroup.get("breakStartTime.hour")?.disable();
-            specificDayGroup.get("breakStartTime.minute")?.disable();
-            specificDayGroup.get("breakEndTime.hour")?.disable();
-            specificDayGroup.get("breakEndTime.minute")?.disable();
-
-            specificDayGroup.get("breakStartTime.hour")?.clearValidators();
-            specificDayGroup.get("breakStartTime.minute")?.clearValidators();
-            specificDayGroup.get("breakEndTime.hour")?.clearValidators();
-            specificDayGroup.get("breakEndTime.minute")?.clearValidators();
-          }
-
-          specificDayGroup.get("breakStartTime.hour")?.updateValueAndValidity();
-          specificDayGroup
-            .get("breakStartTime.minute")
-            ?.updateValueAndValidity();
-          specificDayGroup.get("breakEndTime.hour")?.updateValueAndValidity();
-          specificDayGroup.get("breakEndTime.minute")?.updateValueAndValidity();
-        });
-
-      this.specificDays.push(specificDayGroup);
-    });
-  }
-
   saveAvailability(): void {
-    if (!this.weeklyAvailabilityForm.valid && !this.specificDaysForm.valid) {
-      console.error("Formularios inválidos");
-      return;
-    }
-
     const dentistId = this.dentistId;
-    if (!dentistId) {
-      console.error("No hay ID de dentista");
-      return;
-    }
+    if (!dentistId || !this.isFormValid()) return;
 
     // Preparar los datos de disponibilidad
     const allDays = this._prepareAvailabilityData();
@@ -725,84 +302,36 @@ export class DentistAvailabilityComponent implements OnDestroy, OnInit {
   }
 
   private _prepareAvailabilityData(): DentistDayAvailabilityInterface[] {
-    const allDays: DentistDayAvailabilityInterface[] = [];
+    const toDto = (
+      control: AbstractControl,
+      extra: Partial<DentistDayAvailabilityInterface>,
+    ): DentistDayAvailabilityInterface => {
+      const v = control.getRawValue();
+      const noBreak = { hour: 0, minute: 0 };
+      return {
+        dayName: null,
+        recurrence: null,
+        specificDate: null,
+        startTime: this._toTime(v.startTime),
+        endTime: this._toTime(v.endTime),
+        breakStartTime: v.hasBreak ? this._toTime(v.breakStartTime) : noBreak,
+        breakEndTime: v.hasBreak ? this._toTime(v.breakEndTime) : noBreak,
+        appointmentDuration: v.appointmentDuration,
+        ...extra,
+      };
+    };
 
-    // Agregar días semanales
-    const workingDays: DentistDayAvailabilityInterface[] =
-      this.weeklyAvailability.controls
-        .filter(
-          (control: AbstractControl) =>
-            control.get("isWorking")?.value === true,
-        )
-        .map((control: AbstractControl) => {
-          const hasBreak = control.get("hasBreak")?.value;
-          return {
-            dayName: control.get("dayName")?.value,
-            recurrence: RecurrenceEnum.WEEKLY,
-            specificDate: null, // null para días semanales
-            startTime: {
-              hour: control.get("startTime.hour")?.value,
-              minute: control.get("startTime.minute")?.value,
-            },
-            endTime: {
-              hour: control.get("endTime.hour")?.value,
-              minute: control.get("endTime.minute")?.value,
-            },
-            breakStartTime: hasBreak
-              ? {
-                  hour: control.get("breakStartTime.hour")?.value,
-                  minute: control.get("breakStartTime.minute")?.value,
-                }
-              : { hour: 0, minute: 0 },
-            breakEndTime: hasBreak
-              ? {
-                  hour: control.get("breakEndTime.hour")?.value,
-                  minute: control.get("breakEndTime.minute")?.value,
-                }
-              : { hour: 0, minute: 0 },
-            appointmentDuration: control.get("appointmentDuration")?.value,
-          };
-        });
+    const weekly = this.weeklyAvailability.controls
+      .filter((c) => c.get("isWorking")?.value === true)
+      .map((c) => toDto(c, { dayName: c.get("dayName")?.value, recurrence: RecurrenceEnum.WEEKLY }));
 
-    allDays.push(...workingDays);
+    const specific = this.specificDays.controls.map((c) => {
+      const date: Date | string = c.get("specificDate")?.value;
+      const iso = date instanceof Date ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}` : date;
+      return toDto(c, { specificDate: iso });
+    });
 
-    // Agregar días específicos
-    const specificDaysData: DentistDayAvailabilityInterface[] =
-      this.specificDays.controls.map((control: AbstractControl) => {
-        const date = control.get("specificDate")?.value;
-        const hasBreak = control.get("hasBreak")?.value;
-        return {
-          dayName: null,
-          recurrence: null,
-          specificDate:
-            date instanceof Date ? date.toISOString().split("T")[0] : date,
-          startTime: {
-            hour: control.get("startTime.hour")?.value,
-            minute: control.get("startTime.minute")?.value,
-          },
-          endTime: {
-            hour: control.get("endTime.hour")?.value,
-            minute: control.get("endTime.minute")?.value,
-          },
-          breakStartTime: hasBreak
-            ? {
-                hour: control.get("breakStartTime.hour")?.value,
-                minute: control.get("breakStartTime.minute")?.value,
-              }
-            : { hour: 0, minute: 0 },
-          breakEndTime: hasBreak
-            ? {
-                hour: control.get("breakEndTime.hour")?.value,
-                minute: control.get("breakEndTime.minute")?.value,
-              }
-            : { hour: 0, minute: 0 },
-          appointmentDuration: control.get("appointmentDuration")?.value,
-        };
-      });
-
-    allDays.push(...specificDaysData);
-
-    return allDays;
+    return [...weekly, ...specific];
   }
 
   private _performSave(

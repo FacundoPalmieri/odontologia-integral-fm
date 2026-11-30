@@ -170,3 +170,62 @@
   border: 1px solid light-dark(transparent, color-mix(in srgb, var(--mat-sys-outline-variant) 60%, transparent));
   box-shadow: 0 24px 48px -16px rgb(0 0 0 / 18%);
 }
+
+// Every outlined button: solid interior (surface: white in light, dark in dark) and a border and text
+// in the same color as filled buttons (secondary). Applies to <button matButton="outlined">, no extra class.
+.mat-mdc-outlined-button:not(:disabled) {
+  --mat-button-outlined-outline-width: 2px;
+  --mat-button-outlined-label-text-color: var(--mat-sys-secondary);
+  border-color: var(--mat-sys-secondary);
+  color: var(--mat-sys-secondary);
+  background-color: var(--mat-sys-surface);
+
+  .mdc-button__label,
+  .mdc-button__label * {
+    color: inherit;
+  }
+}
+
+// Wider user menu (the Material default panel is max 280px and looks stretched with the profile header).
+.mat-mdc-menu-panel.user-menu {
+  min-width: 320px;
+  max-width: 360px;
+}
+
+// Flat ring/placeholder behind avatars and logos (size and padding are set by the host).
+.avatar-ring {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--mat-sys-primary);
+}
+
+// Odontogram: tooth number or face picked in the multi-selection
+.odontogram-selected {
+  background: var(--mat-sys-primary);
+  color: var(--mat-sys-on-primary);
+  border-radius: var(--mat-sys-corner-extra-small);
+}
+
+// Chip grid inside a form field: chips stay on one line and the field scrolls horizontally instead of growing taller.
+// Every flex ancestor needs `min-width: 0`, otherwise the nowrap content stretches the field.
+.chips-scroll {
+  min-width: 0;
+
+  .mat-mdc-form-field-infix,
+  .mat-mdc-chip-grid,
+  .mdc-evolution-chip-set {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .mdc-evolution-chip-set__chips {
+    flex-wrap: nowrap;
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  .mat-mdc-chip {
+    flex-shrink: 0;
+  }
+}

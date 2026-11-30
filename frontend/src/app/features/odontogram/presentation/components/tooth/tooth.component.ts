@@ -1,11 +1,10 @@
 import {
   Component,
-  inject,
   Input,
-  Output,
-  EventEmitter,
   SimpleChanges,
   OnChanges,
+  input,
+  output,
 } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
@@ -14,8 +13,7 @@ import { MatListModule } from "@angular/material/list";
 import { TreatmentInterfaceOld } from "../../../data/interfaces/treatment.interface";
 import { MatButtonModule } from "@angular/material/button";
 import { MatTooltipModule } from "@angular/material/tooltip";
-import { AddTreatmentDialogComponent } from "../add-treatment-dialog/add-treatment-dialog.component";
-import { MatDialog, MatDialogModule } from "@angular/material/dialog";
+import { SelectionItem, sameItem } from "../../../utils/odontogram-selection";
 import {
   TreatmentEnum,
   TreatmentConditionEnum,
@@ -40,14 +38,13 @@ import {
     MatTooltipModule,
     MatListModule,
     ToothFaceComponent,
-    MatDialogModule,
   ],
 })
 export class ToothComponent implements OnChanges {
-  private readonly dialog = inject(MatDialog);
   @Input() toothNumber: number = 0;
   @Input() treatments: TreatmentInterfaceOld[] = [];
-  @Output() treatmentsChange = new EventEmitter<TreatmentInterfaceOld[]>();
+  readonly selection = input<SelectionItem[]>([]);
+  readonly select = output<SelectionItem>();
 
   toothFaceTypeEnum = ToothFaceLocationEnum;
   TreatmentEnum = TreatmentEnum;
@@ -178,20 +175,17 @@ export class ToothComponent implements OnChanges {
 
   conditionColor = conditionColor;
 
-  openAddTreatmentDialog() {
-    this.dialog
-      .open(AddTreatmentDialogComponent, {
-        width: "800px",
-        data: {
-          toothNumber: this.toothNumber,
-          treatments: this.treatments,
-        },
-      })
-      .afterClosed()
-      .subscribe((treatments: TreatmentInterfaceOld[]) => {
-        if (treatments) {
-          this.treatmentsChange.emit(treatments);
-        }
-      });
+  isSelected(face?: ToothFaceLocationEnum): boolean {
+    const item = this._item(face);
+    return this.selection().some((s) => sameItem(s, item));
+  }
+
+  toggle(face?: ToothFaceLocationEnum) {
+    this.select.emit(this._item(face));
+  }
+
+  private _item(location?: ToothFaceLocationEnum): SelectionItem {
+    const face = Object.entries(this.faceToPositionMap).find(([, l]) => l === location)?.[0];
+    return { tooth: this.toothNumber, face: face as ToothFaceEnum | undefined };
   }
 }

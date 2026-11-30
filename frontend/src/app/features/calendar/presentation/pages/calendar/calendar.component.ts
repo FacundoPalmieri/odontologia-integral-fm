@@ -29,7 +29,6 @@ import { CreateAppointmentDialogComponent } from "../../components/create-appoin
 import { CreateCalendarLockDialogComponent } from "../../components/create-calendar-lock-dialog/create-calendar-lock-dialog.component";
 import { Router } from "@angular/router";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
-import { forkJoin } from "rxjs";
 import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { LoaderService } from "../../../../../core/services/loader.service";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
@@ -208,9 +207,9 @@ export class CalendarComponent implements OnInit, AfterViewInit {
   }
 
   /**
-   * Load month view data from backend
-   * Loads current month + previous month + next month to cover all visible days
-   * Uses cache to avoid redundant API calls
+   * Load month view data from backend.
+   * Only the displayed month is requested (days of adjacent months shown in the grid are left
+   * without status). Each month is cached to avoid redundant API calls.
    */
   loadMonthView() {
     if (!this.personId) {
@@ -218,65 +217,26 @@ export class CalendarComponent implements OnInit, AfterViewInit {
       return;
     }
 
-    this.isLoadingCalendar.set(true);
     const year = this.selectedDate.getFullYear();
     const month = this.selectedDate.getMonth() + 1;
+    const key = `${year}-${String(month).padStart(2, "0")}`;
 
-    const prevDate = new Date(year, month - 2, 1);
-    const nextDate = new Date(year, month, 1);
-
-    const prevYear = prevDate.getFullYear();
-    const prevMonth = prevDate.getMonth() + 1;
-    const nextYear = nextDate.getFullYear();
-    const nextMonth = nextDate.getMonth() + 1;
-
-    const prevKey = `${prevYear}-${String(prevMonth).padStart(2, "0")}`;
-    const currentKey = `${year}-${String(month).padStart(2, "0")}`;
-    const nextKey = `${nextYear}-${String(nextMonth).padStart(2, "0")}`;
-
-    const requests: { [key: string]: any } = {};
-
-    if (!this.monthCache.has(prevKey)) {
-      requests["prev"] = this.calendarService.getMonth(
-        this.personId,
-        prevYear,
-        prevMonth,
-      );
-    }
-    if (!this.monthCache.has(currentKey)) {
-      requests["current"] = this.calendarService.getMonth(
-        this.personId,
-        year,
-        month,
-      );
-    }
-    if (!this.monthCache.has(nextKey)) {
-      requests["next"] = this.calendarService.getMonth(
-        this.personId,
-        nextYear,
-        nextMonth,
-      );
-    }
-
-    if (Object.keys(requests).length === 0) {
-      this.combineMonthsFromCache(prevKey, currentKey, nextKey);
+    const cached = this.monthCache.get(key);
+    if (cached) {
+      this.calendarMonthData.set(cached);
       this.isLoadingCalendar.set(false);
       return;
     }
 
-    forkJoin(requests).subscribe({
-      next: (responses: any) => {
-        if (responses["prev"]?.success && responses["prev"].data) {
-          this.monthCache.set(prevKey, responses["prev"].data);
+    this.isLoadingCalendar.set(true);
+    this.calendarService.getMonth(this.personId, year, month).subscribe({
+      next: (response) => {
+        if (response.success && response.data) {
+          this.monthCache.set(key, response.data);
+          this.calendarMonthData.set(response.data);
+        } else {
+          this.calendarMonthData.set(null);
         }
-        if (responses["current"]?.success && responses["current"].data) {
-          this.monthCache.set(currentKey, responses["current"].data);
-        }
-        if (responses["next"]?.success && responses["next"].data) {
-          this.monthCache.set(nextKey, responses["next"].data);
-        }
-
-        this.combineMonthsFromCache(prevKey, currentKey, nextKey);
         this.isLoadingCalendar.set(false);
       },
       error: (error) => {
@@ -285,40 +245,6 @@ export class CalendarComponent implements OnInit, AfterViewInit {
         this.calendarMonthData.set(null);
       },
     });
-  }
-
-  /**
-   * Combine months from cache
-   */
-  private combineMonthsFromCache(
-    prevKey: string,
-    currentKey: string,
-    nextKey: string,
-  ) {
-    const allDays: CalendarMonthDayInterface[] = [];
-
-    const prevData = this.monthCache.get(prevKey);
-    const currentData = this.monthCache.get(currentKey);
-    const nextData = this.monthCache.get(nextKey);
-
-    if (prevData?.days) {
-      allDays.push(...prevData.days);
-    }
-    if (currentData?.days) {
-      allDays.push(...currentData.days);
-    }
-    if (nextData?.days) {
-      allDays.push(...nextData.days);
-    }
-
-    if (currentData) {
-      this.calendarMonthData.set({
-        ...currentData,
-        days: allDays,
-      });
-    } else {
-      this.calendarMonthData.set(null);
-    }
   }
 
   /**

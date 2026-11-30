@@ -1,33 +1,93 @@
-<h2 mat-dialog-title>
-  Añadir Prestación
-</h2>
+<h2 mat-dialog-title>Añadir prestación</h2>
 <mat-dialog-content class="w-full">
-  <div
-    class="w-full p-4"
-    style="
-      background: var(--mat-sys-content-toolbar-container-color);
-      border-radius: var(--mat-sys-corner-large);
-    "
-  >
-    <form [formGroup]="prestationForm" class="flex flex-col gap-4 w-full">
-      <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Prestación</mat-label>
-        <mat-select formControlName="prestation">
-          @for (p of prestations(); track p.id) {
-            <mat-option [value]="p.id">{{ p.label }}</mat-option>
+  <div class="flex flex-col gap-4 p-4" style="background: var(--mat-sys-content-toolbar-container-color); border-radius: var(--mat-sys-corner-large)">
+    <mat-form-field appearance="outline">
+      <mat-label>Prestación</mat-label>
+      <mat-select [value]="prestation()" (valueChange)="onPrestation($event)">
+        @for (p of prestations(); track p.id) {
+          <mat-option [value]="p" [disabled]="!isAvailable(p)">
+            {{ p.label }}@if (!isAvailable(p)) { (requiere prótesis de origen) }
+          </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+
+    @if (prestation(); as p) {
+      @if (p.allowedScopes.length > 1) {
+        <mat-form-field appearance="outline">
+          <mat-label>Ubicación</mat-label>
+          <mat-select [value]="level()" (valueChange)="level.set($event)">
+            @for (l of p.allowedScopes; track l) {
+              <mat-option [value]="l">{{ levelLabel[l] }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+
+      @switch (level()) {
+        @case (Level.TOOTH) {
+          <mat-form-field appearance="outline">
+            <mat-label>Dientes{{ p.maxTooth ? " (máx. " + p.maxTooth + ")" : "" }}</mat-label>
+            <mat-select multiple [value]="teeth()" (valueChange)="teeth.set($event)">
+              @for (t of teethOptions; track t) {
+                <mat-option [value]="t">{{ t }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          @if (teethError(); as error) {
+            <p class="text-sm text-[var(--mat-sys-error)] -mt-3">{{ error }}</p>
           }
-        </mat-select>
-      </mat-form-field>
-    </form>
+        }
+        @case (Level.TOOTH_FACE) {
+          <div class="flex gap-4">
+            <mat-form-field appearance="outline" class="flex-1">
+              <mat-label>Diente</mat-label>
+              <mat-select [value]="tooth()" (valueChange)="onTooth($event)">
+                @for (t of teethOptions; track t) {
+                  <mat-option [value]="t">{{ t }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <mat-form-field appearance="outline" class="flex-1">
+              <mat-label>Cara</mat-label>
+              <mat-select [value]="face()" (valueChange)="face.set($event)" [disabled]="!tooth()">
+                @for (f of faces(); track f.face) {
+                  <mat-option [value]="f.face">{{ f.label }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+        }
+        @case (Level.QUADRANT) {
+          <mat-form-field appearance="outline">
+            <mat-label>Cuadrante</mat-label>
+            <mat-select [value]="quadrant()" (valueChange)="quadrant.set($event)">
+              @for (q of quadrants; track q) {
+                <mat-option [value]="q">{{ label({ quadrant: q }) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+        @case (Level.MAXILLARY) {
+          <mat-form-field appearance="outline">
+            <mat-label>Maxilar</mat-label>
+            <mat-select [value]="maxillary()" (valueChange)="maxillary.set($event)">
+              @for (m of maxillaries; track m) {
+                <mat-option [value]="m">{{ label({ maxillary: m }) }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+      }
+
+      <div class="flex flex-col gap-2">
+        <span class="font-medium">Pasos</span>
+        <app-prestation-steps-editor [steps]="p.steps" [(statuses)]="statuses" />
+      </div>
+    }
   </div>
 </mat-dialog-content>
 <mat-dialog-actions align="end">
   <button matButton mat-dialog-close>Cancelar</button>
-  <button
-    matButton="filled"
-    [disabled]="prestationForm.invalid"
-    (click)="confirm()"
-  >
-    Confirmar
-  </button>
+  <button matButton="filled" [disabled]="!valid()" (click)="confirm()">Confirmar</button>
 </mat-dialog-actions>

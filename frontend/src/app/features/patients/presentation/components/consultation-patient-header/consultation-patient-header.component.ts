@@ -36,7 +36,7 @@ export class ConsultationPatientHeaderComponent {
   patientName = input<string>("Paciente");
   patientDni = input<string>("—");
   patientAge = input<number | null>(null);
-  avatarUrl = input<string>("img/men-avatar.png");
+  avatarUrl = input<string>("img/men-avatar.webp");
   lastVisit = input<string | null>(null);
   consultations = input<MockConsultation[]>([]);
   selectedConsultation = input<MockConsultation | null>(null);

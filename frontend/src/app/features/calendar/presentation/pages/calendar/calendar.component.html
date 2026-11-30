@@ -105,23 +105,11 @@
           </button>
         }
 
-        <!-- Disponibilidad laboral - Solo para Administrador y Dentista -->
+        <!-- Conflictos de turnos - Solo para Administrador y Dentista -->
         @if (
           localStorageService.isAdministrator() ||
           localStorageService.isDentist()
           ) {
-          <div class="flex justify-center !mb-4">
-            <button
-              matButton="filled"
-              class="!w-[90%]"
-              (click)="goToAvailability()"
-              >
-              <div class="flex items-center gap-2">
-                <i-tabler name="settings"></i-tabler>
-                <span>Disponibilidad laboral</span>
-              </div>
-            </button>
-          </div>
           @if (hasConflicts()) {
             <div class="flex justify-center !mb-4">
               <button
@@ -169,7 +157,7 @@
                   }
                 </div>
                 <div class="days">
-                  @for (date of getMonthDates().slice(0, 35); track date) {
+                  @for (date of getMonthDates().slice(0, 35); track date.getTime()) {
                     <div
                       class="day"
                       [class.today]="isToday(date)"
@@ -1083,7 +1071,7 @@
                             }
                           </div>
                           <div class="month-body">
-                            @for (date of getMonthDates(); track date) {
+                            @for (date of getMonthDates(); track date.getTime()) {
                               <div
                                 class="month-day"
                                 [class.other-month]="!isCurrentMonth(date)"

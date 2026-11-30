@@ -2,30 +2,49 @@
   <mat-card-header>
     <app-card-icon-title
       [title]="'Prestaciones en curso'"
-      [subtitle]="'Prestaciones abiertas del paciente y sus steps'"
+      [subtitle]="'Avanzá los pasos o cancelá lo que falta'"
       [icon]="'report-search'"
       [backgroundColor]="'purple'"
     />
   </mat-card-header>
 
   <mat-card-content>
-    <div class="flex flex-col gap-4 p-4">
+    <div class="flex flex-col gap-6 p-4">
       @if (isEmpty()) {
         <app-empty-state [message]="'El paciente no tiene prestaciones en curso.'" />
       } @else {
-        @for (p of context()!.prestationInstances; track p.id) {
+        @for (p of prestations(); track p.id) {
           <div class="flex flex-col gap-2">
-            <div class="flex flex-col">
-              <span class="font-medium">{{ p.label }}</span>
-              <span class="text-sm text-[var(--mat-sys-on-surface-variant)]">
-                {{ scopeLabel(p.scope) || (p.originScopes.length ? 'Sobre prótesis existente' : '') }}
-              </span>
+            <div class="flex items-center justify-between gap-4">
+              <div class="flex flex-col">
+                <span class="font-medium">{{ p.label }}</span>
+                <span class="text-sm text-[var(--mat-sys-on-surface-variant)]">
+                  {{ scopeLabel(p.scope) || (p.originScopes.length ? 'Sobre prótesis existente' : '') }}
+                </span>
+              </div>
+              <button matButton (click)="toggleCancel(p.id)">
+                {{ isCanceled(p.id) ? "Deshacer cancelación" : "Cancelar prestación" }}
+              </button>
             </div>
-            <mat-chip-set>
-              @for (s of p.steps; track $index) {
-                <mat-chip>{{ s.label }} · {{ stepStatus(s.status) }}</mat-chip>
-              }
-            </mat-chip-set>
+
+            @for (s of p.steps; track $index; let i = $index) {
+              <div class="flex items-center justify-between gap-4">
+                <span class="text-sm">
+                  {{ i + 1 }}. {{ s.label }}@if (!s.required) { <span class="opacity-60"> (opcional)</span> }
+                  · {{ isCanceled(p.id) && (s.status === null || s.status === 'IN_PROGRESS') ? "Se cancelará" : stepStatus(s.status) }}
+                </span>
+                @if (canMove(p.id, p.steps, i)) {
+                  <mat-form-field appearance="outline" class="w-44" subscriptSizing="dynamic">
+                    <mat-select [value]="chosen(p.id, i)" (valueChange)="set(p.id, p.steps, i, $event)" placeholder="Sin cambios">
+                      <mat-option [value]="null">Sin cambios</mat-option>
+                      @for (status of nextOptions(s); track status) {
+                        <mat-option [value]="status">{{ labels[status] }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                }
+              </div>
+            }
           </div>
         }
       }

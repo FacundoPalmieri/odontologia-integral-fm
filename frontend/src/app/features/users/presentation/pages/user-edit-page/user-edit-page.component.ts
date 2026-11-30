@@ -270,6 +270,10 @@ export class UserEditPageComponent implements OnInit, OnDestroy {
     this._destroy$.complete();
   }
 
+  goToAvailability(): void {
+    this.router.navigate(["/dentist-availability", this.userForm.get("person.id")?.value]);
+  }
+
   goBack(): void {
     this.router.navigate(["/configuration/users"]);
   }
@@ -432,7 +436,7 @@ export class UserEditPageComponent implements OnInit, OnDestroy {
             this.avatarUrl.set(avatar);
             this.canDeleteAvatar.set(true);
           } else {
-            this.avatarUrl.set("img/doctor-avatar.png");
+            this.avatarUrl.set("img/doctor-avatar.webp");
             this.canDeleteAvatar.set(false);
           }
         });
@@ -553,7 +557,7 @@ export class UserEditPageComponent implements OnInit, OnDestroy {
                 this.avatarUrl.set(avatar);
                 this.canDeleteAvatar.set(true);
               } else {
-                this.avatarUrl.set("img/doctor-avatar.png");
+                this.avatarUrl.set("img/doctor-avatar.webp");
                 this.canDeleteAvatar.set(false);
               }
             });

@@ -86,8 +86,8 @@ export class PatientCreatePageComponent implements OnInit, OnDestroy {
     const gender = this.patientForm.get("person.gender")?.value;
     const genderName = gender?.name?.toLowerCase();
     return genderName === "femenino"
-      ? "img/women-avatar.png"
-      : "img/men-avatar.png";
+      ? "img/women-avatar.webp"
+      : "img/men-avatar.webp";
   };
 
   constructor() {

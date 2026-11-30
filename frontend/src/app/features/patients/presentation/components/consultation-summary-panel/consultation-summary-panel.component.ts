@@ -7,7 +7,6 @@ import {
 import { MatCardModule } from "@angular/material/card";
 import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { CardIconTitleComponent } from "../../../../../shared/components/card-icon-title/card-icon-title.component";
-import { TreatmentRow } from "../prestation-table/prestation-table.component";
 import { CurrencyFormatDirective } from "../../../../../shared/directives/currency-format/currency-format.directive";
 
 const IVA_RATE = 0.15;
@@ -24,10 +23,10 @@ const IVA_RATE = 0.15;
   ],
 })
 export class ConsultationSummaryPanelComponent {
-  treatments = input<TreatmentRow[]>([]);
+  treatments = input<{ price: number }[]>([]);
 
   subtotal = computed(() =>
-    this.treatments().reduce((acc, t) => acc + t.currentPrice, 0),
+    this.treatments().reduce((acc, t) => acc + t.price, 0),
   );
 
   iva = computed(() => this.subtotal() * IVA_RATE);

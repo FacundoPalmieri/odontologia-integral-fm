@@ -75,7 +75,7 @@ export const UserListStore = signalStore(
                                   ? {
                                       ...u,
                                       avatarUrl:
-                                        avatar ?? "img/doctor-avatar.png",
+                                        avatar ?? "img/doctor-avatar.webp",
                                     }
                                   : u,
                               ),

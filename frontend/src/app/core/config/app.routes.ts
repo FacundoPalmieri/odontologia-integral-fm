@@ -51,9 +51,9 @@ export const routes: Routes = [
       },
       {
         path: "finances",
-        loadComponent: () =>
-          import("../../features/finance/presentation/pages/finance/finance.component").then(
-            (m) => m.FinanceComponent,
+        loadChildren: () =>
+          import("../../features/finance/finance.routes").then(
+            (m) => m.FINANCE_ROUTES,
           ),
       },
       {

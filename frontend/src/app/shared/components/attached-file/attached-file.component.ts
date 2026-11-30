@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   inject,
+  input,
   Input,
   OnDestroy,
   signal,
@@ -44,6 +45,8 @@ export class AttachedFileComponent implements OnDestroy {
 
   filesMetadata = signal<FileMetadataInterface[]>([]);
   viewMode = signal<"list" | "grid">("grid");
+  /** Set to false when the host places its own button calling `triggerAttachedFileInput()`. */
+  showUploadButton = input(true);
   @ViewChild("attachedFileInput")
   attachedFileInput!: ElementRef<HTMLInputElement>;
 

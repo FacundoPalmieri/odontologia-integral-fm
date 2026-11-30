@@ -32,14 +32,14 @@ export class ToolbarUserMenuComponent implements OnInit, OnDestroy {
   private readonly personDataService = inject(PersonDataService);
 
   userData: UserDataInterface | null = this.localStorageService.getUserData();
-  avatar = signal<string>("img/doctor-avatar.png");
+  avatar = signal<string>("img/doctor-avatar.webp");
 
   ngOnInit(): void {
     if (this.userData?.person?.id) {
       this.personDataService
         .getAvatar(this.userData.person.id)
         .subscribe((avatarUrl) => {
-          this.avatar.set(avatarUrl ?? "img/doctor-avatar.png");
+          this.avatar.set(avatarUrl ?? "img/doctor-avatar.webp");
         });
     }
   }
@@ -58,6 +58,10 @@ export class ToolbarUserMenuComponent implements OnInit, OnDestroy {
 
   goToProfile(): void {
     this.router.navigate(["/profile"]);
+  }
+
+  requestPasswordReset(): void {
+    this.authService.requestPasswordReset(this.userData?.person?.contactEmails);
   }
 
   isDeveloper(): boolean {

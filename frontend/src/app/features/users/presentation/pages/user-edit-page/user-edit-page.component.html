@@ -618,9 +618,23 @@
 
                 @if (showProfessionalData()) {
                   <div class="mt-4" [formGroupName]="'dentist'">
-                    <h3 class="text-lg font-semibold mb-4">
-                      Datos del profesional
-                    </h3>
+                    <div class="flex items-center justify-between mb-4">
+                      <h3 class="text-lg font-semibold">
+                        Datos del profesional
+                      </h3>
+                      @if (userForm.get("person.id")?.value) {
+                        <button
+                          matButton="outlined"
+                          type="button"
+                          (click)="goToAvailability()"
+                        >
+                          <div class="flex items-center gap-2">
+                            <i-tabler name="calendar-time"></i-tabler>
+                            <span>Disponibilidad laboral</span>
+                          </div>
+                        </button>
+                      }
+                    </div>
                     <div class="flex flex-col">
                       <div class="flex flex-col md:flex-row gap-4">
                         <mat-form-field
@@ -703,9 +717,22 @@
               [title]="'Archivos adjuntos'"
               [backgroundColor]="'gray'"
             ></app-card-icon-title>
+            <button
+              matButton="filled"
+              class="ml-auto"
+              type="button"
+              (click)="userFiles.triggerAttachedFileInput()"
+            >
+              <div class="flex items-center gap-2">
+                <i-tabler name="file-import"></i-tabler>
+                <span>Subir archivo</span>
+              </div>
+            </button>
           </mat-card-header>
           <mat-card-content>
             <app-attached-file
+              #userFiles
+              [showUploadButton]="false"
               [attachedFileEntity]="{
                 id: userId!,
                 entity: entityTypeEnum.USER,

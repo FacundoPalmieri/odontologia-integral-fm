@@ -9,32 +9,35 @@ import { MatFormFieldModule } from "@angular/material/form-field";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { MatInputModule } from "@angular/material/input";
 import { MatSelectModule } from "@angular/material/select";
-import { MatRadioModule } from "@angular/material/radio";
-import { TreatmentFactory } from "../../../utils/factories/treatment.factory";
-import { MatCheckboxModule } from "@angular/material/checkbox";
 import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { MatTableModule } from "@angular/material/table";
 import { MatTooltipModule } from "@angular/material/tooltip";
-import {
-  TreatmentInterfaceOld,
-  ShowTreatmentInterface,
-} from "../../../data/interfaces/treatment.interface";
-import { ToothFaceFactory } from "../../../utils/factories/tooth-face.factory";
+import { TreatmentInterfaceOld } from "../../../data/interfaces/treatment.interface";
 import {
   TreatmentEnum,
   TreatmentConditionEnum,
 } from "../../../utils/enums/treatment.enum";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
-import { ToothFaceInterface } from "../../../data/interfaces/tooth.interface";
-import { TreatmentService } from "../../../services/treatment.service";
+import { SelectionItem, selectionLabel } from "../../../utils/odontogram-selection";
+import { CatalogTreeStore } from "../../../../patients/data/store/catalog-tree.store";
+import { PrestationTypeWithSteps } from "../../../../patients/data/interfaces/catalog-tree.interface";
+import { DraftPrestation } from "../../../../patients/data/interfaces/consultation-draft.interface";
+import { StepStatusEnum } from "../../../../patients/utils/enums/consultation-instance.enum";
+import { defaultStatuses, isResolved, toDraftSteps } from "../../../../patients/utils/step-status";
+import { PrestationStepsEditorComponent } from "../../../../patients/presentation/components/prestation-steps-editor/prestation-steps-editor.component";
 import { conditionColor, conditionLabel } from "../../../utils/treatment-condition";
 import { TreatmentDto } from "../../../data/dtos/treatment.dto";
 
 interface AddTreatmentDialogData {
-  toothNumber: number;
-  treatments: TreatmentInterfaceOld[];
+  selection: SelectionItem[];
+  /** Treatments already loaded in each selected tooth. */
+  treatments: Record<number, TreatmentInterfaceOld[]>;
 }
+
+/** A new treatment without prestation can only be saved as one of these. */
+const NEW_CONDITIONS = [TreatmentConditionEnum.REQUIRED, TreatmentConditionEnum.PREEXISTING];
+const FACE_TREATMENTS: string[] = [TreatmentEnum.CARIES, TreatmentEnum.OBTURACION_COMPOSITE];
 
 @Component({
   selector: "app-add-treatment-dialog",
@@ -48,66 +51,70 @@ interface AddTreatmentDialogData {
     ReactiveFormsModule,
     MatInputModule,
     MatSelectModule,
-    MatRadioModule,
-    MatCheckboxModule,
     IconsModule,
     MatTableModule,
     MatTooltipModule,
+    PrestationStepsEditorComponent,
   ],
 })
 export class AddTreatmentDialogComponent implements OnInit {
   dialogRef = inject(MatDialogRef<AddTreatmentDialogComponent>);
   snackbarService = inject(SnackbarService);
-  treatmentService = inject(TreatmentService);
+  private readonly catalog = inject(CatalogTreeStore);
   treatmentForm: FormGroup = new FormGroup({});
   data: AddTreatmentDialogData = inject(MAT_DIALOG_DATA);
 
-  treatmentsCatalog = signal<TreatmentDto[]>([]);
+  treatmentsCatalog = this.catalog.treatments;
   selectedTreatment = signal<TreatmentDto | null>(null);
   availableConditions = signal<TreatmentConditionEnum[]>([]);
+  /** Prestations of the chosen treatment (from the catalog tree) and the steps picked for each. */
+  readonly treatmentPrestations = computed(
+    () => this.catalog.tree()?.treatments.find((t) => t.treatment.name === this.selectedTreatment()?.name)?.prestationTypes ?? [],
+  );
+  selectedPrestations = signal<PrestationTypeWithSteps[]>([]);
+  statuses = signal<Record<number, (StepStatusEnum | null)[]>>({});
+  /** Types that need a prosthesis of origin are not available yet. */
+  readonly isAvailable = (p: PrestationTypeWithSteps) => !p.requiresOriginTreatment && p.allowedScopes.length > 0;
   selectedConditionId = signal<TreatmentConditionEnum | null>(null);
   conditionLabel = conditionLabel;
   conditionColor = conditionColor;
 
   TreatmentEnum = TreatmentEnum;
 
-  treatmentsList = signal<TreatmentInterfaceOld[]>([]);
-  displayedColumns: string[] = [
-    "treatment",
-    "observations",
-    "treatmentType",
-    "actions",
-  ];
-
-  toothFaces: ToothFaceInterface[] = [];
+  readonly selection = this.data.selection;
+  readonly title = this.selection.map(selectionLabel).join(", ");
+  private readonly _teeth = this.selection.filter((s) => !s.face).map((s) => s.tooth);
+  private readonly _faces = this.selection.filter((s) => s.face);
+  /** Treatments of the selected teeth, including the ones added in this dialog. */
+  working = signal<Record<number, TreatmentInterfaceOld[]>>(
+    Object.fromEntries(Object.entries(this.data.treatments).map(([k, v]) => [k, [...v]])),
+  );
+  rows = computed(() =>
+    Object.entries(this.working()).flatMap(([tooth, list]) =>
+      list.map((treatment, index) => ({ tooth: Number(tooth), index, treatment })),
+    ),
+  );
+  displayedColumns: string[] = ["tooth", "treatment", "observations", "treatmentType", "actions"];
 
   constructor() {
-    this.toothFaces = ToothFaceFactory.createToothFaces(this.data.toothNumber);
     this._loadForm();
-    if (this.data.treatments?.length > 0) {
-      this.treatmentsList.set([...this.data.treatments]);
-    }
+  }
+
+  /** A treatment is available only when the selection has a target for it. */
+  canApply(name: string): boolean {
+    if (name === TreatmentEnum.PUENTE) return this._teeth.length === 2;
+    return FACE_TREATMENTS.includes(name) ? this._faces.length > 0 : this._teeth.length > 0;
   }
 
   ngOnInit() {
-    this.treatmentService.getAll().subscribe({
-      next: (response) => {
-        if (response.data) {
-          this.treatmentsCatalog.set(response.data.content);
-        }
-      },
-      error: (err) => {
-        console.error("Error loading treatments:", err);
-      },
-    });
-
     this.treatmentForm
       .get("treatment")
       ?.valueChanges.subscribe((treatmentName) => {
         const found = this.treatmentsCatalog().find((t) => t.name === treatmentName) ?? null;
         this.selectedTreatment.set(found);
-        // TODO(review): create only accepts REQUIRED/PREEXISTING; see PENDING.md
-        this.availableConditions.set(found?.conditions ?? []);
+        // The catalog `conditions` are not used: a new treatment is created as REQUIRED or PREEXISTING (or derived from its prestations).
+        this.availableConditions.set(found ? NEW_CONDITIONS : []);
+        this.selectedPrestations.set([]);
 
         const typeCtrl = this.treatmentForm.get("treatmentType");
         typeCtrl?.setValue(null);
@@ -116,25 +123,6 @@ export class AddTreatmentDialogComponent implements OnInit {
         } else {
           typeCtrl?.disable();
         }
-
-        this._cleanupCariesControls();
-        this.treatmentForm.removeControl("bridgeStart");
-        this.treatmentForm.removeControl("bridgeEnd");
-
-        if (found) {
-          if (found.name === TreatmentEnum.PUENTE) {
-            this.treatmentForm.addControl(
-              "bridgeStart",
-              new FormControl(this.data.toothNumber),
-            );
-            this.treatmentForm.addControl("bridgeEnd", new FormControl(""));
-          } else if (
-            found.name === TreatmentEnum.CARIES ||
-            found.name === TreatmentEnum.OBTURACION_COMPOSITE
-          ) {
-            this._initializeCariesControls();
-          }
-        }
       });
 
     this.treatmentForm
@@ -142,28 +130,6 @@ export class AddTreatmentDialogComponent implements OnInit {
       ?.valueChanges.subscribe((typeValue) => {
         this.selectedConditionId.set(typeValue);
       });
-  }
-
-  onFaceChange(faceId: string, checked: boolean) {
-    if (!checked && this.treatmentForm.get("allFaces")?.value) {
-      this.treatmentForm.get("allFaces")?.setValue(false, { emitEvent: false });
-    }
-
-    const allSelected = this.toothFaces.every(
-      (face) => this.treatmentForm.get(`face_${face.face}`)?.value,
-    );
-
-    if (allSelected) {
-      this.treatmentForm.get("allFaces")?.setValue(true, { emitEvent: false });
-    }
-  }
-
-  private _handleAllFacesChange(checked: boolean) {
-    this.toothFaces.forEach((face) => {
-      this.treatmentForm
-        .get(`face_${face.face}`)
-        ?.setValue(checked, { emitEvent: false });
-    });
   }
 
   private isUpperTooth(toothNumber: number): boolean {
@@ -229,96 +195,87 @@ export class AddTreatmentDialogComponent implements OnInit {
 
   addTreatment() {
     const formValue = this.treatmentForm.value;
-    if (!formValue.treatment || !formValue.treatmentType) {
-      this.snackbarService.openSnackbar(
-        "Seleccioná un tratamiento y una condición del catálogo.",
-        4000,
-        "center",
-        "top",
-        SnackbarTypeEnum.Info,
-      );
+    const prestations = this._draftPrestations();
+    if (!formValue.treatment || (!prestations.length && !formValue.treatmentType)) {
+      this._info("Seleccioná un tratamiento y una condición, o al menos una prestación.");
+      return;
+    }
+    if (this.selectedPrestations().length && prestations.some((p) => !p.steps.length)) {
+      this._info("Cada prestación necesita al menos un paso.");
       return;
     }
 
-    const treatment: TreatmentInterfaceOld = {
+    const base: TreatmentInterfaceOld = {
       name: formValue.treatment,
       label: this.selectedTreatment()?.label ?? "Tratamiento",
-      treatmentType: formValue.treatmentType,
+      // With prestations the backend derives the condition; this value only colors the odontogram.
+      treatmentType: prestations.length
+        ? this._allFinished() ? TreatmentConditionEnum.FINISHED : TreatmentConditionEnum.IN_PROGRESS
+        : formValue.treatmentType,
+      ...(prestations.length && { prestations }),
     };
+    const additions: [number, TreatmentInterfaceOld][] = [];
 
-    if (formValue.treatment === TreatmentEnum.PUENTE) {
-      if (
-        !this.validateBridgeTeeth(formValue.bridgeStart, formValue.bridgeEnd)
-      ) {
-        return;
-      }
-      treatment.bridgeStart = formValue.bridgeStart;
-      treatment.bridgeEnd = formValue.bridgeEnd;
-    } else if (
-      formValue.treatment === TreatmentEnum.CARIES ||
-      formValue.treatment === TreatmentEnum.OBTURACION_COMPOSITE
-    ) {
-      const selectedFaces = this.toothFaces
-        .filter((face) => formValue[`face_${face.face}`])
-        .map((face) => face.face);
-
-      if (selectedFaces.length === 0) {
-        this.snackbarService.openSnackbar(
-          "Seleccioná al menos una cara para este tratamiento.",
-          4000,
-          "center",
-          "top",
-          SnackbarTypeEnum.Info,
-        );
-        return;
-      }
-      treatment.faces = selectedFaces;
+    if (base.name === TreatmentEnum.PUENTE) {
+      const [start, end] = this._teeth;
+      if (!this.validateBridgeTeeth(start, end)) return;
+      additions.push([start, { ...base, bridgeStart: start, bridgeEnd: end }]);
+    } else if (FACE_TREATMENTS.includes(base.name)) {
+      [...new Set(this._faces.map((f) => f.tooth))].forEach((tooth) =>
+        additions.push([tooth, { ...base, faces: this._faces.filter((f) => f.tooth === tooth).map((f) => f.face!) }]),
+      );
+    } else {
+      this._teeth.forEach((tooth) => additions.push([tooth, base]));
     }
 
-    this.treatmentsList.update((list) => [...list, treatment]);
-
-    this._cleanupCariesControls();
-    this.treatmentForm.reset({
-      treatment: null,
-      treatmentType: null,
+    this.working.update((w) => {
+      const next = { ...w };
+      additions.forEach(([tooth, t]) => (next[tooth] = [...(next[tooth] ?? []), t]));
+      return next;
     });
+
+    this.treatmentForm.reset({ treatment: null, treatmentType: null });
     this.selectedTreatment.set(null);
     this.availableConditions.set([]);
+    this.selectedPrestations.set([]);
   }
 
-  removeTreatment(index: number) {
-    this.treatmentsList.update((list) => {
-      const newList = [...list];
-      newList.splice(index, 1);
-      return newList;
-    });
+  onPrestations(list: PrestationTypeWithSteps[]) {
+    this.selectedPrestations.set(list);
+    this.statuses.update((all) => Object.fromEntries(list.map((p) => [p.id, all[p.id] ?? defaultStatuses(p.steps.length)])));
+  }
+
+  setStatuses(id: number, value: (StepStatusEnum | null)[]) {
+    this.statuses.update((all) => ({ ...all, [id]: value }));
+  }
+
+  private _draftPrestations(): DraftPrestation[] {
+    return this.selectedPrestations().map((p) => ({
+      prestationTypeId: p.id,
+      label: p.label,
+      price: p.price,
+      isUnique: p.isUnique,
+      steps: toDraftSteps(p.steps, this.statuses()[p.id] ?? []),
+    }));
+  }
+
+  /** Every prestation has all its steps resolved. */
+  private _allFinished(): boolean {
+    return this.selectedPrestations().every((p) => (this.statuses()[p.id] ?? []).length === p.steps.length && (this.statuses()[p.id] ?? []).every(isResolved));
+  }
+
+  removeTreatment(tooth: number, index: number) {
+    this.working.update((w) => ({ ...w, [tooth]: w[tooth].filter((_, i) => i !== index) }));
+  }
+
+  private _info(message: string) {
+    this.snackbarService.openSnackbar(message, 4000, "center", "top", SnackbarTypeEnum.Info);
   }
 
   private _loadForm() {
     this.treatmentForm = new FormGroup({
       treatment: new FormControl<string | null>(null),
       treatmentType: new FormControl<TreatmentConditionEnum | null>({ value: null, disabled: true }),
-    });
-  }
-
-  private _initializeCariesControls() {
-    this.treatmentForm.addControl("allFaces", new FormControl(false));
-    this.toothFaces.forEach((face) => {
-      this.treatmentForm.addControl(
-        `face_${face.face}`,
-        new FormControl(false),
-      );
-    });
-
-    this.treatmentForm.get("allFaces")?.valueChanges.subscribe((checked) => {
-      this._handleAllFacesChange(checked);
-    });
-  }
-
-  private _cleanupCariesControls() {
-    this.treatmentForm.removeControl("allFaces");
-    this.toothFaces.forEach((face) => {
-      this.treatmentForm.removeControl(`face_${face.face}`);
     });
   }
 }

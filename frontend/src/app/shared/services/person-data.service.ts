@@ -1,7 +1,7 @@
 import { HttpClient } from "@angular/common/http";
 import { inject, Injectable, signal } from "@angular/core";
 import { environment } from "../../environments/environment";
-import { forkJoin, Observable, switchMap, tap } from "rxjs";
+import { Observable, switchMap } from "rxjs";
 import { ApiResponseInterface } from "../interfaces/api-response.interface";
 import {
   CountryInterface,
@@ -22,7 +22,7 @@ import { MedicalHistoryRiskInterface } from "../../features/patients/data/interf
  * This service handles all catalog/reference data used in person forms,
  * including geographic data, medical information, and user profile images.
  * It provides:
- * - Catalog data loading and caching using signals
+ * - Lazy catalog loading (fetched on first read) with caching
  * - Geographic hierarchy (countries, provinces, localities)
  * - Medical and dental reference data
  * - Avatar upload/download functionality
@@ -32,59 +32,42 @@ export class PersonDataService {
   http = inject(HttpClient);
   apiUrl = environment.apiUrl;
 
-  /** Signal containing all nationalities */
-  nationalities = signal<NationalityInterface[]>([]);
-  /** Signal containing all health plans */
-  healthPlans = signal<HealthPlanInterface[]>([]);
-  /** Signal containing all countries */
-  countries = signal<CountryInterface[]>([]);
-  /** Signal containing provinces (filtered by selected country) */
-  provinces = signal<ProvinceInterface[]>([]);
-  /** Signal containing localities (filtered by selected province) */
-  localities = signal<LocalityInterface[]>([]);
-  /** Signal containing all genders */
-  genders = signal<GenderInterface[]>([]);
-  /** Signal containing all DNI/ID document types */
-  dniTypes = signal<DniTypeInterface[]>([]);
-  /** Signal containing all phone types */
-  phoneTypes = signal<PhoneTypeInterface[]>([]);
-  /** Signal containing all dentist specialties */
-  dentistSpecialties = signal<DentistSpecialtyInterface[]>([]);
-  /** Signal containing all medical history risk factors */
-  medicalHistoryRisks = signal<MedicalHistoryRiskInterface[]>([]);
-
   /**
-   * Loads all catalog data in parallel and updates the signals.
-   *
-   * This method should be called once during application initialization
-   * to pre-load all reference data. It uses forkJoin to load all catalogs
-   * simultaneously for better performance.
-   *
-   * @returns Observable that completes when all catalogs are loaded
+   * Creates a catalog read function that fetches its data the first time it is read
+   * (e.g. when a form renders it) and caches it afterwards, so nothing is requested on app start.
    */
-  loadAllCatalogs() {
-    return forkJoin({
-      nationalities: this.getAllNationalities(),
-      healthPlans: this.getAllHealthPlans(),
-      countries: this.getAllCountries(),
-      genders: this.getAllGenders(),
-      dniTypes: this.getAllDNITypes(),
-      phoneTypes: this.getAllPhoneTypes(),
-      dentistSpecialties: this.getAllDentistSpecialties(),
-      medicalHistoryRisks: this.getAllMedicalHistoryRisks(),
-    }).pipe(
-      tap((results) => {
-        this.nationalities.set(results.nationalities.data);
-        this.healthPlans.set(results.healthPlans.data);
-        this.countries.set(results.countries.data);
-        this.genders.set(results.genders.data);
-        this.dniTypes.set(results.dniTypes.data);
-        this.phoneTypes.set(results.phoneTypes.data);
-        this.dentistSpecialties.set(results.dentistSpecialties.data);
-        this.medicalHistoryRisks.set(results.medicalHistoryRisks.data);
-      }),
-    );
+  private lazyCatalog<T>(fetch: () => Observable<ApiResponseInterface<T[]>>) {
+    const data = signal<T[]>([]);
+    let requested = false;
+    return (): T[] => {
+      if (!requested) {
+        requested = true;
+        fetch().subscribe((response) => data.set(response.data));
+      }
+      return data();
+    };
   }
+
+  /** All nationalities (loaded on first read) */
+  nationalities = this.lazyCatalog(() => this.getAllNationalities());
+  /** All health plans (loaded on first read) */
+  healthPlans = this.lazyCatalog(() => this.getAllHealthPlans());
+  /** All countries (loaded on first read) */
+  countries = this.lazyCatalog(() => this.getAllCountries());
+  /** Provinces (filtered by selected country) */
+  provinces = signal<ProvinceInterface[]>([]);
+  /** Localities (filtered by selected province) */
+  localities = signal<LocalityInterface[]>([]);
+  /** All genders (loaded on first read) */
+  genders = this.lazyCatalog(() => this.getAllGenders());
+  /** All DNI/ID document types (loaded on first read) */
+  dniTypes = this.lazyCatalog(() => this.getAllDNITypes());
+  /** All phone types (loaded on first read) */
+  phoneTypes = this.lazyCatalog(() => this.getAllPhoneTypes());
+  /** All dentist specialties (loaded on first read) */
+  dentistSpecialties = this.lazyCatalog(() => this.getAllDentistSpecialties());
+  /** All medical history risk factors (loaded on first read) */
+  medicalHistoryRisks = this.lazyCatalog(() => this.getAllMedicalHistoryRisks());
 
   /**
    * Retrieves all nationalities.

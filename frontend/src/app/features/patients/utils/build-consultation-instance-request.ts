@@ -1,0 +1,48 @@
+import { ToothInterface } from "../../odontogram/data/interfaces/tooth.interface";
+import { OdontogramInterface } from "../../odontogram/data/interfaces/odontogram.interface";
+import { odontogramToTreatmentInstances } from "../../odontogram/utils/odontogram-to-treatment-instances";
+import { StandalonePrestation } from "../data/interfaces/consultation-draft.interface";
+import { ConsultationInstanceRequest, PrestationInstanceItem } from "../data/interfaces/consultation-instance.interface";
+
+interface Draft {
+  consultationId: number;
+  observation?: string;
+  odontogram: OdontogramInterface;
+  treatmentIdByName: Map<string, number>;
+  standalone: StandalonePrestation[];
+  /** Steps advanced on prestations already in progress (`id` + steps). */
+  advances: PrestationInstanceItem[];
+}
+
+/**
+ * Builds the POST /api/consultation-instance body and checks what the backend would reject for its shape:
+ * at least one treatment or prestation, and a unique prestation type (e.g. "Consulta") travelling alone.
+ * Returns the first problem as a user-facing message.
+ */
+export function buildConsultationInstanceRequest(d: Draft): { request: ConsultationInstanceRequest } | { error: string } {
+  const { treatmentInstance, prestation: attached } = odontogramToTreatmentInstances(d.odontogram, d.treatmentIdByName);
+  const standalone: PrestationInstanceItem[] = d.standalone.map((p) => ({
+    prestationTypeId: p.prestationTypeId,
+    scope: p.scope,
+    steps: p.steps.map((s) => ({ stepId: s.stepId, status: s.status })),
+  }));
+  const prestation = [...attached, ...standalone, ...d.advances];
+
+  if (!treatmentInstance.length && !prestation.length) return { error: "Agregá al menos un tratamiento o una prestación." };
+
+  const unique = [...d.standalone, ...allAttached(d.odontogram)].find((p) => p.isUnique);
+  if (unique && prestation.length > 1) return { error: `«${unique.label}» no puede cargarse junto con otras prestaciones.` };
+
+  return {
+    request: {
+      consultationId: d.consultationId,
+      observation: d.observation,
+      ...(treatmentInstance.length && { treatmentInstance }),
+      ...(prestation.length && { prestation }),
+    },
+  };
+}
+
+/** New prestations hanging from the odontogram's new treatments. */
+export const allAttached = (odontogram: OdontogramInterface) =>
+  (Object.values(odontogram).flat() as ToothInterface[]).flatMap((tooth) => (tooth.treatments ?? []).filter((t) => !t.instanceId).flatMap((t) => t.prestations ?? []));

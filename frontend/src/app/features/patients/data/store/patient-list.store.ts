@@ -73,8 +73,8 @@ export const PatientListStore = signalStore(
                       const gender = patient.person?.gender?.toLowerCase();
                       const fallbackAvatar =
                         gender === "femenino"
-                          ? "img/women-avatar.png"
-                          : "img/men-avatar.png";
+                          ? "img/women-avatar.webp"
+                          : "img/men-avatar.webp";
 
                       personDataService
                         .getAvatar(patient.person.id)

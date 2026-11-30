@@ -269,8 +269,8 @@ export class PatientEditPageComponent implements OnInit, OnDestroy {
             const genderName = gender?.name?.toLowerCase();
             this.avatarUrl.set(
               genderName === "femenino"
-                ? "img/women-avatar.png"
-                : "img/men-avatar.png",
+                ? "img/women-avatar.webp"
+                : "img/men-avatar.webp",
             );
           }
         });
@@ -468,8 +468,8 @@ export class PatientEditPageComponent implements OnInit, OnDestroy {
                   response.data.person?.gender?.name?.toLowerCase();
                 this.avatarUrl.set(
                   gender === "femenino"
-                    ? "img/women-avatar.png"
-                    : "img/men-avatar.png",
+                    ? "img/women-avatar.webp"
+                    : "img/men-avatar.webp",
                 );
               }
             });

@@ -107,7 +107,7 @@ export class UserProfileComponent implements OnInit, OnDestroy {
               this.avatar.set(avatar);
               this.canDeleteAvatar.set(true);
             } else {
-              this.avatar.set("img/doctor-avatar.png");
+              this.avatar.set("img/doctor-avatar.webp");
               this.canDeleteAvatar.set(false);
             }
           });
@@ -139,7 +139,7 @@ export class UserProfileComponent implements OnInit, OnDestroy {
               this.avatar.set(avatar);
               this.canDeleteAvatar.set(true);
             } else {
-              this.avatar.set("img/doctor-avatar.png");
+              this.avatar.set("img/doctor-avatar.webp");
               this.canDeleteAvatar.set(false);
             }
           });
@@ -238,33 +238,11 @@ export class UserProfileComponent implements OnInit, OnDestroy {
     });
   }
 
+  goToAvailability(): void {
+    this.router.navigate(["/dentist-availability", this.user()?.person?.id]);
+  }
+
   requestPasswordReset(): void {
-    const userEmail = this.user()?.person?.contactEmails;
-
-    if (!userEmail) {
-      this.snackbarService.openSnackbar(
-        "No se encontró un email asociado a tu cuenta.",
-        6000,
-        "center",
-        "bottom",
-        SnackbarTypeEnum.Error,
-      );
-      return;
-    }
-
-    this.authService
-      .resetPasswordRequest(userEmail)
-      .pipe(takeUntil(this._destroy$))
-      .subscribe({
-        next: () => {
-          this.snackbarService.openSnackbar(
-            "Se ha enviado un correo con las instrucciones para restablecer tu contraseña.",
-            6000,
-            "center",
-            "top",
-            SnackbarTypeEnum.Success,
-          );
-        },
-      });
+    this.authService.requestPasswordReset(this.user()?.person?.contactEmails);
   }
 }

@@ -4,10 +4,6 @@ import {
 } from "@angular/core";
 import { provideRouter } from "@angular/router";
 import { routes } from "./app.routes";
-import {
-  provideClientHydration,
-  withEventReplay,
-} from "@angular/platform-browser";
 import { provideAnimationsAsync } from "@angular/platform-browser/animations/async";
 import {
   provideHttpClient,
@@ -21,7 +17,6 @@ import {
   MAT_DATE_FORMATS,
   MAT_DATE_LOCALE,
 } from "@angular/material/core";
-import { provideCharts, withDefaultRegisterables } from "ng2-charts";
 import { errorInterceptor } from "../interceptors/error.interceptor";
 import { tokenInterceptor } from "../interceptors/token.interceptor";
 import { CustomPaginatorIntl } from "../initializers/custom-paginator.initializer";
@@ -42,14 +37,12 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideZonelessChangeDetection(),
     provideRouter(routes),
-    provideClientHydration(withEventReplay()),
     provideAnimationsAsync(),
     provideHttpClient(
       withInterceptors([errorInterceptor, tokenInterceptor]),
       withFetch(),
     ),
     provideNativeDateAdapter(),
-    provideCharts(withDefaultRegisterables()),
     MatNativeDateModule,
     { provide: MatPaginatorIntl, useClass: CustomPaginatorIntl },
     { provide: MAT_DATE_FORMATS, useValue: CUSTOM_DATE_FORMATS },

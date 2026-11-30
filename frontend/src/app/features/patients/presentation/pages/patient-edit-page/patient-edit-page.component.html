@@ -20,17 +20,24 @@
               [icon]="'stethoscope'"
               [backgroundColor]="'green'"
             ></app-card-icon-title>
-            <button
-              matButton="tonal"
-              class="ml-auto"
-              [disabled]="!consultations().length"
-              (click)="goToClinicalState()"
-            >
-              <div class="flex items-center gap-2">
-                <i-tabler name="report-search"></i-tabler>
-                <span>Estado clínico</span>
-              </div>
-            </button>
+            <div class="ml-auto flex items-center gap-2">
+              <button matButton="outlined">
+                <div class="flex items-center gap-2">
+                  <i-tabler name="plus"></i-tabler>
+                  <span>Crear consulta express</span>
+                </div>
+              </button>
+              <button
+                matButton="tonal"
+                [disabled]="!consultations().length"
+                (click)="goToClinicalState()"
+              >
+                <div class="flex items-center gap-2">
+                  <i-tabler name="report-search"></i-tabler>
+                  <span>Estado clínico</span>
+                </div>
+              </button>
+            </div>
           </mat-card-header>
           <mat-card-content>
             <div class="p-4">
@@ -59,14 +66,8 @@
               </table>
 
               @if (!consultations().length) {
-                <div class="flex flex-col items-center justify-center gap-4 mt-4">
+                <div class="flex justify-center mt-4">
                   <span>Aún no tiene consultas registradas.</span>
-                  <button matButton="filled">
-                    <div class="flex items-center gap-2">
-                      <i-tabler name="plus"></i-tabler>
-                      <span>Crear consulta express</span>
-                    </div>
-                  </button>
                 </div>
               }
             </div>
@@ -714,6 +715,17 @@
               [icon]="'medical-cross'"
               [backgroundColor]="'red'"
             ></app-card-icon-title>
+            <button
+              matButton="filled"
+              class="ml-auto"
+              (click)="openAddMedicalRiskDialog()"
+              [disabled]="!canUpdate()"
+            >
+              <div class="flex items-center gap-2">
+                <i-tabler name="plus"></i-tabler>
+                <span>Agregar antecedente</span>
+              </div>
+            </button>
           </mat-card-header>
           <mat-card-content>
             <div class="p-4 flex flex-col items-center justify-center gap-4">
@@ -784,18 +796,6 @@
                   </span>
                 </div>
               }
-
-              <button
-                matButton="filled"
-                (click)="openAddMedicalRiskDialog()"
-                [disabled]="!canUpdate()"
-                class="mt-2 w-full sm:w-auto"
-              >
-                <div class="flex items-center gap-2">
-                  <i-tabler name="plus"></i-tabler>
-                  <span>Agregar antecedente</span>
-                </div>
-              </button>
             </div>
           </mat-card-content>
         </mat-card>
@@ -810,9 +810,21 @@
               [icon]="'file-text'"
               [backgroundColor]="'gray'"
             ></app-card-icon-title>
+            <button
+              matButton="filled"
+              class="ml-auto"
+              (click)="patientFiles.triggerAttachedFileInput()"
+            >
+              <div class="flex items-center gap-2">
+                <i-tabler name="file-import"></i-tabler>
+                <span>Subir archivo</span>
+              </div>
+            </button>
           </mat-card-header>
           <mat-card-content>
             <app-attached-file
+              #patientFiles
+              [showUploadButton]="false"
               [attachedFileEntity]="{
                 id: patientId!,
                 entity: entityTypeEnum.PATIENT,

@@ -3,6 +3,7 @@ import { inject, Injectable } from "@angular/core";
 import { Observable } from "rxjs";
 import { environment } from "../../../environments/environment";
 import { ApiResponseInterface } from "../../../shared/interfaces/api-response.interface";
+import { CatalogTreeResponse } from "../data/interfaces/catalog-tree.interface";
 import { ClinicalContextResponse } from "../data/interfaces/clinical-context.interface";
 import { ConsultationInstanceRequest, ConsultationInstanceResponse } from "../data/interfaces/consultation-instance.interface";
 
@@ -53,6 +54,17 @@ export class ConsultationInstanceService {
       `${this.apiUrl}/consultation-instance/${id}`
     );
   }
+
+  /**
+   * Retrieves the dentist's clinical catalog as a tree (treatments with their prestations, steps and price).
+   *
+   * @param consultationInstanceId - Only when correcting an instance: uses its dentist and date. Omit for a new one.
+   * @returns Observable with the catalog tree.
+   */
+  getCatalogTree(consultationInstanceId?: number): Observable<ApiResponseInterface<CatalogTreeResponse>> {
+    return this.http.get<ApiResponseInterface<CatalogTreeResponse>>(
+      `${this.apiUrl}/consultation-instance/catalog-tree`,
+      { params: consultationInstanceId ? { consultationInstanceId } : {} }
+    );
+  }
 }
-
-

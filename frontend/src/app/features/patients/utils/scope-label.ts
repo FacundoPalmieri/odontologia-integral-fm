@@ -6,7 +6,7 @@ const WORDS: Record<string, string> = { UPPER: "superior", LOWER: "inferior", RI
 const words = (key: string) => key.split("_").map((w) => WORDS[w]).join(" ");
 
 /** Human readable location, e.g. "16 · vestibular", "Maxilar superior", "Boca completa". */
-export function scopeLabel(scope: ClinicalScope | null): string {
+export function scopeLabel(scope: (Partial<Omit<ClinicalScope, "fullMouth">> & { fullMouth?: boolean | null }) | null): string {
   if (!scope) return "";
   if (scope.fullMouth) return "Boca completa";
   if (scope.maxillary) return `Maxilar ${words(scope.maxillary)}`;

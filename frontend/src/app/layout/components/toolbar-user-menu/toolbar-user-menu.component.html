@@ -15,7 +15,7 @@
   </div>
 </button>
 
-<mat-menu #userMenu="matMenu">
+<mat-menu #userMenu="matMenu" class="user-menu">
   <div class="flex flex-col items-center justify-center px-6 py-5 gap-3">
     <img
       [src]="avatar()"
@@ -45,6 +45,12 @@
         </div>
       </button>
     }
+    <button mat-menu-item (click)="requestPasswordReset()">
+      <div class="flex items-center gap-2 py-1">
+        <i-tabler name="lock-open"></i-tabler>
+        <span>Cambiar contraseña</span>
+      </div>
+    </button>
     <mat-divider class="opacity-40"></mat-divider>
     <button mat-menu-item (click)="logout()">
       <div class="flex items-center gap-2 py-1">

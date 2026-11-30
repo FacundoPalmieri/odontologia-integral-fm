@@ -110,6 +110,16 @@ body {
     )
   );
 
+  // A slide toggle keeps :focus after a click: no halo and no handle color change while focused.
+  @include mat.slide-toggle-overrides(
+    (
+      selected-focus-state-layer-opacity: 0,
+      unselected-focus-state-layer-opacity: 0,
+      selected-focus-handle-color: var(--mat-sys-on-primary),
+      unselected-focus-handle-color: var(--mat-sys-outline),
+    )
+  );
+
   @include mat.button-overrides(
     (
       filled-container-shape: var(--mat-sys-corner-large),

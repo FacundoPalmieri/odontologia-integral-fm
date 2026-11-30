@@ -22,7 +22,6 @@ import { PermissionFactory } from "../shared/utils/factories/permission.factory"
 import { MenuItemInterface } from "../shared/interfaces/menu-item.interface";
 import { FullscreenService } from "../core/services/fullscreen.service";
 import { Subject } from "rxjs";
-import { PersonDataService } from "../shared/services/person-data.service";
 import { PermissionsEnum } from "../shared/utils/enums/permissions.enum";
 import { AccessControlService } from "../core/services/access-control.service";
 import { LocalStorageService } from "../shared/services/local-storage.service";
@@ -55,7 +54,6 @@ import { WebsocketService } from "../core/services/websocket.service";
 export class LayoutComponent implements OnInit, OnDestroy {
   private readonly _destroy$ = new Subject<void>();
   private readonly themeService = inject(ThemeService);
-  private readonly personDataService = inject(PersonDataService);
   private readonly accessControlService = inject(AccessControlService);
   private readonly localStorageService = inject(LocalStorageService);
   private readonly websocketService = inject(WebsocketService);
@@ -65,8 +63,8 @@ export class LayoutComponent implements OnInit, OnDestroy {
   logoSrc = computed(() => {
     const theme = this.currentTheme();
     return theme.id.includes("dark")
-      ? "img/odontologia_fm.jpg"
-      : "img/odontologia_fm.jpg";
+      ? "img/odontologia_fm.webp"
+      : "img/odontologia_fm.webp";
   });
   userData = this.localStorageService.getUserData();
   permissions: string[] = [];
@@ -110,12 +108,6 @@ export class LayoutComponent implements OnInit, OnDestroy {
       });
       this.permissions = [...new Set(this.permissions)];
       this.filteredMenuItems = this.filterMenuItems();
-    }
-    if (
-      this.personDataService.nationalities().length === 0 &&
-      this.userData?.roles
-    ) {
-      this.personDataService.loadAllCatalogs().subscribe();
     }
   }
 

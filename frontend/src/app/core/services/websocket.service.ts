@@ -7,7 +7,7 @@ import {
 } from "@angular/core";
 import { isPlatformBrowser } from "@angular/common";
 import { RxStomp, RxStompState } from "@stomp/rx-stomp";
-import { Observable, tap, Subject } from "rxjs";
+import { Observable, Subject } from "rxjs";
 import { environment } from "../../environments/environment";
 import { LocalStorageService } from "../../shared/services/local-storage.service";
 import { SnackbarService } from "../../shared/services/snackbar.service";
@@ -47,23 +47,19 @@ export class WebsocketService {
           break;
         case RxStompState.OPEN:
           this._status.set("connected");
-          console.log("[WebSocket STOMP] Connection established.");
           break;
         case RxStompState.CLOSED:
           this._status.set("disconnected");
-          console.log("[WebSocket STOMP] Connection closed.");
           break;
       }
     });
 
-    this.rxStomp.stompErrors$.subscribe((error) => {
+    this.rxStomp.stompErrors$.subscribe(() => {
       this._status.set("error");
-      console.error("[WebSocket STOMP] Protocol Error:", error);
     });
 
-    this.rxStomp.webSocketErrors$.subscribe((error) => {
+    this.rxStomp.webSocketErrors$.subscribe(() => {
       this._status.set("error");
-      console.error("[WebSocket STOMP] WebSocket Error:", error);
     });
 
     // Automatically watch /topic/consultations
@@ -77,9 +73,7 @@ export class WebsocketService {
           this._consultationUpdates$.next(message.body);
         }
       },
-      error: (error) => {
-        console.error("[WebSocket STOMP] Error in /topic/consultations subscription:", error);
-      }
+      error: () => this._status.set("error"),
     });
   }
 
@@ -89,14 +83,10 @@ export class WebsocketService {
   public connect(url: string = environment.wsUrl): void {
     // WebSockets only work in the browser, prevent execution in SSR
     if (!isPlatformBrowser(this.platformId)) {
-      console.warn("[WebSocket] Cannot connect on server side (SSR).");
       return;
     }
 
-    console.log(`[WebSocket] Attempting to connect to: ${url}`);
-
     if (this._status() === "connected" || this._status() === "connecting") {
-      console.log("[WebSocket] Already connected or connecting.");
       return;
     }
 
@@ -120,9 +110,6 @@ export class WebsocketService {
 
       // Reconnect automatically if dropped
       reconnectDelay: 5000,
-
-      // Useful for testing to see what STOMP is talking under the hood:
-      debug: (msg: string): void => console.log(`[WebSocket Debug] ${msg}`),
     });
 
     this.rxStomp.activate();
@@ -144,12 +131,7 @@ export class WebsocketService {
    * @returns Observable stream with message payload
    */
   public watch(destination: string): Observable<any> {
-    console.log(`[WebSocket] Subscribing to destination: ${destination}`);
-    return this.rxStomp.watch(destination).pipe(
-      tap((message) => {
-        console.log(`[WebSocket] Message received from ${destination}:`, message.body);
-      })
-    );
+    return this.rxStomp.watch(destination);
   }
 
   /**
@@ -161,11 +143,9 @@ export class WebsocketService {
    */
   public publish(destination: string, message: any): void {
     if (this._status() !== "connected") {
-      console.warn("[WebSocket] Cannot send message: not connected.");
       return;
     }
 
-    console.log(`[WebSocket] Publishing to ${destination}:`, message);
     this.rxStomp.publish({ destination, body: JSON.stringify(message) } as any);
   }
 }

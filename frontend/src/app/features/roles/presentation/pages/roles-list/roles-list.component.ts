@@ -1,6 +1,5 @@
 import {
   Component,
-  effect,
   inject,
   OnDestroy,
   signal,
@@ -56,7 +55,7 @@ export class RolesListComponent implements OnDestroy {
   private readonly roleService = inject(RoleService);
   private readonly snackbarService = inject(SnackbarService);
 
-  roles = signal<any[]>([]);
+  filteredCount = signal(0);
   rolesFilter = new FormControl("");
   rolesDataSource: MatTableDataSource<any> = new MatTableDataSource();
   rolesDisplayedColumns: string[] = ["id", "label", "name", "action"];
@@ -70,12 +69,6 @@ export class RolesListComponent implements OnDestroy {
 
   constructor() {
     this.loadInitialData();
-
-    effect(() => {
-      if (this.roles()) {
-        this.rolesDataSource.data = this.roles();
-      }
-    });
   }
 
   ngOnDestroy(): void {
@@ -130,7 +123,8 @@ export class RolesListComponent implements OnDestroy {
       .getAll()
       .pipe(takeUntil(this._destroy$))
       .subscribe((response: ApiResponseInterface<RoleInterface[]>) => {
-        this.roles.set(response.data);
+        this.rolesDataSource.data = response.data;
+        this.filteredCount.set(this.rolesDataSource.filteredData.length);
       });
   }
 
@@ -141,6 +135,7 @@ export class RolesListComponent implements OnDestroy {
       if (this.rolesDataSource.paginator) {
         this.rolesDataSource.paginator.firstPage();
       }
+      this.filteredCount.set(this.rolesDataSource.filteredData.length);
     });
   }
 }

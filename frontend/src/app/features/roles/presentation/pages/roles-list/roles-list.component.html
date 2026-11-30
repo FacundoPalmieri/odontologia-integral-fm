@@ -1,7 +1,7 @@
 <div class="flex flex-col h-full">
   <app-page-toolbar
     [title]="'Roles'"
-    [totalCount]="rolesDataSource.filteredData.length"
+    [totalCount]="filteredCount()"
     [showSearch]="true"
     [searchPlaceholder]="'Buscar rol'"
     [searchValue]="rolesFilter.value || ''"
@@ -12,7 +12,7 @@
     <mat-card appearance="outlined">
       <mat-card-content>
         <div class="overflow-x-auto">
-          @if (rolesDataSource.filteredData.length === 0) {
+          @if (filteredCount() === 0) {
             <app-empty-state [message]="'No se encontraron roles'"></app-empty-state>
           } @else {
             <table

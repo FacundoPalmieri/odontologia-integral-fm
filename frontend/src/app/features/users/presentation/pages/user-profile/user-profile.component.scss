@@ -1,21 +1,11 @@
-.avatar-gradient {
+.avatar-ring {
   width: 150px;
   height: 150px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: conic-gradient(
-    from 180deg at 50% 50%,
-    var(--mat-sys-primary) 0deg,
-    var(--mat-sys-secondary) 120deg,
-    var(--mat-sys-primary-fixed-dim) 240deg,
-    var(--mat-sys-primary) 360deg
-  );
   border-radius: 50%;
   padding: 5px;
 }
 
-.avatar-gradient img {
+.avatar-ring img {
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
 }
 

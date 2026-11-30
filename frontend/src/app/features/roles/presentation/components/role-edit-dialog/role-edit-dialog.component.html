@@ -8,18 +8,18 @@
   >
     <form [formGroup]="roleForm" class="flex flex-col">
       <mat-form-field appearance="outline" class="w-full">
-        <mat-label>ID (no editable)</mat-label>
-        <input matInput formControlName="id" readonly />
+        <mat-label>ID</mat-label>
+        <input matInput formControlName="id" />
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Nombre (no editable)</mat-label>
-        <input matInput formControlName="name" readonly />
+        <mat-label>Nombre</mat-label>
+        <input matInput formControlName="name" />
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Alias (no editable)</mat-label>
-        <input matInput formControlName="label" readonly />
+        <mat-label>Alias</mat-label>
+        <input matInput formControlName="label" />
       </mat-form-field>
 
       <div formArrayName="permissionsList" class="flex flex-col">

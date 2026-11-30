@@ -1,7 +1,7 @@
 import { OdontogramInterface } from "../data/interfaces/odontogram.interface";
 import { ToothInterface } from "../data/interfaces/tooth.interface";
 import { ToothEnum } from "../../patients/utils/enums/consultation-instance.enum";
-import { Scope, TreatmentInstanceItem } from "../../patients/data/interfaces/consultation-instance.interface";
+import { PrestationInstanceItem, Scope, TreatmentInstanceItem } from "../../patients/data/interfaces/consultation-instance.interface";
 import { TreatmentEnum } from "./enums/treatment.enum";
 import { ToothFaceEnum } from "./enums/tooth-face.enum";
 import { ToothFaceMapper } from "./tooth-face.mapper";
@@ -26,18 +26,21 @@ function bridgeTeeth(o: OdontogramInterface, start: number, end: number): number
 }
 
 /**
- * Converts the diagnoses loaded in the odontogram into `treatmentInstance[]`.
+ * Converts the new treatments loaded in the odontogram into `treatmentInstance[]` and `prestation[]`.
  * Treatments already saved (`instanceId`) are skipped. One item per treatment; face treatments produce one item per face (a Scope admits a single `toothFace`).
+ * A treatment with prestations goes with a `tempId` and no condition (the backend derives it); the prestations reference that `tempId`.
+ * A treatment without prestations goes with its condition (REQUIRED / PREEXISTING).
  */
 export function odontogramToTreatmentInstances(
   odontogram: OdontogramInterface,
   treatmentIdByName: Map<string, number>,
-): TreatmentInstanceItem[] {
+): { treatmentInstance: TreatmentInstanceItem[]; prestation: PrestationInstanceItem[] } {
   const teeth: ToothInterface[] = Object.values(odontogram).flat();
+  const treatmentInstance: TreatmentInstanceItem[] = [];
+  const prestation: PrestationInstanceItem[] = [];
 
-  return teeth.flatMap((tooth) =>
-    (tooth.treatments ?? []).filter((t) => !t.instanceId).flatMap((t) => {
-      const base = { treatmentId: treatmentIdByName.get(t.name), treatmentCondition: t.treatmentType };
+  teeth.forEach((tooth) =>
+    (tooth.treatments ?? []).filter((t) => !t.instanceId).forEach((t) => {
       const scopes: Scope[] =
         t.name === TreatmentEnum.PUENTE && t.bridgeStart && t.bridgeEnd
           ? [{ tooth: bridgeTeeth(odontogram, t.bridgeStart, t.bridgeEnd).map(toApiTooth) }]
@@ -47,7 +50,24 @@ export function odontogramToTreatmentInstances(
                 toothFace: ToothFaceMapper.toApiFace(tooth.number, f as ToothFaceEnum),
               }))
             : [{ tooth: [toApiTooth(tooth.number)] }];
-      return scopes.map((scope) => ({ ...base, scope }));
+
+      scopes.forEach((scope) => {
+        const base = { treatmentId: treatmentIdByName.get(t.name), scope };
+        if (!t.prestations?.length) {
+          treatmentInstance.push({ ...base, treatmentCondition: t.treatmentType });
+          return;
+        }
+        const tempId = `t${treatmentInstance.length}`;
+        treatmentInstance.push({ ...base, tempId });
+        t.prestations.forEach((p) =>
+          prestation.push({
+            prestationTypeId: p.prestationTypeId,
+            treatmentInstanceRef: { tempId },
+            steps: p.steps.map((s) => ({ stepId: s.stepId, status: s.status })),
+          }),
+        );
+      });
     }),
   );
+  return { treatmentInstance, prestation };
 }

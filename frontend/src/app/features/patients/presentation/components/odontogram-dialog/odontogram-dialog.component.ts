@@ -24,8 +24,6 @@ import { OdontogramInterface } from "../../../../odontogram/data/interfaces/odon
       <div class="overflow-x-auto w-full">
         <app-odontogram
           [odontogram]="data.odontogram"
-          [showToolbox]="true"
-          [showTemporaries]="true"
           [showDateSelector]="false"
         />
       </div>

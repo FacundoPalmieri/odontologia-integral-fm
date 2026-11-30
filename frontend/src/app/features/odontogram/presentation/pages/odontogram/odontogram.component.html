@@ -1,89 +1,47 @@
 <div class="p-8 background-odontogram-container">
-  <div class="flex items-center justify-between -mt-4">
-    <div class="flex items-center gap-4 flex-1">
-      <div
-        class="inline-flex items-center justify-center background-odontogram-utilities"
-      >
-        @if (showToolbox) {
-          <button
-            matIconButton
-            (click)="toggleReferences()"
-            [matTooltip]="
-              referencesOpen ? 'Cerrar referencias' : 'Abrir referencias'
-            "
-            matTooltipPosition="above"
-          >
-            <i-tabler class="mb-1" name="notebook"></i-tabler>
-          </button>
-        }
-      </div>
-
-      @if (referencesOpen) {
-        <div
-          class="references-breadcrumb background-odontogram-utilities flex justify-center items-center gap-2 px-3 py-1.5 flex-wrap flex-1"
+  @if (showDateSelector) {
+    <div class="background-odontogram-utilities">
+      <mat-form-field appearance="outline" class="p-2 !-mb-5">
+        <mat-label>Seleccionar fecha</mat-label>
+        <mat-select
+          [(ngModel)]="selectedDate"
+          (selectionChange)="onDateChange($event.value)"
         >
-          @for (treatment of treatments; track $index) {
-            <div class="flex items-center gap-0.5">
-              @if (treatment.name === treatmentEnum.PUENTE) {
-                <i-tabler
-                  name="space"
-                  class="rotate-180 text-xs scale-75"
-                ></i-tabler>
-              } @else {
-                <div class="flex scale-[0.75]">
-                  @for (icon of treatment.icons; track $index) {
-                    <i-tabler
-                      [name]="icon"
-                      [ngClass]="[
-                        calculateMargin($index, treatment.icons!.length),
-                      ]"
-                    ></i-tabler>
-                  }
-                </div>
-              }
-              <span class="text-[10px] whitespace-nowrap">{{
-                treatment.label
-              }}</span>
-              @if ($index < treatments.length - 1) {
-                <span class="text-gray-400 mx-0.5 text-[10px]">•</span>
-              }
-            </div>
+          @for (date of odontogramDates; track date.date) {
+            <mat-option [value]="date">
+              {{ date.date | date: "dd/MM/yyyy" }}
+            </mat-option>
           }
-
-          <div class="flex items-center gap-2 ml-1 pl-2 border-l border-gray-300">
-            @for (cond of conditions; track cond.key) {
-              <div class="flex items-center gap-1">
-                <div
-                  class="w-2.5 h-2.5 rounded-full border border-gray-300"
-                  [style.background-color]="cond.color"
-                ></div>
-                <span class="text-[10px]">{{ cond.label }}</span>
-              </div>
-            }
-          </div>
-        </div>
-      }
+        </mat-select>
+      </mat-form-field>
     </div>
+  }
 
-    @if (showDateSelector) {
-      <div class="background-odontogram-utilities">
-        <mat-form-field appearance="outline" class="p-2 !-mb-5">
-          <mat-label>Seleccionar fecha</mat-label>
-          <mat-select
-            [(ngModel)]="selectedDate"
-            (selectionChange)="onDateChange($event.value)"
-          >
-            @for (date of odontogramDates; track date.date) {
-              <mat-option [value]="date">
-                {{ date.date | date: "dd/MM/yyyy" }}
-              </mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-      </div>
-    }
+  <div class="flex items-center gap-3 mt-4">
+    <mat-button-toggle-group [value]="view()" (change)="view.set($event.value)" hideSingleSelectionIndicator aria-label="Vista">
+      <mat-button-toggle value="permanent">Permanente</mat-button-toggle>
+      <mat-button-toggle value="temporary">Temporal</mat-button-toggle>
+      <mat-button-toggle value="mixed">Mixta</mat-button-toggle>
+    </mat-button-toggle-group>
+
+    <mat-form-field appearance="outline" class="flex-1 !-mb-5 chips-scroll">
+      <mat-label>Selección</mat-label>
+      <mat-chip-grid #selectionGrid aria-label="Piezas y caras seleccionadas">
+        @for (item of selection(); track selectionLabel(item)) {
+          <mat-chip-row (removed)="removeFromSelection(item)">
+            <i-tabler matChipAvatar [name]="item.face ? 'square' : 'dental'" class="scale-75"></i-tabler>
+            {{ selectionLabel(item) }}
+            <button matChipRemove aria-label="Quitar"><mat-icon>cancel</mat-icon></button>
+          </mat-chip-row>
+        }
+        <input readonly [matChipInputFor]="selectionGrid" />
+      </mat-chip-grid>
+    </mat-form-field>
+    <button matButton [disabled]="!selection().length" (click)="selection.set([])">Limpiar</button>
+    <button matButton="filled" [disabled]="!selection().length" (click)="confirmSelection()">Confirmar</button>
   </div>
 
+  @if (showPermanent()) {
   <div class="flex flex-col relative">
     <svg
       class="absolute inset-0 w-full h-full pointer-events-none"
@@ -182,7 +140,8 @@
           <app-tooth
             [toothNumber]="tooth.number"
             [treatments]="tooth.treatments!"
-            (treatmentsChange)="onTreatmentsChange(tooth.number, $event)"
+            [selection]="selection()"
+            (select)="onSelect($event)"
           ></app-tooth>
         }
       </div>
@@ -192,7 +151,8 @@
           <app-tooth
             [toothNumber]="tooth.number"
             [treatments]="tooth.treatments!"
-            (treatmentsChange)="onTreatmentsChange(tooth.number, $event)"
+            [selection]="selection()"
+            (select)="onSelect($event)"
           ></app-tooth>
         }
       </div>
@@ -204,7 +164,8 @@
           <app-tooth
             [toothNumber]="tooth.number"
             [treatments]="tooth.treatments!"
-            (treatmentsChange)="onTreatmentsChange(tooth.number, $event)"
+            [selection]="selection()"
+            (select)="onSelect($event)"
           ></app-tooth>
         }
       </div>
@@ -214,14 +175,16 @@
           <app-tooth
             [toothNumber]="tooth.number"
             [treatments]="tooth.treatments!"
-            (treatmentsChange)="onTreatmentsChange(tooth.number, $event)"
+            [selection]="selection()"
+            (select)="onSelect($event)"
           ></app-tooth>
         }
       </div>
     </div>
   </div>
+  }
 
-  @if (showTemporaries) {
+  @if (showTemporary()) {
     <div class="flex flex-col mt-4">
       <div class="flex justify-center">
         <div class="flex mb-2 mr-2">
@@ -229,7 +192,8 @@
             <app-tooth
               [toothNumber]="tooth.number"
               [treatments]="tooth.treatments!"
-              (treatmentsChange)="onTreatmentsChange(tooth.number, $event)"
+              [selection]="selection()"
+              (select)="onSelect($event)"
             ></app-tooth>
           }
         </div>
@@ -239,7 +203,8 @@
             <app-tooth
               [toothNumber]="tooth.number"
               [treatments]="tooth.treatments!"
-              (treatmentsChange)="onTreatmentsChange(tooth.number, $event)"
+              [selection]="selection()"
+              (select)="onSelect($event)"
             ></app-tooth>
           }
         </div>
@@ -251,7 +216,8 @@
             <app-tooth
               [toothNumber]="tooth.number"
               [treatments]="tooth.treatments!"
-              (treatmentsChange)="onTreatmentsChange(tooth.number, $event)"
+              [selection]="selection()"
+              (select)="onSelect($event)"
             ></app-tooth>
           }
         </div>
@@ -261,11 +227,23 @@
             <app-tooth
               [toothNumber]="tooth.number"
               [treatments]="tooth.treatments!"
-              (treatmentsChange)="onTreatmentsChange(tooth.number, $event)"
+              [selection]="selection()"
+              (select)="onSelect($event)"
             ></app-tooth>
           }
         </div>
       </div>
     </div>
   }
+
+  <div class="flex flex-wrap justify-center gap-2 mt-4">
+    @for (group of quickGroups(); track group.label) {
+      <button [matButton]="isGroupSelected(group.teeth) ? 'filled' : 'outlined'" (click)="toggleGroup(group.teeth)">
+        <div class="flex items-center gap-2">
+          <i-tabler [name]="group.icon"></i-tabler>
+          <span>{{ group.label }}</span>
+        </div>
+      </button>
+    }
+  </div>
 </div>

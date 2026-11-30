@@ -69,11 +69,9 @@ export class RoleEditDialogComponent {
 
   private _loadForm() {
     this.roleForm = new FormGroup({
-      id: new FormControl<number>(this.data.role.id, [Validators.required]),
-      name: new FormControl<string>(this.data.role.name, [Validators.required]),
-      label: new FormControl<string>(this.data.role.label, [
-        Validators.required,
-      ]),
+      id: new FormControl<number>({ value: this.data.role.id, disabled: true }),
+      name: new FormControl<string>({ value: this.data.role.name, disabled: true }),
+      label: new FormControl<string>({ value: this.data.role.label, disabled: true }),
       permissionsList: new FormArray([]),
     });
   }
@@ -106,9 +104,9 @@ export class RoleEditDialogComponent {
 
   save() {
     const role: RoleInterface = {
-      id: this.roleForm.value.id,
-      name: this.roleForm.value.name,
-      label: this.roleForm.value.label,
+      id: this.roleForm.getRawValue().id,
+      name: this.roleForm.getRawValue().name,
+      label: this.roleForm.getRawValue().label,
       permissionsList: this.permissionsList.value.map((perm: any) => ({
         id: perm.permission.id,
         name: perm.permission.name,

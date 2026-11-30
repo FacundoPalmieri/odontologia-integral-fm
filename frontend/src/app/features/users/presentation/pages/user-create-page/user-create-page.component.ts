@@ -163,7 +163,7 @@ export class UserCreatePageComponent implements OnInit, OnDestroy {
   roles = signal<RoleInterface[]>([]);
 
   defaultAvatar = () => {
-    return "img/doctor-avatar.png";
+    return "img/doctor-avatar.webp";
   };
 
   ngOnInit() {

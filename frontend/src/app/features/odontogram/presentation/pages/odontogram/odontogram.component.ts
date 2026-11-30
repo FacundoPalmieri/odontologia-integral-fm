@@ -1,8 +1,10 @@
 import {
   Component,
+  computed,
   inject,
   Input,
   OnChanges,
+  output,
   signal,
   SimpleChanges,
 } from "@angular/core";
@@ -15,11 +17,17 @@ import { MatSidenavModule } from "@angular/material/sidenav";
 import { MatSelectModule } from "@angular/material/select";
 import { FormsModule } from "@angular/forms";
 import { MatInputModule } from "@angular/material/input";
-import {
-  ShowTreatmentInterface,
-  TreatmentInterfaceOld,
-} from "../../../data/interfaces/treatment.interface";
-import { TREATMENT_CONDITIONS, conditionColor } from "../../../utils/treatment-condition";
+import { MatChipsModule } from "@angular/material/chips";
+import { MatIconModule } from "@angular/material/icon";
+import { MatButtonToggleModule } from "@angular/material/button-toggle";
+import { MatDialog } from "@angular/material/dialog";
+import { AddTreatmentDialogComponent } from "../../components/add-treatment-dialog/add-treatment-dialog.component";
+import { QuadrantEnum } from "../../../../patients/utils/enums/consultation-instance.enum";
+import { QUADRANT_TEETH } from "../../../../patients/utils/scope-rules";
+import { SelectionItem, sameItem, selectionLabel } from "../../../utils/odontogram-selection";
+import { TreatmentInterfaceOld } from "../../../data/interfaces/treatment.interface";
+import { conditionColor } from "../../../utils/treatment-condition";
+import { ToothInterface } from "../../../data/interfaces/tooth.interface";
 import { OdontogramInterface } from "../../../data/interfaces/odontogram.interface";
 import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { ToothComponent } from "../../components/tooth/tooth.component";
@@ -31,8 +39,28 @@ import {
 import {
   TreatmentEnum,
 } from "../../../utils/enums/treatment.enum";
-import { TreatmentService } from "../../../services/treatment.service";
-import { TreatmentFactory } from "../../../utils/factories/treatment.factory";
+
+interface QuickGroup {
+  label: string;
+  icon: string;
+  teeth: number[];
+}
+
+/** Quadrants of each dentition in FDI order: upper right, upper left, lower left, lower right. */
+const QUADRANTS = {
+  permanent: [QuadrantEnum.UPPER_RIGHT, QuadrantEnum.UPPER_LEFT, QuadrantEnum.LOWER_LEFT, QuadrantEnum.LOWER_RIGHT],
+  temporary: [QuadrantEnum.UPPER_RIGHT_TEMPORARY, QuadrantEnum.UPPER_LEFT_TEMPORARY, QuadrantEnum.LOWER_LEFT_TEMPORARY, QuadrantEnum.LOWER_RIGHT_TEMPORARY],
+};
+
+/** Four quadrants plus upper and lower maxillary of one dentition. */
+const dentitionGroups = (quadrants: QuadrantEnum[], first: number, suffix: string): QuickGroup[] => {
+  const teeth = (qs: QuadrantEnum[]) => qs.flatMap((q) => QUADRANT_TEETH[q]);
+  return [
+    ...quadrants.map((q, i) => ({ label: `Cuadrante ${first + i}`, icon: `square-number-${first + i}`, teeth: QUADRANT_TEETH[q] })),
+    { label: `Maxilar superior${suffix}`, icon: "layout-navbar", teeth: teeth(quadrants.slice(0, 2)) },
+    { label: `Maxilar inferior${suffix}`, icon: "layout-bottombar", teeth: teeth(quadrants.slice(2)) },
+  ];
+};
 
 interface BridgeConnectionInterface {
   startTooth: number;
@@ -62,6 +90,9 @@ interface OdontogramDateInterface {
     MatSelectModule,
     FormsModule,
     MatInputModule,
+    MatChipsModule,
+    MatIconModule,
+    MatButtonToggleModule,
   ],
 })
 export class OdontogramComponent implements OnChanges {
@@ -127,33 +158,35 @@ export class OdontogramComponent implements OnChanges {
   ];
 
   @Input() odontogram: OdontogramInterface = this.baseOdontogram;
-  @Input() showTemporaries?: boolean = false;
-  @Input() showToolbox: boolean = false;
   @Input() showDateSelector: boolean = false;
   treatmentEnum = TreatmentEnum;
 
-  treatmentReferencesSidenavService = inject(TreatmentService);
+  private readonly dialog = inject(MatDialog);
+  readonly view = signal<"permanent" | "temporary" | "mixed">("permanent");
+  readonly showPermanent = computed(() => this.view() !== "temporary");
+  readonly showTemporary = computed(() => this.view() !== "permanent");
+  readonly selection = signal<SelectionItem[]>([]);
+  /** Emits the odontogram after treatments were added (the teeth are updated in place). */
+  readonly changed = output<OdontogramInterface>();
+
+  /** Shortcuts under the teeth, following the active view. */
+  readonly quickGroups = computed<QuickGroup[]>(() => {
+    const groups = [
+      ...(this.showPermanent() ? dentitionGroups(QUADRANTS.permanent, 1, this.view() === "mixed" ? " (permanente)" : "") : []),
+      ...(this.showTemporary() ? dentitionGroups(QUADRANTS.temporary, 5, this.view() === "mixed" ? " (temporal)" : "") : []),
+    ];
+    return [...groups, { label: "Boca completa", icon: "dental", teeth: [...new Set(groups.flatMap((g) => g.teeth))] }];
+  });
+  readonly isGroupSelected = (teeth: number[]) =>
+    teeth.every((t) => this.selection().some((s) => s.tooth === t && !s.face));
+  selectionLabel = selectionLabel;
 
   bridgeConnections: BridgeConnectionInterface[] = [];
   selectedDate: OdontogramDateInterface = this.odontogramDates[0];
   selectedOdontogram: OdontogramInterface = this.selectedDate.odontogram;
-  referencesOpen: boolean = false;
-  treatments: ShowTreatmentInterface[] = TreatmentFactory.createTreatments();
-  conditions = Object.entries(TREATMENT_CONDITIONS).map(([key, v]) => ({ key, ...v }));
   conditionColor = conditionColor;
 
   constructor() {}
-
-  toggleReferences() {
-    this.referencesOpen = !this.referencesOpen;
-  }
-
-  calculateMargin(index: number, totalIcons: number): string {
-    if (totalIcons > 1 && index < totalIcons - 1) {
-      return "mr-[-18px]";
-    }
-    return "";
-  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes["odontogram"]) {
@@ -306,42 +339,50 @@ export class OdontogramComponent implements OnChanges {
     return { x, y };
   }
 
-  onTreatmentsChange(toothNumber: number, treatments: TreatmentInterfaceOld[]) {
-    const sections = [
-      this.odontogram.upperTeethLeft,
-      this.odontogram.upperTeethRight,
-      this.odontogram.lowerTeethLeft,
-      this.odontogram.lowerTeethRight,
-      this.odontogram.temporaryUpperLeft,
-      this.odontogram.temporaryUpperRight,
-      this.odontogram.temporaryLowerLeft,
-      this.odontogram.temporaryLowerRight,
-    ];
+  private get _allTeeth() {
+    return Object.values(this.odontogram).flat() as ToothInterface[];
+  }
 
-    let found = false;
-    for (const section of sections) {
-      const tooth = section?.find((t) => t.number === toothNumber);
-      if (tooth) {
-        tooth.treatments = [...treatments];
-        found = true;
-        break;
-      }
-    }
+  onSelect(item: SelectionItem) {
+    this.selection.update((list) =>
+      list.some((s) => sameItem(s, item)) ? list.filter((s) => !sameItem(s, item)) : [...list, item],
+    );
+  }
 
-    if (found) {
-      this.odontogram = {
-        ...this.odontogram,
-        upperTeethLeft: [...(this.odontogram.upperTeethLeft || [])],
-        upperTeethRight: [...(this.odontogram.upperTeethRight || [])],
-        lowerTeethLeft: [...(this.odontogram.lowerTeethLeft || [])],
-        lowerTeethRight: [...(this.odontogram.lowerTeethRight || [])],
-        temporaryUpperLeft: [...(this.odontogram.temporaryUpperLeft || [])],
-        temporaryUpperRight: [...(this.odontogram.temporaryUpperRight || [])],
-        temporaryLowerLeft: [...(this.odontogram.temporaryLowerLeft || [])],
-        temporaryLowerRight: [...(this.odontogram.temporaryLowerRight || [])],
-      };
-      this.detectBridges();
-    }
+  /** Adds every tooth of the group as a whole tooth, or removes them when they were all selected. */
+  toggleGroup(teeth: number[]) {
+    const all = this.isGroupSelected(teeth);
+    this.selection.update((list) => [
+      ...list.filter((s) => !(teeth.includes(s.tooth) && !s.face && all)),
+      ...(all ? [] : teeth.filter((t) => !list.some((s) => s.tooth === t && !s.face)).map((tooth) => ({ tooth }))),
+    ]);
+  }
+
+  removeFromSelection(item: SelectionItem) {
+    this.selection.update((list) => list.filter((s) => !sameItem(s, item)));
+  }
+
+  confirmSelection() {
+    const selection = this.selection();
+    const numbers = new Set(selection.map((s) => s.tooth));
+    const treatments: Record<number, TreatmentInterfaceOld[]> = {};
+    this._allTeeth.filter((t) => numbers.has(t.number)).forEach((t) => (treatments[t.number] = t.treatments ?? []));
+
+    this.dialog
+      .open(AddTreatmentDialogComponent, { width: "800px", data: { selection, treatments } })
+      .afterClosed()
+      .subscribe((result?: Record<number, TreatmentInterfaceOld[]>) => {
+        if (!result) return;
+        this._allTeeth.forEach((t) => {
+          if (result[t.number]) t.treatments = [...result[t.number]];
+        });
+        this.odontogram = Object.fromEntries(
+          Object.entries(this.odontogram).map(([k, v]) => [k, [...v]]),
+        ) as unknown as OdontogramInterface;
+        this.detectBridges();
+        this.selection.set([]);
+        this.changed.emit(this.odontogram);
+      });
   }
 
   onDateChange(date: OdontogramDateInterface) {

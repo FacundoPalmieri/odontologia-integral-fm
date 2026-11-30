@@ -103,3 +103,23 @@ Fondo en malla estático hecho con tokens del tema (en light base malva con text
 ### `.soft-backdrop` (en `_components.scss`)
 
 Fondo suave teñido con tokens del tema. `.surface-card` es la tarjeta que se despega de él: clara en light, más clara que el fondo en dark, con sombra neutra (por ejemplo el formulario del login).
+
+### Botones outline (en `_components.scss`)
+
+Todos los `<button matButton="outlined">` tienen interior sólido (`--mat-sys-surface`: blanco en light, oscuro en dark) y borde de 2px y texto `secondary` (el mismo color que los botones filled). No hace falta ninguna clase extra.
+
+### `.user-menu` (en `_components.scss`)
+
+Ancho del menú de usuario del toolbar (320–360px; el panel por defecto de Material llega a 280px). Se aplica con `<mat-menu class="user-menu">`.
+
+### `.avatar-ring` (en `_components.scss`)
+
+Fondo plano (`--mat-sys-primary`) detrás de avatares y logos; sirve de anillo alrededor de la imagen y de placeholder cuando no hay avatar. El tamaño y el padding los define quien lo usa.
+
+### `.odontogram-selected` (en `_components.scss`)
+
+Marca un número de pieza o una cara del odontograma como parte de la selección múltiple (fondo `primary`, texto `on-primary`).
+
+### `.chips-scroll` (en `_components.scss`)
+
+Se aplica a un `<mat-form-field>` con `<mat-chip-grid>`: los chips quedan en una sola línea y el campo hace scroll horizontal en vez de crecer en alto (por ejemplo el input de selección del odontograma).
