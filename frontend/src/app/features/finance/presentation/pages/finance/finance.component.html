@@ -1,40 +1,39 @@
 <div class="flex flex-col h-full">
   <app-page-toolbar [title]="'Finanzas'"></app-page-toolbar>
 
-  <div class="overflow-y-auto mt-4 rounded-[var(--mat-sys-corner-medium)]">
+  <div class="overflow-y-auto mt-4 rounded-lg">
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
       @for (card of summaryCards; track $index) {
-        <mat-card appearance="outlined">
-          <mat-card-content>
+        <z-card>
+          <z-card-content>
             <div class="flex flex-col items-center justify-center gap-2">
-              <i-tabler class="scale-160" [name]="card.icon"></i-tabler>
+              <ng-icon class="scale-160" [name]="(card.icon) | lucideIcon" />
               <span class="text-lg"> {{ card.title }} </span>
               <span class="text-lg font-bold">{{
                 card.amount | currency: "USD"
               }}</span>
               <span
                 [ngClass]="{
-                  'text-green-400': card.variation >= 0,
-                  'text-red-400': card.variation < 0,
+                  'text-success': card.variation >= 0,
+                  'text-error': card.variation < 0,
                 }"
                 class="text-sm"
               >
                 {{ card.variation >= 0 ? "+" : "" }}{{ card.variation }}%
               </span>
             </div>
-          </mat-card-content></mat-card
-        >
+          </z-card-content></z-card>
       }
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
-      <mat-card appearance="outlined" class="h-full">
-        <mat-card-header>
-          <mat-card-title class="text-lg font-semibold">
+      <z-card class="h-full">
+        <z-card-header>
+          <z-card-title class="text-lg font-semibold">
             Facturación mensual
-          </mat-card-title>
-        </mat-card-header>
-        <mat-card-content class="mt-4">
+          </z-card-title>
+        </z-card-header>
+        <z-card-content class="mt-4">
           <div class="w-full flex justify-center">
             <canvas
               baseChart
@@ -45,16 +44,16 @@
             >
             </canvas>
           </div>
-        </mat-card-content>
-      </mat-card>
+        </z-card-content>
+      </z-card>
 
-      <mat-card appearance="outlined" class="h-full">
-        <mat-card-header>
-          <mat-card-title class="w-full text-lg font-semibold">
+      <z-card class="h-full">
+        <z-card-header>
+          <z-card-title class="w-full text-lg font-semibold">
             Métodos de Pago
-          </mat-card-title>
-        </mat-card-header>
-        <mat-card-content class="mt-4">
+          </z-card-title>
+        </z-card-header>
+        <z-card-content class="mt-4">
           <div class="w-full flex justify-center">
             <canvas
               baseChart
@@ -64,41 +63,41 @@
             >
             </canvas>
           </div>
-        </mat-card-content>
-      </mat-card>
+        </z-card-content>
+      </z-card>
     </div>
 
     <div class="grid items-start grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
-      <mat-card appearance="outlined">
-        <mat-card-header>
-          <mat-card-title>Últimos cobros</mat-card-title>
-        </mat-card-header>
-        <mat-card-content>
-          <mat-list>
-            <mat-list-item>
+      <z-card>
+        <z-card-header>
+          <z-card-title>Últimos cobros</z-card-title>
+        </z-card-header>
+        <z-card-content>
+          <ul class="flex flex-col divide-y">
+            <li class="flex items-center gap-2 py-2">
               <div class="w-full flex font-semibold">
                 <div class="w-1/3">Paciente</div>
                 <div class="w-1/3">Método de pago</div>
                 <div class="w-1/3 text-right">Monto</div>
               </div>
-            </mat-list-item>
+            </li>
 
             @for (payment of recentPayments; track $index) {
-              <mat-list-item>
+              <li class="flex items-center gap-2 py-2">
                 <div class="w-full flex items-center text-sm">
                   <div class="w-1/3">{{ payment.patient }}</div>
                   <div class="w-1/3">
                     {{ payment.method | titlecase }}
                   </div>
-                  <div class="w-1/3 text-right text-green-400 font-medium">
+                  <div class="w-1/3 text-right text-success font-medium">
                     ${{ payment.amount | number: "1.0-2" }}
                   </div>
                 </div>
-              </mat-list-item>
+              </li>
             }
-          </mat-list>
-        </mat-card-content>
-      </mat-card>
+          </ul>
+        </z-card-content>
+      </z-card>
     </div>
   </div>
 </div>

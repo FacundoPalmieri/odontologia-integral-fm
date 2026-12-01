@@ -1,26 +1,8 @@
-import {
-  Component,
-  computed,
-  inject,
-  Input,
-  OnChanges,
-  output,
-  signal,
-  SimpleChanges,
-} from "@angular/core";
+import { ZardBadgeComponent } from "@/shared/components/badge/badge.component";
+import { ZardTabsImports } from "@/shared/components/tabs/tabs.imports";
+import { Component, computed, inject, Input, OnChanges, output, signal, SimpleChanges } from "@angular/core";
 import { CommonModule } from "@angular/common";
-import { MatMenuModule } from "@angular/material/menu";
-import { MatDividerModule } from "@angular/material/divider";
-import { MatButtonModule } from "@angular/material/button";
-import { MatTooltipModule } from "@angular/material/tooltip";
-import { MatSidenavModule } from "@angular/material/sidenav";
-import { MatSelectModule } from "@angular/material/select";
 import { FormsModule } from "@angular/forms";
-import { MatInputModule } from "@angular/material/input";
-import { MatChipsModule } from "@angular/material/chips";
-import { MatIconModule } from "@angular/material/icon";
-import { MatButtonToggleModule } from "@angular/material/button-toggle";
-import { MatDialog } from "@angular/material/dialog";
 import { AddTreatmentDialogComponent } from "../../components/add-treatment-dialog/add-treatment-dialog.component";
 import { QuadrantEnum } from "../../../../patients/utils/enums/consultation-instance.enum";
 import { QUADRANT_TEETH } from "../../../../patients/utils/scope-rules";
@@ -31,14 +13,15 @@ import { ToothInterface } from "../../../data/interfaces/tooth.interface";
 import { OdontogramInterface } from "../../../data/interfaces/odontogram.interface";
 import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { ToothComponent } from "../../components/tooth/tooth.component";
-import {
-  mockOdontogram1,
-  mockOdontogram2,
-  mockOdontogram3,
-} from "../../../../../shared/utils/mocks/odontogram.mock";
-import {
-  TreatmentEnum,
-} from "../../../utils/enums/treatment.enum";
+import { mockOdontogram1, mockOdontogram2, mockOdontogram3 } from "../../../../../shared/utils/mocks/odontogram.mock";
+import { TreatmentEnum } from "../../../utils/enums/treatment.enum";
+import { DialogService } from "@/shared/services/dialog.service";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardSelectImports } from "@/shared/components/select/select.imports";
+import { ZardSeparatorComponent } from "@/shared/components/separator/separator.component";
+import { lucideCircleX, lucideX } from "@ng-icons/lucide";
 
 interface QuickGroup {
   label: string;
@@ -74,25 +57,23 @@ interface OdontogramDateInterface {
 }
 
 @Component({
+  viewProviders: [provideIcons({ lucideCircleX, lucideX })],
   selector: "app-odontogram",
   templateUrl: "./odontogram.component.html",
   styleUrl: "./odontogram.component.scss",
   standalone: true,
   imports: [
+    ZardBadgeComponent,
+    ...ZardTabsImports,
     CommonModule,
     IconsModule,
-    MatMenuModule,
     ToothComponent,
-    MatDividerModule,
-    MatButtonModule,
-    MatTooltipModule,
-    MatSidenavModule,
-    MatSelectModule,
     FormsModule,
-    MatInputModule,
-    MatChipsModule,
-    MatIconModule,
-    MatButtonToggleModule,
+    NgIcon,
+    ...ZardSelectImports,
+    ZardSeparatorComponent,
+    ...ZardFieldImports,
+    ZardButtonComponent,
   ],
 })
 export class OdontogramComponent implements OnChanges {
@@ -161,8 +142,14 @@ export class OdontogramComponent implements OnChanges {
   @Input() showDateSelector: boolean = false;
   treatmentEnum = TreatmentEnum;
 
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(DialogService);
+  readonly viewItems = [
+    { value: "permanent", label: "Permanente" },
+    { value: "temporary", label: "Temporal" },
+    { value: "mixed", label: "Mixta" },
+  ] as const;
   readonly view = signal<"permanent" | "temporary" | "mixed">("permanent");
+  readonly viewIndex = computed(() => this.viewItems.findIndex((v) => v.value === this.view()));
   readonly showPermanent = computed(() => this.view() !== "temporary");
   readonly showTemporary = computed(() => this.view() !== "permanent");
   readonly selection = signal<SelectionItem[]>([]);

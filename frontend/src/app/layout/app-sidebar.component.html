@@ -1,0 +1,18 @@
+<z-sidebar zCollapsible="icon" zVariant="inset">
+  <div z-sidebar-header>
+    <a routerLink="/home" aria-label="Odontología Integral FM" class="flex items-center justify-center">
+      <img src="img/odontologia_fm.webp" alt="Florencia Mazzotta · Odontología Integral" class="h-20 w-full rounded-lg bg-white object-contain group-data-[collapsible=icon]:hidden" />
+      <div class="bg-sidebar-primary text-sidebar-primary-foreground hidden size-8 items-center justify-center rounded-lg group-data-[collapsible=icon]:flex">
+        <ng-icon name="lucideStethoscope" class="size-4" />
+      </div>
+    </a>
+  </div>
+
+  <z-sidebar-content>
+    <app-nav-main [items]="items()" />
+  </z-sidebar-content>
+
+  <div z-sidebar-footer>
+    <app-nav-user />
+  </div>
+</z-sidebar>

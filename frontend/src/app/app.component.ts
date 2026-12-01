@@ -1,24 +1,21 @@
-import { Component, inject } from "@angular/core";
+import { Component } from "@angular/core";
 import { RouterModule } from "@angular/router";
 import { LoaderComponent } from "./shared/components/loader/loader.component";
-import { ThemeService } from "./core/services/theme.service";
+import { ZardSonnerComponent } from "@/shared/components/sonner/sonner.component";
 
 @Component({
   selector: "app-root",
   standalone: true,
-  imports: [RouterModule, LoaderComponent],
+  imports: [
+    RouterModule,
+    LoaderComponent,
+    ZardSonnerComponent,
+  ],
   template: `
     <app-loader></app-loader>
     <!-- <app-gesture-control></app-gesture-control> -->
     <router-outlet></router-outlet>
+    <z-sonner position="bottom-center" [richColors]="true" />
   `,
 })
-export class AppComponent {
-  themeService = inject(ThemeService);
-  isDarkMode: boolean = false;
-
-  toggleTheme() {
-    this.isDarkMode = !this.isDarkMode;
-    this.themeService.toggleTheme(this.isDarkMode);
-  }
-}
+export class AppComponent {}

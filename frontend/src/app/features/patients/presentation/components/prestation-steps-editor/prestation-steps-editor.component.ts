@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from "@angular/core";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatSelectModule } from "@angular/material/select";
 import { CatalogPrestationStep } from "../../../data/interfaces/catalog-tree.interface";
 import { StepStatusEnum } from "../../../utils/enums/consultation-instance.enum";
 import { STEP_STATUS_LABEL, isResolved, sortSteps } from "../../../utils/step-status";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { ZardSelectImports } from "@/shared/components/select/select.imports";
 
 /**
  * Status picker for the steps of a new prestation (catalog order).
@@ -14,7 +14,10 @@ import { STEP_STATUS_LABEL, isResolved, sortSteps } from "../../../utils/step-st
   selector: "app-prestation-steps-editor",
   templateUrl: "./prestation-steps-editor.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatFormFieldModule, MatSelectModule],
+  imports: [
+    ...ZardSelectImports,
+    ...ZardFieldImports,
+  ],
 })
 export class PrestationStepsEditorComponent {
   readonly steps = input.required<CatalogPrestationStep[]>();

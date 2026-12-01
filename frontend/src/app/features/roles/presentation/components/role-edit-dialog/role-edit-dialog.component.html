@@ -1,100 +1,64 @@
-<h2 mat-dialog-title class="!p-4 !flex items-center gap-2">
-  <i-tabler name="user-shield" class="text-[var(--mat-sys-primary)]"></i-tabler>
+<h2 class="dialog-title">
+  <ng-icon name="lucideShieldUser" class="text-primary" />
   <span>Editar rol</span>
 </h2>
-<mat-dialog-content>
-  <div
-    class="p-4 bg-[var(--mat-sys-content-toolbar-container-color)] rounded-[var(--mat-sys-corner-large)]"
-  >
-    <form [formGroup]="roleForm" class="flex flex-col">
-      <mat-form-field appearance="outline" class="w-full">
-        <mat-label>ID</mat-label>
-        <input matInput formControlName="id" />
-      </mat-form-field>
+<form [formGroup]="roleForm" class="flex flex-col gap-4 px-2">
+  <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-[6rem_1fr_1fr]">
+    <z-field>
+      <label z-field-label>ID</label>
+      <input z-input formControlName="id" />
+    </z-field>
+    <z-field>
+      <label z-field-label>Nombre</label>
+      <input z-input formControlName="name" />
+    </z-field>
+    <z-field>
+      <label z-field-label>Alias</label>
+      <input z-input formControlName="label" />
+    </z-field>
+  </div>
 
-      <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Nombre</mat-label>
-        <input matInput formControlName="name" />
-      </mat-form-field>
+  <div formArrayName="permissionsList" class="flex flex-col gap-3 border-t pt-4">
+    <h3 class="text-sm font-semibold">Permisos</h3>
+    @for (permission of permissionsList.controls; track $index) {
+      <div [formGroupName]="$index" class="grid grid-cols-[1fr_auto] items-end gap-x-3 gap-y-3 sm:grid-cols-[1fr_1.4fr_auto]">
+        <z-field>
+          <label z-field-label [class.sr-only]="$index > 0">Permiso</label>
+          <z-select [zCompareWith]="compare" name="permissionSelect" formControlName="permission">
+            @for (permission of permissions(); track $index) {
+              <z-select-item [zValue]="permission">{{ permission.label }}</z-select-item>
+            }
+          </z-select>
+        </z-field>
 
-      <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Alias</mat-label>
-        <input matInput formControlName="label" />
-      </mat-form-field>
+        <z-field class="order-last col-span-2 sm:order-none sm:col-span-1">
+          <label z-field-label [class.sr-only]="$index > 0">Acciones</label>
+          <z-select [zCompareWith]="compare" name="actionSelect" formControlName="actions" zMultiple>
+            @for (action of actions(); track $index) {
+              <z-select-item [zValue]="action">{{ action.label }}</z-select-item>
+            }
+          </z-select>
+        </z-field>
 
-      <div formArrayName="permissionsList" class="flex flex-col">
-        <span class="text-xl">Permisos</span>
-        @for (permission of permissionsList.controls; track $index) {
-          <div
-            [formGroupName]="$index"
-            class="flex flex-col md:flex-row md:gap-4 mt-2"
-          >
-            <mat-form-field appearance="outline" class="w-full md:w-1/2 !mb-0">
-              <mat-label class="items-center flex gap-1">
-                <span class="font-bold">Permiso</span>
-              </mat-label>
-              <mat-select
-                name="permissionSelect"
-                formControlName="permission"
-                [compareWith]="compare"
-              >
-                @for (permission of permissions(); track $index) {
-                  <mat-option [value]="permission">{{
-                    permission.label
-                  }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-
-            <mat-form-field appearance="outline" class="w-full md:w-1/2 !mb-0">
-              <mat-label class="items-center flex gap-1">
-                <span class="font-bold">Acciones</span>
-              </mat-label>
-              <mat-select
-                name="actionSelect"
-                formControlName="actions"
-                [compareWith]="compare"
-                multiple
-              >
-                @for (action of actions(); track $index) {
-                  <mat-option [value]="action">{{ action.label }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-
-            <button
-              matIconButton
-              aria-label="Eliminar permiso"
-              (click)="removePermission($index)"
-              class="mt-1 self-end md:self-auto"
-              matTooltip="Eliminar"
-            >
-              <i-tabler class="text-[#ef4444] mb-1" name="xbox-x"></i-tabler>
-            </button>
-          </div>
-        }
-
-        <button
-          matButton="outlined"
-          type="button"
-          (click)="addPermission()"
-          class="w-full md:w-auto mt-2"
-        >
-          <mat-icon>add</mat-icon> Agregar permiso
+        <button type="button" z-button zType="ghost" zSize="icon" aria-label="Eliminar permiso" (click)="removePermission($index)">
+          <ng-icon class="text-destructive" name="lucideCircleX" />
         </button>
       </div>
-    </form>
+    }
+
+    <button z-button zType="outline" type="button" (click)="addPermission()" class="self-start">
+      <ng-icon name="lucidePlus" /> Agregar permiso
+    </button>
   </div>
-</mat-dialog-content>
-<mat-dialog-actions align="end" class="flex flex-col md:flex-row gap-2">
-  <button matButton mat-dialog-close class="w-full md:w-auto">Cancelar</button>
+</form>
+<div class="dialog-footer">
+  <button z-button zType="ghost" appDialogClose>Cancelar</button>
   <button
-    matButton="filled"
+    z-button
     (click)="save()"
     [disabled]="!roleForm.valid"
     cdkFocusInitial
-    class="w-full md:w-auto"
   >
     Guardar
   </button>
-</mat-dialog-actions>
+</div>

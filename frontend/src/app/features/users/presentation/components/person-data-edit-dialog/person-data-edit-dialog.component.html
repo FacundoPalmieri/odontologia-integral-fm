@@ -1,28 +1,16 @@
-<h2 mat-dialog-title class="!p-4 !flex items-center gap-2">
-  <i-tabler name="id" class="text-[var(--mat-sys-primary)]"></i-tabler>
+<h2 class="dialog-title">
+  <ng-icon name="lucideIdCard" class="text-primary" />
   <span>Editar datos personales</span>
 </h2>
-<mat-dialog-content>
-  <div
-    class="p-4 bg-[var(--mat-sys-content-toolbar-container-color)] rounded-[var(--mat-sys-corner-large)]"
-  >
-    <app-person-form
-      [person]="personData"
-      (formValid)="onFormValidChange($event)"
-      (formValue)="onFormValueChange($event)"
-    ></app-person-form>
-  </div>
-</mat-dialog-content>
+<div class="max-h-[65vh] overflow-y-auto px-2">
+  <app-person-form
+    [person]="personData"
+    (formValid)="onFormValidChange($event)"
+    (formValue)="onFormValueChange($event)"
+  ></app-person-form>
+</div>
 
-<mat-dialog-actions align="end" class="!p-4">
-  <button matButton mat-dialog-close>
-    <div class="flex items-center gap-2">
-      <span>Cancelar</span>
-    </div>
-  </button>
-  <button matButton="filled" [disabled]="!isFormValid" (click)="save()">
-    <div class="flex items-center gap-2">
-      <span>Guardar</span>
-    </div>
-  </button>
-</mat-dialog-actions>
+<div class="dialog-footer">
+  <button z-button zType="ghost" appDialogClose>Cancelar</button>
+  <button z-button [disabled]="!isFormValid" (click)="save()">Guardar</button>
+</div>

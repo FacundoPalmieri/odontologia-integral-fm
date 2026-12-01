@@ -1,10 +1,9 @@
 import { Component, ChangeDetectionStrategy, input } from "@angular/core";
 import { ReactiveFormsModule, FormControl } from "@angular/forms";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
-import { MatCardModule } from "@angular/material/card";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { CardIconTitleComponent } from "../../../../../shared/components/card-icon-title/card-icon-title.component";
+import { ZardCardImports } from "@/shared/components/card/card.imports";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { ZardTextareaComponent } from "@/shared/components/textarea/textarea.component";
 
 @Component({
   selector: "app-consultation-observations-panel",
@@ -12,11 +11,10 @@ import { CardIconTitleComponent } from "../../../../../shared/components/card-ic
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatCardModule,
-    IconsModule,
     CardIconTitleComponent,
+    ZardTextareaComponent,
+    ...ZardCardImports,
+    ...ZardFieldImports,
   ],
 })
 export class ConsultationObservationsPanelComponent {

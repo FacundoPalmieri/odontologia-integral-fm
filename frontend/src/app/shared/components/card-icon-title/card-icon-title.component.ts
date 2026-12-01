@@ -1,16 +1,21 @@
+import { NgIcon } from "@ng-icons/core";
+import { LucideIconPipe } from "@/shared/pipes/lucide-icon.pipe";
 import { Component, Input } from "@angular/core";
 
-import { IconsModule } from "../../../core/modules/tabler-icons.module";
 
 @Component({
   selector: "app-card-icon-title",
   standalone: true,
-  imports: [IconsModule],
+  imports: [
+    NgIcon,
+    LucideIconPipe,
+  ],
   templateUrl: "./card-icon-title.component.html",
 })
 export class CardIconTitleComponent {
   @Input() title!: string;
   @Input() subtitle?: string;
   @Input() icon!: string;
-  @Input() backgroundColor!: string;
+  /** Kept for existing callers: the tile is neutral now, color no longer carries meaning. */
+  @Input() backgroundColor?: string;
 }

@@ -1,30 +1,13 @@
-import {
-  Component,
-  Input,
-  SimpleChanges,
-  OnChanges,
-  input,
-  output,
-} from "@angular/core";
+import { Component, Input, SimpleChanges, OnChanges, input, output } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
-import { MatMenuModule } from "@angular/material/menu";
-import { MatListModule } from "@angular/material/list";
 import { TreatmentInterfaceOld } from "../../../data/interfaces/treatment.interface";
-import { MatButtonModule } from "@angular/material/button";
-import { MatTooltipModule } from "@angular/material/tooltip";
 import { SelectionItem, sameItem } from "../../../utils/odontogram-selection";
-import {
-  TreatmentEnum,
-  TreatmentConditionEnum,
-} from "../../../utils/enums/treatment.enum";
+import { TreatmentEnum, TreatmentConditionEnum } from "../../../utils/enums/treatment.enum";
 import { conditionColor } from "../../../utils/treatment-condition";
 import { TreatmentFactory } from "../../../utils/factories/treatment.factory";
 import { ToothFaceComponent } from "../tooth-face/tooth-face.component";
-import {
-  ToothFaceEnum,
-  ToothFaceLocationEnum,
-} from "../../../utils/enums/tooth-face.enum";
+import { ToothFaceEnum, ToothFaceLocationEnum } from "../../../utils/enums/tooth-face.enum";
 
 @Component({
   selector: "app-tooth",
@@ -33,10 +16,6 @@ import {
   imports: [
     CommonModule,
     IconsModule,
-    MatMenuModule,
-    MatButtonModule,
-    MatTooltipModule,
-    MatListModule,
     ToothFaceComponent,
   ],
 })

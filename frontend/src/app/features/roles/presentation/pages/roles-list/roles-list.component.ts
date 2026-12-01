@@ -1,24 +1,8 @@
-import {
-  Component,
-  inject,
-  OnDestroy,
-  signal,
-  ViewChild,
-} from "@angular/core";
+import { AppTableSkeletonComponent } from "@/shared/components/app-table/app-table-skeleton.component";
+import { Component, inject, OnDestroy, signal, ViewChild } from "@angular/core";
 
-import { MatToolbarModule } from "@angular/material/toolbar";
-import { MatFormFieldModule } from "@angular/material/form-field";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
-import { MatInputModule } from "@angular/material/input";
-import { MatCardModule } from "@angular/material/card";
-import { MatButtonModule } from "@angular/material/button";
-import { MatTableDataSource, MatTableModule } from "@angular/material/table";
-import { MatSort, MatSortModule } from "@angular/material/sort";
-import { MatPaginator, MatPaginatorModule } from "@angular/material/paginator";
-import { MatTooltipModule } from "@angular/material/tooltip";
-import { MatDialog, MatDialogModule } from "@angular/material/dialog";
 import { Subject, takeUntil } from "rxjs";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { PageToolbarComponent } from "../../../../../shared/components/page-toolbar/page-toolbar.component";
 import { ApiResponseInterface } from "../../../../../shared/interfaces/api-response.interface";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
@@ -27,43 +11,46 @@ import { SnackbarService } from "../../../../../shared/services/snackbar.service
 import { RoleEditDialogComponent } from "../../components/role-edit-dialog/role-edit-dialog.component";
 import { RoleInterface } from "../../../data/interfaces/role.interface";
 import { EmptyStateComponent } from "../../../../../shared/components/empty-state/empty-state.component";
+import { DialogService } from "@/shared/services/dialog.service";
+import { AppSort, AppTableDataSource } from "@/shared/components/app-table";
+import { ZardBadgeComponent } from "@/shared/components/badge/badge.component";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { lucideShieldUser } from "@ng-icons/lucide";
+import { AppSortHeader } from "@/shared/components/app-table/app-sort";
+import { CdkTableModule } from "@angular/cdk/table";
+import { APP_TABLE_STYLE } from "@/shared/components/app-table/app-table-style";
 
 @Component({
+  viewProviders: [provideIcons({ lucideShieldUser })],
   selector: "app-roles-list",
   templateUrl: "./roles-list.component.html",
   standalone: true,
   imports: [
-    IconsModule,
-    MatToolbarModule,
+    AppTableSkeletonComponent,
     PageToolbarComponent,
-    MatFormFieldModule,
     ReactiveFormsModule,
-    MatInputModule,
-    MatCardModule,
-    MatButtonModule,
-    MatTableModule,
-    MatSortModule,
-    MatPaginatorModule,
-    MatTooltipModule,
-    MatDialogModule,
-    EmptyStateComponent
-],
+    EmptyStateComponent,
+    ZardBadgeComponent,
+    NgIcon,
+    CdkTableModule,
+    ...APP_TABLE_STYLE,
+    AppSort,
+    AppSortHeader,
+  ],
 })
 export class RolesListComponent implements OnDestroy {
   private readonly _destroy$ = new Subject<void>();
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(DialogService);
   private readonly roleService = inject(RoleService);
   private readonly snackbarService = inject(SnackbarService);
 
   filteredCount = signal(0);
+  isLoading = signal(true);
   rolesFilter = new FormControl("");
-  rolesDataSource: MatTableDataSource<any> = new MatTableDataSource();
-  rolesDisplayedColumns: string[] = ["id", "label", "name", "action"];
+  rolesDataSource: AppTableDataSource<any> = new AppTableDataSource();
+  rolesDisplayedColumns: string[] = ["label", "name"];
 
-  @ViewChild("rolesPaginator") set paginator(paginator: MatPaginator) {
-    this.rolesDataSource.paginator = paginator;
-  }
-  @ViewChild("rolesSort") set sort(sort: MatSort) {
+  @ViewChild(AppSort) set sort(sort: AppSort) {
     this.rolesDataSource.sort = sort;
   }
 
@@ -87,6 +74,7 @@ export class RolesListComponent implements OnDestroy {
         .getById(role.id)
         .subscribe((response: ApiResponseInterface<RoleInterface>) => {
           const dialogRef = this.dialog.open(RoleEditDialogComponent, {
+            width: "680px",
             data: { role: response.data },
           });
           dialogRef.afterClosed().subscribe((role: RoleInterface) => {
@@ -123,6 +111,7 @@ export class RolesListComponent implements OnDestroy {
       .getAll()
       .pipe(takeUntil(this._destroy$))
       .subscribe((response: ApiResponseInterface<RoleInterface[]>) => {
+        this.isLoading.set(false);
         this.rolesDataSource.data = response.data;
         this.filteredCount.set(this.rolesDataSource.filteredData.length);
       });

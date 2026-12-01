@@ -2,14 +2,14 @@
   @for (step of ordered(); track step.id; let i = $index) {
     <div class="flex items-center justify-between gap-4">
       <span class="text-sm">{{ i + 1 }}. {{ step.label }}@if (!step.required) { <span class="opacity-60"> (opcional)</span> }</span>
-      <mat-form-field appearance="outline" class="w-44" subscriptSizing="dynamic">
-        <mat-select [value]="statuses()[i]" [disabled]="!enabled(i)" (valueChange)="set(i, $event)" placeholder="Sin iniciar">
-          <mat-option [value]="null">Sin iniciar</mat-option>
+      <z-field class="w-44">
+        <z-select [zValue]="statuses()[i]" [zDisabled]="!enabled(i)" (zValueChange)="set(i, $event)" zPlaceholder="Sin iniciar">
+          <z-select-item [zValue]="null">Sin iniciar</z-select-item>
           @for (status of options(step); track status) {
-            <mat-option [value]="status">{{ labels[status] }}</mat-option>
+            <z-select-item [zValue]="status">{{ labels[status] }}</z-select-item>
           }
-        </mat-select>
-      </mat-form-field>
+        </z-select>
+      </z-field>
     </div>
   }
 </div>

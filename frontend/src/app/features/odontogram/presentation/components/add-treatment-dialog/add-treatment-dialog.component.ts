@@ -1,22 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import {
-  MAT_DIALOG_DATA,
-  MatDialogModule,
-  MatDialogRef,
-} from "@angular/material/dialog";
-import { MatFormFieldModule } from "@angular/material/form-field";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
-import { MatInputModule } from "@angular/material/input";
-import { MatSelectModule } from "@angular/material/select";
 import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
-import { MatTableModule } from "@angular/material/table";
-import { MatTooltipModule } from "@angular/material/tooltip";
 import { TreatmentInterfaceOld } from "../../../data/interfaces/treatment.interface";
-import {
-  TreatmentEnum,
-  TreatmentConditionEnum,
-} from "../../../utils/enums/treatment.enum";
+import { TreatmentEnum, TreatmentConditionEnum } from "../../../utils/enums/treatment.enum";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
 import { SelectionItem, selectionLabel } from "../../../utils/odontogram-selection";
@@ -28,6 +14,15 @@ import { defaultStatuses, isResolved, toDraftSteps } from "../../../../patients/
 import { PrestationStepsEditorComponent } from "../../../../patients/presentation/components/prestation-steps-editor/prestation-steps-editor.component";
 import { conditionColor, conditionLabel } from "../../../utils/treatment-condition";
 import { TreatmentDto } from "../../../data/dtos/treatment.dto";
+import { DIALOG_DATA } from "@/shared/services/dialog.service";
+import { ZardDialogRef } from "@/shared/components/dialog/dialog-ref";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { DialogCloseDirective } from "@/shared/directives/dialog-close.directive";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { ZardSelectImports } from "@/shared/components/select/select.imports";
+import { CdkTableModule } from "@angular/cdk/table";
+import { APP_TABLE_STYLE } from "@/shared/components/app-table/app-table-style";
+import { ZardTooltipImports } from "@/shared/components/tooltip/tooltip.imports";
 
 interface AddTreatmentDialogData {
   selection: SelectionItem[];
@@ -45,24 +40,24 @@ const FACE_TREATMENTS: string[] = [TreatmentEnum.CARIES, TreatmentEnum.OBTURACIO
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    MatDialogModule,
-    MatButtonModule,
-    MatFormFieldModule,
     ReactiveFormsModule,
-    MatInputModule,
-    MatSelectModule,
     IconsModule,
-    MatTableModule,
-    MatTooltipModule,
     PrestationStepsEditorComponent,
+    DialogCloseDirective,
+    ...ZardSelectImports,
+    ...ZardTooltipImports,
+    CdkTableModule,
+    ...APP_TABLE_STYLE,
+    ...ZardFieldImports,
+    ZardButtonComponent,
   ],
 })
 export class AddTreatmentDialogComponent implements OnInit {
-  dialogRef = inject(MatDialogRef<AddTreatmentDialogComponent>);
+  dialogRef = inject(ZardDialogRef<AddTreatmentDialogComponent>);
   snackbarService = inject(SnackbarService);
   private readonly catalog = inject(CatalogTreeStore);
   treatmentForm: FormGroup = new FormGroup({});
-  data: AddTreatmentDialogData = inject(MAT_DIALOG_DATA);
+  data: AddTreatmentDialogData = inject(DIALOG_DATA);
 
   treatmentsCatalog = this.catalog.treatments;
   selectedTreatment = signal<TreatmentDto | null>(null);

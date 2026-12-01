@@ -1,72 +1,45 @@
-import {
-  Component,
-  ElementRef,
-  inject,
-  OnDestroy,
-  OnInit,
-  signal,
-  ViewChild,
-} from "@angular/core";
+import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
+import { Component, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild } from "@angular/core";
 import { PageToolbarComponent } from "../../../../../shared/components/page-toolbar/page-toolbar.component";
 import { Router } from "@angular/router";
-import { MatCardModule } from "@angular/material/card";
-import {
-  AbstractControl,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  ValidationErrors,
-  ValidatorFn,
-  Validators,
-} from "@angular/forms";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from "@angular/forms";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
-import { MatButtonModule } from "@angular/material/button";
-import { MatSelectModule } from "@angular/material/select";
 import { Subject, takeUntil } from "rxjs";
 import { PersonDataService } from "../../../../../shared/services/person-data.service";
 import { ApiResponseInterface } from "../../../../../shared/interfaces/api-response.interface";
-import { MatDatepickerModule } from "@angular/material/datepicker";
-import { MatIconModule } from "@angular/material/icon";
 import { RoleService } from "../../../../roles/services/role.service";
-import {
-  CountryInterface,
-  DniTypeInterface,
-  GenderInterface,
-  LocalityInterface,
-  NationalityInterface,
-  PhoneTypeInterface,
-  ProvinceInterface,
-} from "../../../../../shared/interfaces/person-data.interface";
+import { CountryInterface, DniTypeInterface, GenderInterface, LocalityInterface, NationalityInterface, PhoneTypeInterface, ProvinceInterface } from "../../../../../shared/interfaces/person-data.interface";
 import { RoleEnum } from "../../../../../shared/utils/enums/role.enum";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
-import { CardIconTitleComponent } from "../../../../../shared/components/card-icon-title/card-icon-title.component";
 import { UserService } from "../../../services/user.service";
-import {
-  DentistSpecialtyInterface,
-  UserInterface,
-} from "../../../data/interfaces/user.interface";
+import { DentistSpecialtyInterface, UserInterface } from "../../../data/interfaces/user.interface";
 import { UserDto } from "../../../data/dtos/user.dto";
 import { RoleInterface } from "../../../../roles/data/interfaces/role.interface";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardCardImports } from "@/shared/components/card/card.imports";
+import { ZardDatePickerComponent } from "@/shared/components/date-picker/date-picker.component";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardInputComponent } from "@/shared/components/input/input.component";
+import { ZardSelectImports } from "@/shared/components/select/select.imports";
+import { lucideAward, lucideBuilding, lucideCircleUser, lucideEye, lucideEyeOff, lucideIdCard, lucideKeyRound, lucideMail, lucideMap, lucideMapPin, lucidePencil, lucidePhone, lucideStethoscope, lucideUserCog, lucideUserRound, lucideVenusAndMars } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideAward, lucideBuilding, lucideCircleUser, lucideEye, lucideEyeOff, lucideIdCard, lucideKeyRound, lucideMail, lucideMap, lucideMapPin, lucidePencil, lucidePhone, lucideStethoscope, lucideUserCog, lucideUserRound, lucideVenusAndMars })],
   selector: "app-user-create-page",
   templateUrl: "./user-create-page.component.html",
   standalone: true,
   imports: [
+    ZardAvatarComponent,
     PageToolbarComponent,
-    MatCardModule,
     ReactiveFormsModule,
-    IconsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatSelectModule,
-    MatDatepickerModule,
-    MatIconModule,
-    CardIconTitleComponent,
+    ...ZardCardImports,
+    ...ZardSelectImports,
+    NgIcon,
+    ZardInputComponent,
+    ZardDatePickerComponent,
+    ...ZardFieldImports,
+    ZardButtonComponent,
   ],
 })
 export class UserCreatePageComponent implements OnInit, OnDestroy {

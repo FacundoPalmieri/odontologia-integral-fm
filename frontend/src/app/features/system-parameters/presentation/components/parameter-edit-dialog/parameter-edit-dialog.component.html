@@ -1,34 +1,32 @@
-<h2 mat-dialog-title>Editar Parámetro</h2>
-<mat-dialog-content>
-  <div
-    class="mt-1 p-4 bg-[var(--mat-sys-content-toolbar-container-color)] rounded-[var(--mat-sys-corner-large)]"
-  >
+<h2 class="dialog-title">Editar Parámetro</h2>
+<div class="dialog-body">
+  <div class="">
     <form [formGroup]="systemParameterForm" class="mt-1">
-      <mat-form-field appearance="outline" class="w-full">
-        <mat-label>ID</mat-label>
-        <input matInput formControlName="id" readonly />
-      </mat-form-field>
+      <z-field class="w-full">
+        <label z-field-label>ID</label>
+        <input z-input  formControlName="id" readonly />
+      </z-field>
 
-      <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Decripción</mat-label>
-        <input matInput formControlName="description" readonly />
-      </mat-form-field>
+      <z-field class="w-full">
+        <label z-field-label>Decripción</label>
+        <input z-input  formControlName="description" readonly />
+      </z-field>
 
-      <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Valor</mat-label>
-        <input matInput type="text" formControlName="value" />
-      </mat-form-field>
+      <z-field class="w-full">
+        <label z-field-label>Valor</label>
+        <input z-input  type="text" formControlName="value" />
+      </z-field>
     </form>
   </div>
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button matButton mat-dialog-close>Cancelar</button>
+</div>
+<div class="dialog-footer">
+  <button z-button zType="ghost" appDialogClose>Cancelar</button>
   <button
-    matButton="filled"
-    [mat-dialog-close]="systemParameterData()"
+    z-button
+    [appDialogClose]="systemParameterData()"
     [disabled]="!systemParameterForm.valid"
     cdkFocusInitial
   >
     Guardar
   </button>
-</mat-dialog-actions>
+</div>

@@ -1,20 +1,11 @@
-<mat-card appearance="outlined" class="p-6">
+<z-card class="p-6">
   <div
     class="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
   >
     <!-- Patient Info -->
     <div class="flex items-center gap-2">
       <app-back-button />
-      <div class="h-22 w-22 shrink-0 rounded-full overflow-hidden">
-        <img
-          [ngSrc]="avatarUrl()"
-          width="88"
-          height="88"
-          alt="Foto del paciente"
-          class="w-full h-full object-cover"
-          priority
-        />
-      </div>
+      <z-avatar class="size-22" zAlt="Foto del paciente" [zSrc]="avatarUrl()" zPriority />
 
       <div>
         <h1 class="text-2xl font-bold m-0 mb-1">
@@ -22,17 +13,17 @@
         </h1>
         <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <span class="flex items-center gap-1">
-            <i-tabler name="id" class="!w-5 !h-5"></i-tabler> {{ patientDni() }}
+            <ng-icon name="lucideIdCard" class="!w-5 !h-5" /> {{ patientDni() }}
           </span>
           @if (patientAge() !== null) {
             <span class="flex items-center gap-1">
-              <i-tabler name="cake" class="!w-5 !h-5"></i-tabler>
+              <ng-icon name="lucideCake" class="!w-5 !h-5" />
               {{ patientAge() }} años
             </span>
           }
           @if (lastVisit()) {
             <span class="flex items-center gap-1">
-              <i-tabler name="calendar" class="!w-5 !h-5"></i-tabler>
+              <ng-icon name="lucideCalendar" class="!w-5 !h-5" />
               Última visita: {{ lastVisit() }}
             </span>
           }
@@ -46,24 +37,21 @@
         <label class="text-xs font-bold uppercase tracking-wider">
           Consultas
         </label>
-        <mat-form-field
-          appearance="outline"
+        <z-field
           class="w-full"
-          subscriptSizing="dynamic"
         >
-          <mat-select
-            [value]="selectedConsultation()"
-            [compareWith]="compareConsultations"
-            (valueChange)="onConsultationChange($event)"
+          <z-select [zCompareWith]="compareConsultations"
+            [zValue]="selectedConsultation()"
+            (zValueChange)="onConsultationChange($event)"
           >
             @for (consultation of consultations(); track consultation.id) {
-              <mat-option [value]="consultation">
+              <z-select-item [zValue]="consultation">
                 {{ consultation.label }}
-              </mat-option>
+              </z-select-item>
             }
-          </mat-select>
-        </mat-form-field>
+          </z-select>
+        </z-field>
       </div>
     }
   </div>
-</mat-card>
+</z-card>

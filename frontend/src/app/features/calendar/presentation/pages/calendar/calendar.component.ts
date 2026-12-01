@@ -1,35 +1,19 @@
-import {
-  Component,
-  inject,
-  OnInit,
-  AfterViewInit,
-  ElementRef,
-  ViewChild,
-  signal,
-} from "@angular/core";
+import { ZardCollapsibleImports } from "@/shared/components/collapsible/collapsible.imports";
+import { ZardSkeletonComponent } from "@/shared/components/skeleton/skeleton.component";
+import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
+import { ZardCalendarComponent } from "@/shared/components/calendar/calendar.component";
+import { Component, inject, OnInit, AfterViewInit, ElementRef, ViewChild, signal } from "@angular/core";
 
-import { MatProgressBarModule } from "@angular/material/progress-bar";
-import { MatButtonModule } from "@angular/material/button";
-import { MatIconModule } from "@angular/material/icon";
-import { MatCardModule } from "@angular/material/card";
-import { MatChipsModule } from "@angular/material/chips";
-import { MatToolbarModule } from "@angular/material/toolbar";
-import { MatTabsModule } from "@angular/material/tabs";
-import { MatMenuModule } from "@angular/material/menu";
-import { MatDialogModule, MatDialog } from "@angular/material/dialog";
-import { MatTooltipModule } from "@angular/material/tooltip";
-import { MatBadgeModule } from "@angular/material/badge";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
-import { MatCheckboxModule } from "@angular/material/checkbox";
-import { MatRadioModule } from "@angular/material/radio";
-import { MatDatepickerModule } from "@angular/material/datepicker";
-import { MatNativeDateModule } from "@angular/material/core";
 import { CreateAppointmentDialogComponent } from "../../components/create-appointment-dialog/create-appointment-dialog.component";
 import { CreateCalendarLockDialogComponent } from "../../components/create-calendar-lock-dialog/create-calendar-lock-dialog.component";
 import { Router } from "@angular/router";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { lucideArrowLeft, lucideBan, lucideCalendarCheck, lucideCalendarPlus, lucideCalendarX, lucideChevronDown, lucideChevronLeft, lucideChevronRight, lucideChevronUp, lucideCircle, lucideCircleDot, lucideCircleUser, lucideColumns3, lucideEllipsisVertical, lucideLayoutGrid, lucidePanelLeftClose, lucidePanelLeftOpen, lucidePlus, lucideSettings, lucideSquare, lucideStethoscope, lucideTriangleAlert, lucideUndo2, lucideUserCheck, lucideUserX } from "@ng-icons/lucide";
+import { ZardBadgeComponent } from "@/shared/components/badge";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { ZardCardImports } from "@/shared/components/card/card.imports";
+import { ZardDropdownImports } from "@/shared/components/dropdown/dropdown.imports";
+import { ZardTooltipImports } from "@/shared/components/tooltip/tooltip.imports";
 import { LoaderService } from "../../../../../core/services/loader.service";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
 import { DentistService } from "../../../services/dentist.service";
@@ -52,16 +36,11 @@ import { SlotStatusEnum } from "../../../utils/enums/slot-status.enum";
 import { PatientInterface } from "../../../../patients/data/interfaces/patient.interface";
 import { LocalStorageService } from "../../../../../shared/services/local-storage.service";
 import { DentistDto } from "../../../data/dtos/dentist.dto";
-import {
-  CalendarDayInterface,
-  CalendarMonthDayInterface,
-  CalendarMonthInterface,
-  CalendarWeekInterface,
-  DentistLockMonthInterface,
-} from "../../../data/interfaces/calendar.interface";
+import { CalendarDayInterface, CalendarMonthDayInterface, CalendarMonthInterface, CalendarWeekInterface, DentistLockMonthInterface } from "../../../data/interfaces/calendar.interface";
 import { CalendarLockDayInterface } from "../../../data/interfaces/calendar-lock.interface";
 import { AppointmentInterface } from "../../../../appointments/data/interfaces/appointment.inteface";
 import { NoWorkScheduleComponent } from "../../../../../shared/components/no-work-schedule/no-work-schedule.component";
+import { DialogService } from "@/shared/services/dialog.service";
 
 export type CalendarView = "day" | "week" | "month";
 
@@ -75,30 +54,34 @@ export interface SpecialtyGroup {
   templateUrl: "./calendar.component.html",
   styleUrls: ["./calendar.component.scss"],
   standalone: true,
+  viewProviders: [provideIcons({ lucidePlus }), 
+    provideIcons({
+      lucideArrowLeft, lucideBan, lucideCalendarCheck, lucideCalendarPlus, lucideCalendarX, lucideChevronDown, lucideChevronLeft,
+      lucideChevronRight, lucideChevronUp, lucideCircle, lucideCircleDot, lucideCircleUser, lucideColumns3, lucideEllipsisVertical,
+      lucideLayoutGrid, lucidePanelLeftClose, lucidePanelLeftOpen, lucidePlus, lucideSettings, lucideSquare, lucideStethoscope,
+      lucideTriangleAlert, lucideUndo2, lucideUserCheck, lucideUserX,
+    }),
+  ],
   imports: [
-    IconsModule,
-    MatProgressBarModule,
-    MatButtonModule,
-    MatIconModule,
-    MatCardModule,
-    MatChipsModule,
-    MatToolbarModule,
-    MatTabsModule,
-    MatMenuModule,
-    MatDialogModule,
-    MatTooltipModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatCheckboxModule,
-    MatRadioModule,
-    MatDatepickerModule,
-    MatNativeDateModule,
-    MatProgressSpinnerModule,
-    MatBadgeModule,
-    NoWorkScheduleComponent
-],
+    ...ZardCollapsibleImports,
+    ZardSkeletonComponent,
+    ZardAvatarComponent,
+    ZardCalendarComponent,
+    NgIcon,
+    ...ZardCardImports,
+    ...ZardDropdownImports,
+    ...ZardTooltipImports,
+    ZardBadgeComponent,
+    ZardButtonComponent,
+    NoWorkScheduleComponent,
+  ],
 })
 export class CalendarComponent implements OnInit, AfterViewInit {
+  readonly monthSkeleton = Array.from({ length: 35 });
+  initials(name: string): string {
+    return name.split(/[\s,]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  }
+
   private readonly loaderService = inject(LoaderService);
   private readonly router = inject(Router);
   private readonly calendarService = inject(CalendarService);
@@ -110,7 +93,7 @@ export class CalendarComponent implements OnInit, AfterViewInit {
     DentistAvailabilityService,
   );
   readonly localStorageService = inject(LocalStorageService);
-  dialog = inject(MatDialog);
+  dialog = inject(DialogService);
   loading$ = this.loaderService.loading$;
 
   personId: number = 0;
@@ -448,6 +431,11 @@ export class CalendarComponent implements OnInit, AfterViewInit {
     return (dayData?.calendarDayStatus?.key as string) === "NOT_AVAILABLE";
   }
 
+  /** The mini calendar (Zard) emits a Date, a list or null; only a single date moves the view. */
+  onMiniCalendarSelect(value: Date | Date[] | null): void {
+    if (value instanceof Date) this.selectDate(value);
+  }
+
   selectDate(date: Date) {
     this.selectedDate = date;
   }
@@ -524,7 +512,7 @@ export class CalendarComponent implements OnInit, AfterViewInit {
    */
   getHolidayColor(date: Date): string | null {
     const dayData = this.getDayFromBackend(date);
-    return dayData?.holiday?.color || "#48925f";
+    return dayData?.holiday?.color || "var(--success)";
   }
 
   /**
@@ -673,7 +661,7 @@ export class CalendarComponent implements OnInit, AfterViewInit {
    */
   getDayViewFreeColor(): string {
     const dayData = this.calendarDayData();
-    return dayData?.calendarDayStatus?.color || "#10b981";
+    return dayData?.calendarDayStatus?.color || "var(--success)";
   }
 
   /**
@@ -823,7 +811,7 @@ export class CalendarComponent implements OnInit, AfterViewInit {
    */
   getDayViewHolidayColor(): string {
     const dayData = this.calendarDayData();
-    return dayData?.holiday?.color || "#48925f";
+    return dayData?.holiday?.color || "var(--success)";
   }
 
   /**
@@ -831,7 +819,7 @@ export class CalendarComponent implements OnInit, AfterViewInit {
    */
   getDayViewFullColor(): string {
     const dayData = this.calendarDayData();
-    return dayData?.calendarDayStatus?.color || "#ef4444";
+    return dayData?.calendarDayStatus?.color || "var(--destructive)";
   }
 
   /**
@@ -839,7 +827,7 @@ export class CalendarComponent implements OnInit, AfterViewInit {
    */
   getDayViewLockedColor(): string {
     const dayData = this.calendarDayData();
-    return dayData?.calendarDayStatus?.color || "#f59e0b";
+    return dayData?.calendarDayStatus?.color || "var(--warning)";
   }
 
   /**
@@ -847,7 +835,7 @@ export class CalendarComponent implements OnInit, AfterViewInit {
    */
   getWeekDayHolidayColor(date: Date): string {
     const dayData = this.getWeekDayData(date);
-    return dayData?.holiday?.color || "#48925f";
+    return dayData?.holiday?.color || "var(--success)";
   }
 
   /**
@@ -882,7 +870,7 @@ export class CalendarComponent implements OnInit, AfterViewInit {
    */
   getWeekDayFreeColor(date: Date): string {
     const dayData = this.getWeekDayData(date);
-    return dayData?.calendarDayStatus?.color || "#10b981";
+    return dayData?.calendarDayStatus?.color || "var(--success)";
   }
 
   /**
@@ -890,7 +878,7 @@ export class CalendarComponent implements OnInit, AfterViewInit {
    */
   getWeekDayFullColor(date: Date): string {
     const dayData = this.getWeekDayData(date);
-    return dayData?.calendarDayStatus?.color || "#ef4444";
+    return dayData?.calendarDayStatus?.color || "var(--destructive)";
   }
 
   /**
@@ -898,7 +886,7 @@ export class CalendarComponent implements OnInit, AfterViewInit {
    */
   getWeekDayLockedColor(date: Date): string {
     const dayData = this.getWeekDayData(date);
-    return dayData?.calendarDayStatus?.color || "#f59e0b";
+    return dayData?.calendarDayStatus?.color || "var(--warning)";
   }
 
   /**

@@ -1,0 +1,49 @@
+<div z-sidebar-group>
+  <div z-sidebar-group-label>Menú</div>
+
+  <ul z-sidebar-menu>
+    @for (item of items(); track item.label) {
+      @if (item.children?.length && collapsed()) {
+        <li z-sidebar-menu-item>
+          <button type="button" z-sidebar-menu-button [zTooltip]="item.label" z-dropdown [zDropdownMenu]="groupMenu">
+            <ng-icon [name]="icon(item.icon)" />
+            <span>{{ item.label }}</span>
+          </button>
+          <z-dropdown-menu-content #groupMenu="zDropdownMenuContent" zSide="right" zAlign="start" class="w-48">
+            <z-dropdown-menu-label>{{ item.label }}</z-dropdown-menu-label>
+            @for (child of item.children; track child.label) {
+              <a z-dropdown-menu-item [routerLink]="child.route">{{ child.label }}</a>
+            }
+          </z-dropdown-menu-content>
+        </li>
+      } @else if (item.children?.length) {
+        <li z-sidebar-menu-item z-collapsible class="group/collapsible" [zOpen]="isOpen(item)">
+          <button z-collapsible-trigger z-sidebar-menu-button [zTooltip]="item.label">
+            <ng-icon [name]="icon(item.icon)" />
+            <span>{{ item.label }}</span>
+            <ng-icon name="lucideChevronRight" class="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
+          </button>
+
+          <z-collapsible-content>
+            <ul z-sidebar-menu-sub>
+              @for (child of item.children; track child.label) {
+                <li z-sidebar-menu-sub-item>
+                  <a z-sidebar-menu-sub-button [routerLink]="child.route" routerLinkActive #childActive="routerLinkActive" [zActive]="childActive.isActive">
+                    <span>{{ child.label }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          </z-collapsible-content>
+        </li>
+      } @else {
+        <li z-sidebar-menu-item>
+          <a z-sidebar-menu-button [routerLink]="item.route" routerLinkActive #active="routerLinkActive" [zActive]="active.isActive" [zTooltip]="item.label">
+            <ng-icon [name]="icon(item.icon)" />
+            <span>{{ item.label }}</span>
+          </a>
+        </li>
+      }
+    }
+  </ul>
+</div>

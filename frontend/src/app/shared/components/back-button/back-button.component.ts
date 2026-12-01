@@ -1,23 +1,29 @@
 import { Component, inject, ChangeDetectionStrategy } from "@angular/core";
 import { Location } from "@angular/common";
-import { IconsModule } from "../../../core/modules/tabler-icons.module";
-import { MatButtonModule } from "@angular/material/button";
-import { MatTooltipModule } from "@angular/material/tooltip";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardTooltipImports } from "@/shared/components/tooltip/tooltip.imports";
+import { lucideArrowLeft } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideArrowLeft })],
   selector: "app-back-button",
   template: `
     <button
-      matIconButton
-      matTooltip="Volver"
+      z-button zType="outline" zSize="icon-sm"
+      zTooltip="Volver"
       aria-label="Volver a la página anterior"
       (click)="goBack()"
     >
-      <i-tabler name="arrow-narrow-left" class="mb-1" />
+      <ng-icon name="lucideArrowLeft" />
     </button>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconsModule, MatButtonModule, MatTooltipModule],
+  imports: [
+    NgIcon,
+    ...ZardTooltipImports,
+    ZardButtonComponent,
+  ],
 })
 export class BackButtonComponent {
   private readonly location = inject(Location);

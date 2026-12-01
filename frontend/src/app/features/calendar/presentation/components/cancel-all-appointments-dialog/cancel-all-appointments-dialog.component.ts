@@ -1,11 +1,13 @@
 import { Component, inject } from "@angular/core";
 
-import { MatDialogModule, MAT_DIALOG_DATA } from "@angular/material/dialog";
-import { MatButtonModule } from "@angular/material/button";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
 import { ReactiveFormsModule, FormControl, Validators } from "@angular/forms";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
+import { DIALOG_DATA } from "@/shared/services/dialog.service";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { DialogCloseDirective } from "@/shared/directives/dialog-close.directive";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardInputComponent } from "@/shared/components/input/input.component";
+import { lucideCalendarX } from "@ng-icons/lucide";
 
 export interface CancelAllAppointmentsDialogData {
   date: Date;
@@ -13,20 +15,21 @@ export interface CancelAllAppointmentsDialogData {
 }
 
 @Component({
+  viewProviders: [provideIcons({ lucideCalendarX })],
   selector: "app-cancel-all-appointments-dialog",
   standalone: true,
   imports: [
-    MatDialogModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatInputModule,
     ReactiveFormsModule,
-    IconsModule
-],
+    DialogCloseDirective,
+    NgIcon,
+    ZardInputComponent,
+    ...ZardFieldImports,
+    ZardButtonComponent,
+  ],
   templateUrl: "./cancel-all-appointments-dialog.component.html",
 })
 export class CancelAllAppointmentsDialog {
-  data: CancelAllAppointmentsDialogData = inject(MAT_DIALOG_DATA);
+  data: CancelAllAppointmentsDialogData = inject(DIALOG_DATA);
   observationControl = new FormControl("", [Validators.required]);
 
   getFormattedDate(): string {

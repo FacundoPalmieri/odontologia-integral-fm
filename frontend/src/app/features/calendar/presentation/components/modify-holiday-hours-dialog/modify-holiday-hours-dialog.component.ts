@@ -1,40 +1,33 @@
 import { Component, inject, Inject, OnInit } from "@angular/core";
-import {
-  MAT_DIALOG_DATA,
-  MatDialogModule,
-  MatDialogRef,
-} from "@angular/material/dialog";
-import { MatButtonModule } from "@angular/material/button";
 
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatSelectModule } from "@angular/material/select";
-import {
-  FormBuilder,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from "@angular/forms";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 import { HolidayInterface } from "../../../../holidays/data/interfaces/holiday.interface";
 import { DentistHolidayService } from "../../../services/dentist-holiday.service";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
 import { HolidayUpdateAvailabilityDto } from "../../../data/dtos/calendar-holiday.dto";
 import { LocalStorageService } from "../../../../../shared/services/local-storage.service";
+import { DIALOG_DATA } from "@/shared/services/dialog.service";
+import { ZardDialogRef } from "@/shared/components/dialog/dialog-ref";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardSelectImports } from "@/shared/components/select/select.imports";
+import { ZardSpinnerComponent } from "@/shared/components/spinner/spinner.component";
+import { lucideClock, lucideInfo, lucideSave } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideClock, lucideInfo, lucideSave })],
   selector: "app-modify-holiday-hours-dialog",
   standalone: true,
   imports: [
-    MatDialogModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatSelectModule,
     ReactiveFormsModule,
-    MatProgressSpinnerModule,
-    IconsModule
-],
+    NgIcon,
+    ...ZardSelectImports,
+    ZardSpinnerComponent,
+    ...ZardFieldImports,
+    ZardButtonComponent,
+  ],
   templateUrl: "./modify-holiday-hours-dialog.component.html",
 })
 export class ModifyHolidayHoursDialogComponent implements OnInit {
@@ -53,13 +46,13 @@ export class ModifyHolidayHoursDialogComponent implements OnInit {
   private readonly snackbarService = inject(SnackbarService);
 
   constructor(
-    @Inject(MAT_DIALOG_DATA)
+    @Inject(DIALOG_DATA)
     public data: {
       holiday: HolidayInterface;
       date: Date;
       dentistHolidayId: number;
     },
-    private dialogRef: MatDialogRef<ModifyHolidayHoursDialogComponent>,
+    private dialogRef: ZardDialogRef<ModifyHolidayHoursDialogComponent>,
   ) {
     this.holiday = data.holiday;
     this.date = data.date;

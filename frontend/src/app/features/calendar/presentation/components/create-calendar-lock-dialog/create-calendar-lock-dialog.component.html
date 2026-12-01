@@ -1,111 +1,72 @@
-<h2 mat-dialog-title class="!p-4 !flex items-center gap-2">
-  <i-tabler name="cancel" class="text-[var(--mat-sys-primary)]"></i-tabler>
+<h2 class="dialog-title">
+  <ng-icon name="lucideBan" class="text-primary" />
   <span>Bloquear agenda</span>
 </h2>
-<mat-dialog-content class="w-full">
+<div class="dialog-body w-full">
   <div
     [formGroup]="eventForm"
-    class="flex flex-col w-full bg-[var(--mat-sys-content-toolbar-container-color)] rounded-[var(--mat-sys-corner-large)] pt-2 px-4 gap-2"
+    class="flex flex-col w-full bg-[var(--card)] rounded-xl p-4 gap-5"
   >
     <!-- Lock Type Section -->
     <div class="flex flex-row gap-4">
-      <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Tipo de bloqueo</mat-label>
-        <mat-select formControlName="calendarLockType">
+      <z-field class="w-full">
+        <label z-field-label>Tipo de bloqueo</label>
+        <z-select formControlName="calendarLockType">
           @for (lockType of calendarLockTypes(); track lockType.id) {
-            <mat-option [value]="lockType">
+            <z-select-item [zValue]="lockType">
               {{ lockType.name }}
-            </mat-option>
+            </z-select-item>
           }
-        </mat-select>
-      </mat-form-field>
+        </z-select>
+      </z-field>
     </div>
 
     <!-- Mode Selector (only if multiple modes available) -->
     @if (shouldShowModeSelector) {
       <div class="flex flex-col gap-2">
-        <div class="flex items-center gap-2">
-          <i-tabler name="settings"></i-tabler>
-          <span class="font-medium">Modo de bloqueo</span>
-        </div>
-        <mat-form-field appearance="outline" class="w-full">
-          <mat-label>Selecciona el modo</mat-label>
-          <mat-select formControlName="mode">
+        <z-field class="w-full">
+          <label z-field-label class="flex items-center gap-2"><ng-icon name="lucideSettings" />Selecciona modo de bloqueo</label>
+          <z-select formControlName="mode">
             @for (mode of availableModes(); track getModeName(mode)) {
-              <mat-option [value]="mode">
+              <z-select-item [zValue]="mode">
                 {{ getModeLabel(mode) }}
-              </mat-option>
+              </z-select-item>
             }
-          </mat-select>
-          <mat-hint>{{ getModeDescription(selectedMode()) }}</mat-hint>
+          </z-select>
+          <p z-field-description>{{ getModeDescription(selectedMode()) }}</p>
           @if (modeSelectionError) {
-            <mat-error>{{ modeSelectionError }}</mat-error>
+            <z-field-error>{{ modeSelectionError }}</z-field-error>
           }
-        </mat-form-field>
+        </z-field>
       </div>
     }
 
     <!-- Date Range Section -->
     @if (selectedMode()) {
       <div class="flex flex-col gap-2">
-        <div class="flex items-center gap-2">
-          <i-tabler name="calendar"></i-tabler>
-          <span class="font-medium">Rango de fechas</span>
-        </div>
-
         <div class="flex flex-row gap-4">
           <div class="flex flex-col flex-1">
-            <mat-form-field appearance="outline">
-              <mat-label>Fecha desde</mat-label>
-              <input
-                matInput
-                [matDatepicker]="startPicker"
-                formControlName="startDate"
-                (click)="openStartDatePicker()"
-                [min]="minDate"
-                placeholder="Seleccionar fecha"
-                readonly
-              />
-              <mat-datepicker-toggle
-                matIconSuffix
-                [for]="startPicker"
-              ></mat-datepicker-toggle>
-              <mat-datepicker #startPicker></mat-datepicker>
-            </mat-form-field>
+            <z-field>
+              <label z-field-label class="flex items-center gap-2"><ng-icon name="lucideCalendar" />Fecha desde</label>
+              <z-date-picker zFormat="dd/MM/yyyy" zLocale="es" formControlName="startDate" [minDate]="minDate" zPlaceholder="Seleccionar fecha" />
+            </z-field>
           </div>
 
           <div class="flex flex-col flex-1">
-            <mat-form-field appearance="outline">
-              <mat-label>Fecha hasta</mat-label>
-              <input
-                matInput
-                [matDatepicker]="endPicker"
-                formControlName="endDate"
-                (click)="openEndDatePicker()"
-                [min]="eventForm.get('startDate')?.value || minDate"
-                [matDatepickerFilter]="getEndDateFilter"
-                [disabled]="shouldDisableEndDate"
-                placeholder="Seleccionar fecha"
-                readonly
-              />
-              <mat-datepicker-toggle
-                matIconSuffix
-                [for]="endPicker"
-                [disabled]="shouldDisableEndDate"
-              ></mat-datepicker-toggle>
-              <mat-datepicker #endPicker></mat-datepicker>
+            <z-field>
+              <label z-field-label class="flex items-center gap-2"><ng-icon name="lucideCalendar" />Fecha hasta</label>
+              <z-date-picker zFormat="dd/MM/yyyy" zLocale="es" formControlName="endDate" [minDate]="eventForm.get('startDate')?.value || minDate" [disabled]="shouldDisableEndDate" zPlaceholder="Seleccionar fecha" />
               @if (shouldDisableEndDate) {
-                <mat-hint
+                <p z-field-description
                   >Para bloqueo puntual, la fecha de fin es la misma que la de
-                  inicio</mat-hint
-                >
+                  inicio</p>
               } @else if (maxDateRange && !endDateRangeError) {
-                <mat-hint>Máximo {{ maxDateRange }} días</mat-hint>
+                <p z-field-description>Máximo {{ maxDateRange }} días</p>
               }
               @if (endDateRangeError) {
-                <mat-error>{{ endDateRangeError }}</mat-error>
+                <z-field-error>{{ endDateRangeError }}</z-field-error>
               }
-            </mat-form-field>
+            </z-field>
           </div>
         </div>
       </div>
@@ -115,35 +76,33 @@
     @if (shouldShowDaysSelector && selectedMode()) {
       <div class="flex flex-col gap-2">
         <div class="flex items-center gap-2">
-          <i-tabler name="calendar-week"></i-tabler>
+          <ng-icon name="lucideCalendarDays" />
           <span class="font-medium">Días de la semana</span>
         </div>
 
         <div class="flex flex-col">
           <!-- Select All Days -->
           @if (availableDays.length > 0) {
-            <mat-checkbox
+            <z-checkbox
               class="checkbox-item"
-              [disableRipple]="true"
-              [checked]="allDaysSelected"
-              (change)="toggleAllDays($event)"
+              [ngModel]="allDaysSelected" [ngModelOptions]="{ standalone: true }"
+              (checkChange)="toggleAllDays($event)"
             >
               Todos los días
-            </mat-checkbox>
+            </z-checkbox>
           }
 
           <!-- Individual Days -->
           @if (availableDays.length > 0) {
             <div class="flex flex-wrap">
               @for (day of availableDays; track day.value) {
-                <mat-checkbox
+                <z-checkbox
                   class="checkbox-item"
-                  [checked]="isDaySelected(day.value)"
-                  [disableRipple]="true"
-                  (change)="toggleDay(day.value)"
+                  [ngModel]="isDaySelected(day.value)" [ngModelOptions]="{ standalone: true }"
+                  (checkChange)="toggleDay(day.value)"
                 >
                   {{ day.label }}
-                </mat-checkbox>
+                </z-checkbox>
               }
             </div>
           } @else {
@@ -161,30 +120,28 @@
     ) {
       <div class="flex flex-col gap-2">
         <div class="flex items-center gap-2">
-          <i-tabler name="repeat"></i-tabler>
+          <ng-icon name="lucideRepeat" />
           <span class="font-medium">Recurrencia</span>
         </div>
 
-        <mat-form-field appearance="outline" class="w-full">
-          <mat-label>Frecuencia de repetición</mat-label>
-          <mat-select formControlName="recurrence">
+        <z-field class="w-full">
+          <label z-field-label>Frecuencia de repetición</label>
+          <z-select formControlName="recurrence">
             @for (rec of availableRecurrences(); track rec.value) {
-              <mat-option [value]="rec.value">
+              <z-select-item [zValue]="rec.value">
                 {{ rec.label }}
-              </mat-option>
+              </z-select-item>
             }
-          </mat-select>
+          </z-select>
           @if (availableRecurrences().length === 1) {
-            <mat-hint
+            <p z-field-description
               >Solo hay una opción disponible para el rango de fechas
-              seleccionado</mat-hint
-            >
+              seleccionado</p>
           } @else {
-            <mat-hint
-              >Selecciona la frecuencia de repetición del bloqueo</mat-hint
-            >
+            <p z-field-description
+              >Selecciona la frecuencia de repetición del bloqueo</p>
           }
-        </mat-form-field>
+        </z-field>
       </div>
     }
 
@@ -192,43 +149,42 @@
     @if (shouldShowTimeSelector && selectedMode()) {
       <div class="flex flex-col gap-2">
         <div class="flex items-center gap-2">
-          <i-tabler name="clock"></i-tabler>
+          <ng-icon name="lucideClock" />
           <span class="font-medium">Rango horario</span>
         </div>
 
         <div class="flex flex-col gap-2">
-          <mat-checkbox
+          <z-checkbox
             class="checkbox-item"
-            [disableRipple]="true"
             [(ngModel)]="isAllDay"
             (ngModelChange)="onAllDayChange($event)"
             [ngModelOptions]="{ standalone: true }"
           >
             Todo el día
-          </mat-checkbox>
+          </z-checkbox>
 
           <div class="flex flex-row gap-4">
-            <mat-form-field appearance="outline" class="w-32">
-              <mat-label>Inicio</mat-label>
-              <input
-                matInput
+            <z-field class="w-32">
+              <label z-field-label>Inicio</label>
+              <input z-input
+                
                 type="time"
                 formControlName="startTime"
                 [disabled]="isAllDay"
                 placeholder="--:--"
               />
-            </mat-form-field>
+            </z-field>
 
-            <mat-form-field appearance="outline" class="w-32">
-              <mat-label>Fin</mat-label>
-              <input
-                matInput
+            <z-field class="w-32">
+              <label z-field-label>Fin</label>
+              <input z-input
+                
                 type="time"
                 formControlName="endTime"
                 [disabled]="isAllDay"
                 placeholder="--:--"
               />
-            </mat-form-field>
+            </z-field>
           </div>
         </div>
       </div>
@@ -237,30 +193,25 @@
     <!-- Observation Section -->
     @if (selectedMode()) {
       <div class="flex flex-col gap-2">
-        <div class="flex items-center gap-2">
-          <i-tabler name="file-text"></i-tabler>
-          <span class="font-medium">Observación</span>
-        </div>
-
-        <mat-form-field appearance="outline" class="w-full">
-          <mat-label>Observación (opcional)</mat-label>
-          <textarea
-            matInput
+        <z-field class="w-full">
+          <label z-field-label class="flex items-center gap-2"><ng-icon name="lucideFileText" />Observación (opcional)</label>
+          <textarea z-textarea
+            
             formControlName="observation"
             rows="3"
             placeholder="Agregar observación o notas sobre el bloqueo..."
           ></textarea>
-        </mat-form-field>
+        </z-field>
       </div>
     }
   </div>
-</mat-dialog-content>
+</div>
 
-<mat-dialog-actions align="end">
-  <button matButton (click)="onCancel()">Cancelar</button>
-  <button matButton="filled" (click)="save()" [disabled]="eventForm.invalid">
+<div class="dialog-footer">
+  <button z-button zType="ghost" (click)="onCancel()">Cancelar</button>
+  <button z-button (click)="save()" [disabled]="eventForm.invalid">
     <div class="flex items-center gap-2">
       <span>Bloquear</span>
     </div>
   </button>
-</mat-dialog-actions>
+</div>

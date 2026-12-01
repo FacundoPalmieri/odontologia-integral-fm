@@ -1,72 +1,64 @@
-<h2 mat-dialog-title>
+<h2 class="dialog-title">
   Nuevo tratamiento en <b>{{ title }}</b>
 </h2>
-<mat-dialog-content class="w-full">
+<div class="dialog-body w-full">
   <div
     class="w-full p-4"
     style="
-      background: var(--mat-sys-content-toolbar-container-color);
-      border-radius: var(--mat-sys-corner-large);
+      background: var(--card);
+      border-radius: var(--radius-xl);
     "
   >
     <form [formGroup]="treatmentForm" class="flex flex-col gap-4 w-full">
       <div class="flex flex-row gap-4 w-full">
         <div class="flex flex-col gap-2 w-full">
-          <mat-form-field appearance="outline" class="w-full">
-            <mat-label>Tratamiento</mat-label>
-            <mat-select formControlName="treatment">
+          <z-field class="w-full">
+            <label z-field-label>Tratamiento</label>
+            <z-select formControlName="treatment">
               @for (treatment of treatmentsCatalog(); track treatment.id) {
-                <mat-option [value]="treatment.name" [disabled]="!canApply(treatment.name)">{{
+                <z-select-item [zValue]="treatment.name" [zDisabled]="!canApply(treatment.name)">{{
                   treatment.label
-                }}</mat-option>
+                }}</z-select-item>
               }
-            </mat-select>
-          </mat-form-field>
+            </z-select>
+          </z-field>
         </div>
         @if (!selectedPrestations().length) {
         <div class="flex flex-col gap-2 w-full">
-          <mat-form-field appearance="outline" class="w-full">
-            <mat-label>Condición</mat-label>
-            <mat-select formControlName="treatmentType">
+          <z-field class="w-full">
+            <label z-field-label>Condición</label>
+            <z-select formControlName="treatmentType">
               @if (selectedConditionId(); as selected) {
-                <mat-select-trigger>
-                  <div class="flex items-center gap-2">
-                    <span
-                      class="inline-block w-3.5 h-3.5 rounded-full border border-gray-300"
-                      [style.background-color]="conditionColor(selected)"
-                    ></span>
-                    <span>{{ conditionLabel(selected) }}</span>
-                  </div>
-                </mat-select-trigger>
+                
               }
               @for (c of availableConditions(); track c) {
-                <mat-option [value]="c">
+                <z-select-item [zValue]="c">
                   <div class="flex items-center gap-2">
                     <span
-                      class="inline-block w-3.5 h-3.5 rounded-full border border-gray-300"
+                      class="inline-block w-3.5 h-3.5 rounded-full border border-outline-variant"
                       [style.background-color]="conditionColor(c)"
                     ></span>
                     <span>{{ conditionLabel(c) }}</span>
                   </div>
-                </mat-option>
+                </z-select-item>
               }
-            </mat-select>
-          </mat-form-field>
+            </z-select>
+          </z-field>
         </div>
         }
       </div>
 
       @if (treatmentPrestations().length) {
-        <mat-form-field appearance="outline" class="w-full">
-          <mat-label>Prestaciones (opcional; sin prestación el tratamiento queda con condición)</mat-label>
-          <mat-select multiple [value]="selectedPrestations()" (valueChange)="onPrestations($event)">
+        <z-field class="w-full">
+          <label z-field-label>Prestaciones (opcional; sin prestación el tratamiento queda con condición)</label>
+          <z-select zMultiple [zValue]="selectedPrestations()" (zValueChange)="onPrestations($event)">
             @for (p of treatmentPrestations(); track p.id) {
-              <mat-option [value]="p" [disabled]="!isAvailable(p)">
+              <z-select-item [zValue]="p" [zDisabled]="!isAvailable(p)">
                 {{ p.label }}@if (!isAvailable(p)) { (requiere prótesis de origen) }
-              </mat-option>
+              </z-select-item>
             }
-          </mat-select>
-        </mat-form-field>
+          </z-select>
+        </z-field>
         @for (p of selectedPrestations(); track p.id) {
           <div class="flex flex-col gap-2">
             <span class="font-medium">{{ p.label }}</span>
@@ -84,7 +76,7 @@
       }
     </form>
     <div class="flex justify-center mt-2">
-      <button matButton (click)="addTreatment()">
+      <button z-button zType="ghost" (click)="addTreatment()">
         <div class="flex items-center gap-2">
           <i-tabler name="plus"></i-tabler>
           <span>Agregar tratamiento</span>
@@ -94,22 +86,22 @@
 
     <!-- Treatment List Table -->
     <div class="mt-4">
-      <table mat-table [dataSource]="rows()" class="w-full">
-        <ng-container matColumnDef="tooth">
-          <th mat-header-cell *matHeaderCellDef>Pieza</th>
-          <td mat-cell *matCellDef="let element">T{{ element.tooth }}</td>
+      <table cdk-table  [dataSource]="rows()" class="w-full">
+        <ng-container cdkColumnDef="tooth">
+          <th cdk-header-cell   *cdkHeaderCellDef>Pieza</th>
+          <td cdk-cell   *cdkCellDef="let element">T{{ element.tooth }}</td>
         </ng-container>
 
         <!-- Treatment Column -->
-        <ng-container matColumnDef="treatment">
-          <th mat-header-cell *matHeaderCellDef>Tratamiento</th>
-          <td mat-cell *matCellDef="let element">{{ element.treatment.label }}</td>
+        <ng-container cdkColumnDef="treatment">
+          <th cdk-header-cell   *cdkHeaderCellDef>Tratamiento</th>
+          <td cdk-cell   *cdkCellDef="let element">{{ element.treatment.label }}</td>
         </ng-container>
 
         <!-- Observations Column -->
-        <ng-container matColumnDef="observations">
-          <th mat-header-cell *matHeaderCellDef>Observaciones</th>
-          <td mat-cell *matCellDef="let element">
+        <ng-container cdkColumnDef="observations">
+          <th cdk-header-cell   *cdkHeaderCellDef>Observaciones</th>
+          <td cdk-cell   *cdkCellDef="let element">
             @if (element.treatment.bridgeStart) {
               Hasta pieza {{ element.treatment.bridgeEnd }}
             } @else if (element.treatment.faces?.length) {
@@ -122,12 +114,12 @@
         </ng-container>
 
         <!-- Treatment Type Column -->
-        <ng-container matColumnDef="treatmentType">
-          <th mat-header-cell *matHeaderCellDef>Tipo de prestación</th>
-          <td mat-cell *matCellDef="let element">
+        <ng-container cdkColumnDef="treatmentType">
+          <th cdk-header-cell   *cdkHeaderCellDef>Tipo de prestación</th>
+          <td cdk-cell   *cdkCellDef="let element">
             <div class="flex items-center gap-2">
               <span
-                class="inline-block w-3.5 h-3.5 rounded-full border border-gray-300"
+                class="inline-block w-3.5 h-3.5 rounded-full border border-outline-variant"
                 [style.background-color]="conditionColor(element.treatment.treatmentType)"
               ></span>
               <span>{{ conditionLabel(element.treatment.treatmentType) }}</span>
@@ -136,31 +128,31 @@
         </ng-container>
 
         <!-- Actions Column -->
-        <ng-container matColumnDef="actions">
-          <th mat-header-cell *matHeaderCellDef></th>
-          <td mat-cell *matCellDef="let element">
+        <ng-container cdkColumnDef="actions">
+          <th cdk-header-cell   *cdkHeaderCellDef></th>
+          <td cdk-cell   *cdkCellDef="let element">
             @if (!element.treatment.instanceId) {
               <button
-                matIconButton
-                matTooltip="Eliminar"
-                matTooltipPosition="left"
+                z-button zType="ghost" zSize="icon"
+                zTooltip="Eliminar"
+                zPosition="left"
                 (click)="removeTreatment(element.tooth, element.index)"
               >
-                <i-tabler class="text-red-500" name="xbox-x"></i-tabler>
+                <i-tabler class="text-error" name="xbox-x"></i-tabler>
               </button>
             }
           </td>
         </ng-container>
 
-        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        <tr cdk-header-row   *cdkHeaderRowDef="displayedColumns"></tr>
+        <tr cdk-row   *cdkRowDef="let row; columns: displayedColumns"></tr>
       </table>
     </div>
   </div>
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button matButton mat-dialog-close>Cancelar</button>
-  <button matButton="filled" [mat-dialog-close]="working()">
+</div>
+<div class="dialog-footer">
+  <button z-button zType="ghost" appDialogClose>Cancelar</button>
+  <button z-button [appDialogClose]="working()">
     Confirmar
   </button>
-</mat-dialog-actions>
+</div>

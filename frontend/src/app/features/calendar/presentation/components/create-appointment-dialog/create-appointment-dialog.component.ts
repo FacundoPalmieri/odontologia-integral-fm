@@ -1,28 +1,10 @@
+import { ZardSkeletonComponent } from "@/shared/components/skeleton/skeleton.component";
+import { LucideIconPipe } from "@/shared/pipes/lucide-icon.pipe";
 import { Component, inject, Inject, OnInit, signal } from "@angular/core";
-import {
-  MAT_DIALOG_DATA,
-  MatDialogModule,
-  MatDialogRef,
-} from "@angular/material/dialog";
-import { MatButtonModule } from "@angular/material/button";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
-import { MatChipsModule } from "@angular/material/chips";
-import { MatAutocompleteModule } from "@angular/material/autocomplete";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
 import { FormControl, ReactiveFormsModule, Validators } from "@angular/forms";
 
-import {
-  debounceTime,
-  distinctUntilChanged,
-  map,
-  forkJoin,
-  catchError,
-  of,
-} from "rxjs";
-import { MatTooltipModule } from "@angular/material/tooltip";
+import { map, forkJoin, catchError, of } from "rxjs";
 
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { CalendarService } from "../../../services/calendar.service";
 import { AppointmentService } from "../../../../appointments/services/appointment.service";
 import { DentistService } from "../../../services/dentist.service";
@@ -30,23 +12,27 @@ import { DentistAvailabilityService } from "../../../../dentist-availability/ser
 import { RoleEnum } from "../../../../../shared/utils/enums/role.enum";
 import { PersonInterface } from "../../../../../shared/interfaces/person.interface";
 import { RequestSourceEnum } from "../../../../../shared/utils/enums/request-source.enum";
+import { PatientSearchComponent } from "@/shared/components/patient-search/patient-search.component";
 import { PatientService } from "../../../../patients/services/patient.service";
 import { SlotStatusEnum } from "../../../utils/enums/slot-status.enum";
-import {
-  ApiResponseInterface,
-  PagedDataInterface,
-} from "../../../../../shared/interfaces/api-response.interface";
+import { ApiResponseInterface, PagedDataInterface } from "../../../../../shared/interfaces/api-response.interface";
 import { LocalStorageService } from "../../../../../shared/services/local-storage.service";
 import { DentistDto } from "../../../data/dtos/dentist.dto";
-import {
-  CalendarDayInterface,
-  CalendarSlotInterface,
-  CalendarWeekInterface,
-} from "../../../data/interfaces/calendar.interface";
+import { CalendarDayInterface, CalendarSlotInterface, CalendarWeekInterface } from "../../../data/interfaces/calendar.interface";
 import { PatientSerializer } from "../../../../patients/data/serializers/patient.serializer";
 import { PatientInterface } from "../../../../patients/data/interfaces/patient.interface";
 import { PatientDto } from "../../../../patients/data/dtos/patient.dto";
 import { AppointmentInterface } from "../../../../appointments/data/interfaces/appointment.inteface";
+import { DIALOG_DATA } from "@/shared/services/dialog.service";
+import { ZardDialogRef } from "@/shared/components/dialog/dialog-ref";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardSelectImports } from "@/shared/components/select/select.imports";
+import { ZardSpinnerComponent } from "@/shared/components/spinner/spinner.component";
+import { ZardTextareaComponent } from "@/shared/components/textarea/textarea.component";
+import { ZardTooltipImports } from "@/shared/components/tooltip/tooltip.imports";
+import { lucideCalendar, lucideCalendarOff, lucideChevronLeft, lucideChevronRight, lucideCircleAlert, lucideClock, lucideReceipt, lucideStethoscope, lucideUser, lucideUserCheck, lucideUserX } from "@ng-icons/lucide";
 
 interface SpecialtyGroup {
   specialtyName: string;
@@ -65,26 +51,29 @@ export interface CreateAppointmentDialogData {
 }
 
 @Component({
+  viewProviders: [provideIcons({ lucideCalendar, lucideCalendarOff, lucideChevronLeft, lucideChevronRight, lucideCircleAlert, lucideClock, lucideReceipt, lucideStethoscope, lucideUser, lucideUserCheck, lucideUserX })],
   selector: "app-create-appointment-dialog",
+  host: { class: "block" },
   templateUrl: "./create-appointment-dialog.component.html",
   styleUrls: ["./create-appointment-dialog.component.scss"],
   standalone: true,
   imports: [
+    ZardSkeletonComponent,
+    PatientSearchComponent,
+    LucideIconPipe,
     ReactiveFormsModule,
-    MatDialogModule,
-    MatButtonModule,
-    MatProgressSpinnerModule,
-    MatChipsModule,
-    MatAutocompleteModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatTooltipModule,
-    IconsModule
-],
+    NgIcon,
+    ...ZardSelectImports,
+    ...ZardTooltipImports,
+    ZardTextareaComponent,
+    ZardSpinnerComponent,
+    ...ZardFieldImports,
+    ZardButtonComponent,
+  ],
 })
 export class CreateAppointmentDialogComponent implements OnInit {
   private readonly dialogRef = inject(
-    MatDialogRef<CreateAppointmentDialogComponent>,
+    ZardDialogRef<CreateAppointmentDialogComponent>,
   );
   private readonly calendarService = inject(CalendarService);
   private readonly patientService = inject(PatientService);
@@ -113,10 +102,7 @@ export class CreateAppointmentDialogComponent implements OnInit {
   selectedSlot = signal<CalendarSlotInterface | null>(null);
   availableSlots = signal<CalendarSlotInterface[]>([]);
 
-  patientSearchControl = new FormControl<string | PatientInterface>("");
-  filteredPatients = signal<PatientInterface[]>([]);
   selectedPatient = signal<PatientInterface | null>(null);
-  allPatients: PatientInterface[] = [];
 
   observationControl = new FormControl<string>("", [Validators.required]);
 
@@ -140,7 +126,7 @@ export class CreateAppointmentDialogComponent implements OnInit {
   ];
 
   constructor(
-    @Inject(MAT_DIALOG_DATA) public data: CreateAppointmentDialogData,
+    @Inject(DIALOG_DATA) public data: CreateAppointmentDialogData,
   ) {
     this.idDentist = data?.idDentist;
     this.idPatient = data?.idPatient;
@@ -150,17 +136,8 @@ export class CreateAppointmentDialogComponent implements OnInit {
   ngOnInit(): void {
     const userRole = this.localStorageService.getUserRole();
 
-    this.loadPatients();
-
     if (this.idPatient) {
       this.loadSpecificPatient(this.idPatient);
-      this.patientSearchControl.disable();
-    } else {
-      this.patientSearchControl.valueChanges
-        .pipe(debounceTime(300), distinctUntilChanged())
-        .subscribe((searchTerm) => {
-          this.filterPatients(searchTerm || "");
-        });
     }
 
     if (userRole === RoleEnum.DENTIST) {
@@ -182,24 +159,6 @@ export class CreateAppointmentDialogComponent implements OnInit {
   }
 
   /**
-   * Carga todos los pacientes del sistema
-   */
-  private loadPatients(): void {
-    this.patientService.getAll(0, 10000, "person.lastName", "asc").subscribe({
-      next: (
-        response: ApiResponseInterface<PagedDataInterface<PatientDto[]>>,
-      ) => {
-        if (response.data?.content) {
-          // Convert PatientDto[] to PatientInterface[]
-          this.allPatients = response.data.content.map((dto) =>
-            this.patientSerializer.toView(dto),
-          );
-        }
-      },
-    });
-  }
-
-  /**
    * Carga un paciente específico por ID y lo pre-selecciona
    */
   private loadSpecificPatient(patientId: number): void {
@@ -208,63 +167,14 @@ export class CreateAppointmentDialogComponent implements OnInit {
         if (response.data) {
           const patient = response.data;
           this.selectedPatient.set(patient);
-          this.patientSearchControl.setValue(patient);
         }
       },
     });
   }
 
-  /**
-   * Filtra pacientes por nombre, apellido o DNI
-   * Solo filtra si hay 3 o más caracteres
-   */
-  private filterPatients(searchTerm: string | PatientInterface): void {
-    if (typeof searchTerm !== "string") {
-      return;
-    }
-
-    if (searchTerm.length < 3) {
-      this.filteredPatients.set([]);
-      return;
-    }
-
-    const term = searchTerm.toLowerCase();
-    const filtered = this.allPatients.filter((patient) => {
-      const firstName = patient.person.firstName.toLowerCase();
-      const lastName = patient.person.lastName.toLowerCase();
-      const dni = patient.person.dni.toLowerCase();
-
-      return (
-        firstName.includes(term) ||
-        lastName.includes(term) ||
-        dni.includes(term)
-      );
-    });
-
-    this.filteredPatients.set(filtered);
-  }
-
-  /**
-   * Maneja la selección de un paciente del autocomplete
-   */
-  onPatientSelected(patient: PatientInterface): void {
-    this.selectedPatient.set(patient);
-  }
-
-  /**
-   * Obtiene el texto a mostrar en el input del autocomplete
-   */
-  displayPatient(patient: PatientInterface | null): string {
-    if (!patient) return "";
-    return `${patient.person.firstName} ${patient.person.lastName} - DNI: ${patient.person.dni}`;
-  }
-
-  /**
-   * Verifica si el valor de búsqueda es un string válido con longitud mínima
-   */
-  isSearchValueValid(): boolean {
-    const value = this.patientSearchControl.value;
-    return typeof value === "string" && value.length >= 3;
+  /** Receives the patient picked (or cleared) in `app-patient-search`. */
+  onPatientSelected(patient: PatientDto | null): void {
+    this.selectedPatient.set(patient ? this.patientSerializer.toView(patient) : null);
   }
 
   /**

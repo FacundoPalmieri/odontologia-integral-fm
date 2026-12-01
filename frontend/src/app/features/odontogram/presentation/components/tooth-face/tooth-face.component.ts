@@ -11,7 +11,10 @@ import { conditionColor } from "../../../utils/treatment-condition";
   selector: "app-tooth-face",
   templateUrl: "./tooth-face.component.html",
   standalone: true,
-  imports: [CommonModule, IconsModule],
+  imports: [
+    CommonModule,
+    IconsModule,
+  ],
 })
 export class ToothFaceComponent {
   @Input() faceType?: ToothFaceLocationEnum;

@@ -1,14 +1,5 @@
 import { Component, inject, Inject } from "@angular/core";
-import {
-  MAT_DIALOG_DATA,
-  MatDialogModule,
-  MatDialogRef,
-  MatDialog,
-} from "@angular/material/dialog";
-import { MatButtonModule } from "@angular/material/button";
-import { MatDividerModule } from "@angular/material/divider";
 
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { HolidayInterface } from "../../../../holidays/data/interfaces/holiday.interface";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
@@ -17,16 +8,22 @@ import { DentistHolidayService } from "../../../services/dentist-holiday.service
 import { WorkOnHolidayDialogComponent } from "../work-on-holiday-dialog/work-on-holiday-dialog.component";
 import { ModifyHolidayHoursDialogComponent } from "../modify-holiday-hours-dialog/modify-holiday-hours-dialog.component";
 import { LocalStorageService } from "../../../../../shared/services/local-storage.service";
+import { DIALOG_DATA, DialogService } from "@/shared/services/dialog.service";
+import { ZardDialogRef } from "@/shared/components/dialog/dialog-ref";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { DialogCloseDirective } from "@/shared/directives/dialog-close.directive";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { lucideBriefcase, lucideCalendar, lucideCalendarDays, lucideClock, lucideInfo, lucideLayoutGrid, lucideTag, lucideX } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideBriefcase, lucideCalendar, lucideCalendarDays, lucideClock, lucideInfo, lucideLayoutGrid, lucideTag, lucideX })],
   selector: "app-holiday-detail-dialog",
   standalone: true,
   imports: [
-    MatDialogModule,
-    MatButtonModule,
-    MatDividerModule,
-    IconsModule
-],
+    DialogCloseDirective,
+    NgIcon,
+    ZardButtonComponent,
+  ],
   templateUrl: "./holiday-detail-dialog.component.html",
 })
 export class HolidayDetailDialogComponent {
@@ -35,13 +32,13 @@ export class HolidayDetailDialogComponent {
   dentistHolidayId: number;
   isWorking: boolean = false;
   viewType: "month" | "week" | "day" = "month";
-  private dialog = inject(MatDialog);
+  private dialog = inject(DialogService);
   private readonly dentistHolidayService = inject(DentistHolidayService);
   private readonly localStorageService = inject(LocalStorageService);
   private readonly snackbarService = inject(SnackbarService);
 
   constructor(
-    @Inject(MAT_DIALOG_DATA)
+    @Inject(DIALOG_DATA)
     public data: {
       holiday: HolidayInterface;
       date: Date;
@@ -49,7 +46,7 @@ export class HolidayDetailDialogComponent {
       isWorking?: boolean;
       viewType?: "month" | "week" | "day";
     },
-    private dialogRef: MatDialogRef<HolidayDetailDialogComponent>,
+    private dialogRef: ZardDialogRef<HolidayDetailDialogComponent>,
   ) {
     this.holiday = data.holiday;
     this.date = data.date;

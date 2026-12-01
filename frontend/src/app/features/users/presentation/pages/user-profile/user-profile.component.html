@@ -1,27 +1,20 @@
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
   <div class="lg:col-span-4">
-    <mat-card appearance="outlined">
-      <mat-card-content>
+    <z-card>
+      <z-card-content>
         <div class="flex flex-col items-center">
           <div class="relative group">
-            <div class="avatar-ring flex items-center justify-center mb-2">
-              @if (avatar()) {
-                <img
-                  [src]="avatar()"
-                  class="rounded-[50%] h-[140px] w-[140px] object-cover border-2 border-white"
-                />
-              } @else {
-                <div class="h-[140px] w-[140px]"></div>
-              }
+            <div class="mb-2 flex items-center justify-center">
+              <z-avatar class="size-36" [zSrc]="avatar() ?? ''" zAlt="Avatar" />
               <div
                 class="absolute bg-black/30 rounded-full opacity-0 group-hover:opacity-100 flex items-center justify-center gap-3 transition-opacity"
               >
-                <button matIconButton (click)="triggerFileInput()">
-                  <i-tabler name="edit" class="text-white"></i-tabler>
+                <button z-button zType="secondary" zSize="icon" (click)="triggerFileInput()">
+                  <ng-icon name="lucidePencil" />
                 </button>
                 @if (avatar() && canDeleteAvatar()) {
-                  <button matIconButton (click)="removeAvatar()">
-                    <i-tabler name="trash" class="text-red-500"></i-tabler>
+                  <button z-button zType="secondary" zSize="icon" (click)="removeAvatar()">
+                    <ng-icon name="lucideTrash2" class="text-error" />
                   </button>
                 }
               </div>
@@ -42,34 +35,34 @@
           <div class="flex flex-row flex-wrap gap-2 mt-2 justify-center">
             @if (user() && user()!.rolesList && user()!.rolesList.length > 0) {
               @for (role of user()!.rolesList; track $index) {
-                <mat-chip>{{ role.label }}</mat-chip>
+                <z-badge zType="secondary">{{ role.label }}</z-badge>
               }
             } @else {
-              <mat-chip color="warn">Sin roles</mat-chip>
+              <z-badge zType="secondary" color="warn">Sin roles</z-badge>
             }
           </div>
-          <button matButton="outlined" class="mt-4" (click)="requestPasswordReset()">
+          <button z-button zType="outline" class="mt-4" (click)="requestPasswordReset()">
             <div class="flex items-center justify-center gap-2">
-              <i-tabler name="lock-open"></i-tabler>
+              <ng-icon name="lucideLockOpen" />
               <span>Cambiar contraseña</span>
             </div>
           </button>
           @if (user()?.dentist) {
-            <button matButton="outlined" class="mt-2" (click)="goToAvailability()">
+            <button z-button zType="outline" class="mt-2" (click)="goToAvailability()">
               <div class="flex items-center justify-center gap-2">
-                <i-tabler name="calendar-time"></i-tabler>
+                <ng-icon name="lucideCalendarClock" />
                 <span>Disponibilidad laboral</span>
               </div>
             </button>
           }
         </div>
-      </mat-card-content>
-    </mat-card>
+      </z-card-content>
+    </z-card>
   </div>
 
   <div class="lg:col-span-8">
-    <mat-card appearance="outlined">
-      <mat-card-content>
+    <z-card>
+      <z-card-content>
         <app-card-icon-title
           title="Datos Personales"
           icon="id"
@@ -202,22 +195,20 @@
             </div>
           </div>
         </div>
-      </mat-card-content>
-      <mat-card-actions align="end">
-        <button matButton="filled" (click)="openEditPersonDialog()">
-          <div class="flex items-center justify-center gap-2">
-            <i-tabler name="edit"></i-tabler>
-            <span>Modificar</span>
-          </div>
-        </button>
-      </mat-card-actions>
-    </mat-card>
+        <div class="mt-6 flex justify-end">
+          <button z-button (click)="openEditPersonDialog()">
+            <ng-icon name="lucidePencil" />
+            Modificar
+          </button>
+        </div>
+      </z-card-content>
+    </z-card>
   </div>
 </div>
 
 <div class="mt-4">
-  <mat-card appearance="outlined">
-    <mat-card-content>
+  <z-card>
+    <z-card-content>
       @if (user()?.id) {
         <div class="flex items-center">
           <app-card-icon-title
@@ -226,12 +217,12 @@
             backgroundColor="gray"
           ></app-card-icon-title>
           <button
-            matButton="filled"
+            z-button
             class="ml-auto"
             (click)="userFiles.triggerAttachedFileInput()"
           >
             <div class="flex items-center gap-2">
-              <i-tabler name="file-import"></i-tabler>
+              <ng-icon name="lucideFileUp" />
               <span>Subir archivo</span>
             </div>
           </button>
@@ -245,6 +236,6 @@
           }"
         ></app-attached-file>
       }
-    </mat-card-content>
-  </mat-card>
+    </z-card-content>
+  </z-card>
 </div>

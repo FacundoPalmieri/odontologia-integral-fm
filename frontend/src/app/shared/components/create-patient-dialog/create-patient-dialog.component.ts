@@ -1,60 +1,42 @@
 import { Component, inject, OnDestroy, OnInit, signal } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatDialogModule, MatDialogRef } from "@angular/material/dialog";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from "@angular/forms";
-import { MatInputModule } from "@angular/material/input";
-import { MatDatepickerModule } from "@angular/material/datepicker";
-import { MatAutocompleteModule } from "@angular/material/autocomplete";
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 import { Observable, Subject, takeUntil } from "rxjs";
-import { IconsModule } from "../../../core/modules/tabler-icons.module";
-import { MatTooltipModule } from "@angular/material/tooltip";
-import { MatExpansionModule } from "@angular/material/expansion";
 import { ApiResponseInterface } from "../../../shared/interfaces/api-response.interface";
-import { MatSelectModule } from "@angular/material/select";
-import { MatIconModule } from "@angular/material/icon";
-import {
-  CountryInterface,
-  DniTypeInterface,
-  GenderInterface,
-  HealthPlanInterface,
-  LocalityInterface,
-  NationalityInterface,
-  PhoneTypeInterface,
-  ProvinceInterface,
-} from "../../interfaces/person-data.interface";
+import { CountryInterface, DniTypeInterface, GenderInterface, HealthPlanInterface, LocalityInterface, NationalityInterface, PhoneTypeInterface, ProvinceInterface } from "../../interfaces/person-data.interface";
 import { PersonDataService } from "../../../shared/services/person-data.service";
+import { ZardDialogRef } from "@/shared/components/dialog/dialog-ref";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardCollapsibleImports } from "@/shared/components/collapsible/collapsible.imports";
+import { ZardDatePickerComponent } from "@/shared/components/date-picker/date-picker.component";
+import { DialogCloseDirective } from "@/shared/directives/dialog-close.directive";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardInputComponent } from "@/shared/components/input/input.component";
+import { ZardSelectImports } from "@/shared/components/select/select.imports";
+import { lucideBookUser, lucideBuilding, lucideCircleUser, lucideCross, lucideIdCard, lucideMail, lucideMap, lucideMapPin, lucidePhone, lucideUserRound, lucideVenusAndMars } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideBookUser, lucideBuilding, lucideCircleUser, lucideCross, lucideIdCard, lucideMail, lucideMap, lucideMapPin, lucidePhone, lucideUserRound, lucideVenusAndMars })],
   selector: "app-create-patient-dialog",
   templateUrl: "./create-patient-dialog.component.html",
   standalone: true,
   imports: [
-    MatDialogModule,
-    MatButtonModule,
-    MatFormFieldModule,
     ReactiveFormsModule,
-    MatInputModule,
-    MatDatepickerModule,
-    MatAutocompleteModule,
-    IconsModule,
-    MatTooltipModule,
-    MatExpansionModule,
-    MatSelectModule,
-    MatExpansionModule,
-    MatIconModule,
+    DialogCloseDirective,
+    ...ZardSelectImports,
+    NgIcon,
+    ZardButtonComponent,
+    ZardInputComponent,
+    ZardDatePickerComponent,
+    ...ZardFieldImports,
+    ...ZardCollapsibleImports,
   ],
 })
 export class CreatePatientDialogComponent implements OnInit, OnDestroy {
   private readonly _destroy$ = new Subject<void>();
   private readonly personDataService = inject(PersonDataService);
   private readonly dialogRef = inject(
-    MatDialogRef<CreatePatientDialogComponent>,
+    ZardDialogRef<CreatePatientDialogComponent>,
   );
   patientForm: FormGroup = new FormGroup({});
 

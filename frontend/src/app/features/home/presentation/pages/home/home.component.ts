@@ -1,47 +1,46 @@
-import {
-  Component,
-  computed,
-  effect,
-  inject,
-  OnDestroy,
-  OnInit,
-  signal,
-} from "@angular/core";
+import { Component, computed, effect, inject, OnDestroy, OnInit, signal } from "@angular/core";
 
-import { MatToolbarModule } from "@angular/material/toolbar";
-import { MatCardModule } from "@angular/material/card";
-import { MatButtonModule } from "@angular/material/button";
-import { MatChipsModule } from "@angular/material/chips";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { Router } from "@angular/router";
 import { Subject, takeUntil } from "rxjs";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { CardIconTitleComponent } from "../../../../../shared/components/card-icon-title/card-icon-title.component";
+import { EmptyStateComponent } from "../../../../../shared/components/empty-state/empty-state.component";
 import { NoWorkScheduleComponent } from "../../../../../shared/components/no-work-schedule/no-work-schedule.component";
 import { UserDataInterface } from "../../../../auth/data/interfaces/auth.interface";
 import { CalendarService } from "../../../../calendar/services/calendar.service";
 import { DentistAvailabilityService } from "../../../../dentist-availability/services/dentist-availability.service";
 import { SlotStatusEnum } from "../../../../calendar/utils/enums/slot-status.enum";
 import { LocalStorageService } from "../../../../../shared/services/local-storage.service";
-import {
-  CalendarDayInterface,
-  CalendarSlotInterface,
-} from "../../../../calendar/data/interfaces/calendar.interface";
+import { CalendarDayInterface, CalendarSlotInterface } from "../../../../calendar/data/interfaces/calendar.interface";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardCardImports } from "@/shared/components/card/card.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { CdkTableModule } from "@angular/cdk/table";
+import { APP_TABLE_STYLE } from "@/shared/components/app-table/app-table-style";
+import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
+import { ZardBadgeComponent } from "@/shared/components/badge/badge.component";
+import { ZardSkeletonComponent } from "@/shared/components/skeleton/skeleton.component";
+import { AppTableSkeletonComponent } from "@/shared/components/app-table/app-table-skeleton.component";
+import { lucideArrowRight, lucideCalendar, lucideCalendarClock, lucideCalendarDays, lucideCalendarHeart, lucideCalendarRange, lucideClock, lucideLock, lucideSettings, lucideUser } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideArrowRight, lucideCalendar, lucideCalendarClock, lucideCalendarDays, lucideCalendarHeart, lucideCalendarRange, lucideClock, lucideLock, lucideSettings, lucideUser })],
   selector: "app-home",
   templateUrl: "./home.component.html",
   standalone: true,
   imports: [
-    IconsModule,
-    MatToolbarModule,
-    MatCardModule,
-    MatButtonModule,
-    MatChipsModule,
-    MatProgressSpinnerModule,
+    CdkTableModule,
+    ...APP_TABLE_STYLE,
+    ZardAvatarComponent,
+    ZardBadgeComponent,
     CardIconTitleComponent,
-    NoWorkScheduleComponent
-],
+    NoWorkScheduleComponent,
+    EmptyStateComponent,
+    ...ZardCardImports,
+    NgIcon,
+    ZardSkeletonComponent,
+    AppTableSkeletonComponent,
+    ZardButtonComponent,
+  ],
 })
 export class HomeComponent implements OnInit, OnDestroy {
   private readonly _destroy$ = new Subject<void>();
@@ -82,6 +81,21 @@ export class HomeComponent implements OnInit, OnDestroy {
 
     return upcoming.length > 0 ? upcoming[0] : null;
   });
+
+  readonly columns = ["time", "patient"];
+
+  /** Booked appointments today (blocked slots excluded). */
+  todayCount = computed(() => this.todayAppointments().filter((slot) => !!slot.appointment).length);
+
+  initials(slot: CalendarSlotInterface): string {
+    return this.getSlotPatientName(slot)
+      .split(/[\s,]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join("")
+      .toUpperCase();
+  }
 
   greeting = computed(() => {
     const hour = new Date().getHours();

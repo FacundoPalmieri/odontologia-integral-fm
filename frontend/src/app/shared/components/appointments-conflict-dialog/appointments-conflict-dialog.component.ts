@@ -1,17 +1,6 @@
+import { AppTableSkeletonComponent } from "@/shared/components/app-table/app-table-skeleton.component";
 import { Component, inject, OnInit } from "@angular/core";
 
-import {
-  MatDialogModule,
-  MAT_DIALOG_DATA,
-  MatDialogRef,
-  MatDialog,
-} from "@angular/material/dialog";
-import { MatButtonModule } from "@angular/material/button";
-import { MatCardModule } from "@angular/material/card";
-import { MatTableModule } from "@angular/material/table";
-import { MatTooltipModule } from "@angular/material/tooltip";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
-import { IconsModule } from "../../../core/modules/tabler-icons.module";
 import { RequestSourceEnum } from "../../utils/enums/request-source.enum";
 import { SnackbarTypeEnum } from "../../utils/enums/snackbar-type.enum";
 import { CancelAppointmentDialog } from "../../../features/calendar/presentation/components/cancel-appointment-dialog/cancel-appointment-dialog.component";
@@ -20,24 +9,36 @@ import { AppointmentService } from "../../../features/appointments/services/appo
 import { CreateAppointmentDialogComponent } from "../../../features/calendar/presentation/components/create-appointment-dialog/create-appointment-dialog.component";
 import { AppointmentConflictInterface } from "../../../features/appointments/data/interfaces/appointment.inteface";
 import { AppointmentCancelDto } from "../../../features/appointments/data/dtos/appointment.dto";
+import { DIALOG_DATA, DialogService } from "@/shared/services/dialog.service";
+import { ZardDialogRef } from "@/shared/components/dialog/dialog-ref";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardCardImports } from "@/shared/components/card/card.imports";
+import { DialogCloseDirective } from "@/shared/directives/dialog-close.directive";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { CdkTableModule } from "@angular/cdk/table";
+import { APP_TABLE_STYLE } from "@/shared/components/app-table/app-table-style";
+import { ZardTooltipImports } from "@/shared/components/tooltip/tooltip.imports";
+import { lucideBan, lucideCalendar, lucideCalendarDays, lucideCircleCheck, lucideClock, lucideInfo, lucideTriangleAlert } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideBan, lucideCalendar, lucideCalendarDays, lucideCircleCheck, lucideClock, lucideInfo, lucideTriangleAlert })],
   selector: "app-appointments-conflict-dialog",
   standalone: true,
   imports: [
-    MatDialogModule,
-    MatButtonModule,
-    MatCardModule,
-    MatTableModule,
-    MatTooltipModule,
-    MatProgressSpinnerModule,
-    IconsModule
-],
+    AppTableSkeletonComponent,
+    DialogCloseDirective,
+    NgIcon,
+    ...ZardCardImports,
+    ...ZardTooltipImports,
+    CdkTableModule,
+    ...APP_TABLE_STYLE,
+    ZardButtonComponent,
+  ],
   templateUrl: "./appointments-conflict-dialog.component.html",
 })
 export class AppointmentsConflictDialogComponent implements OnInit {
   private readonly appointmentService = inject(AppointmentService);
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(DialogService);
   private readonly snackbarService = inject(SnackbarService);
 
   data: {
@@ -51,9 +52,9 @@ export class AppointmentsConflictDialogComponent implements OnInit {
   isLoading = false;
 
   constructor(
-    public dialogRef: MatDialogRef<AppointmentsConflictDialogComponent>,
+    public dialogRef: ZardDialogRef<AppointmentsConflictDialogComponent>,
   ) {
-    this.data = inject(MAT_DIALOG_DATA);
+    this.data = inject(DIALOG_DATA);
   }
 
   ngOnInit() {

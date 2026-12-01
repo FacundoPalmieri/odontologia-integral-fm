@@ -1,13 +1,7 @@
-import {
-  Component,
-  ChangeDetectionStrategy,
-  input,
-  computed,
-} from "@angular/core";
-import { MatCardModule } from "@angular/material/card";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
+import { Component, ChangeDetectionStrategy, input, computed } from "@angular/core";
 import { CardIconTitleComponent } from "../../../../../shared/components/card-icon-title/card-icon-title.component";
 import { CurrencyFormatDirective } from "../../../../../shared/directives/currency-format/currency-format.directive";
+import { ZardCardImports } from "@/shared/components/card/card.imports";
 
 const IVA_RATE = 0.15;
 
@@ -16,10 +10,9 @@ const IVA_RATE = 0.15;
   templateUrl: "./consultation-summary-panel.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    MatCardModule,
-    IconsModule,
     CardIconTitleComponent,
     CurrencyFormatDirective,
+    ...ZardCardImports,
   ],
 })
 export class ConsultationSummaryPanelComponent {

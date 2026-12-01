@@ -30,9 +30,14 @@ export class PatientSerializer {
     } as PatientInterface;
   }
 
-  _getHealthPlan(healthPlan: string): HealthPlanInterface {
-    return this.personDataService
-      .healthPlans()
-      .find((hp) => hp.name == healthPlan) as HealthPlanInterface;
+  _getHealthPlan(healthPlan: string): HealthPlanInterface | undefined {
+    const personDataService = this.personDataService;
+    if (!healthPlan) return undefined;
+    return {
+      name: healthPlan,
+      get id() {
+        return personDataService.healthPlans().find((hp) => hp.name == healthPlan)?.id;
+      },
+    } as HealthPlanInterface;
   }
 }

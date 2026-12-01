@@ -1,11 +1,14 @@
 import { ChangeDetectionStrategy, Component } from "@angular/core";
-import { MatCardModule } from "@angular/material/card";
-import { MatDividerModule } from "@angular/material/divider";
+import { ZardCardImports } from "@/shared/components/card/card.imports";
+import { ZardSeparatorComponent } from "@/shared/components/separator/separator.component";
 
 @Component({
   selector: "app-skeleton-card",
   standalone: true,
-  imports: [MatCardModule, MatDividerModule],
+  imports: [
+    ZardSeparatorComponent,
+    ...ZardCardImports,
+  ],
   templateUrl: "./skeleton-card.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

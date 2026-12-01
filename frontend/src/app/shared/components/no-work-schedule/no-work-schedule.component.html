@@ -1,17 +1,15 @@
 <div class="flex flex-col items-center justify-center p-6 text-center">
   <div
-    class="flex items-center justify-center w-24 h-24 rounded-full mb-6"
-    style="background-color: var(--mat-sys-primary); color: var(--mat-sys-on-primary, #fff);"
+    class="bg-primary text-primary-foreground mb-6 flex size-24 items-center justify-center rounded-full"
   >
-    <i-tabler name="calendar-off" class="scale-[3]"></i-tabler>
+    <ng-icon name="lucideCalendarOff" class="scale-[3]" />
   </div>
   <h3
-    class="text-xl font-medium mb-2"
-    style="color: var(--mat-sys-primary)"
+    class="text-primary mb-2 text-xl font-medium"
   >
     Sin jornada laboral configurada
   </h3>
-  <p class="mb-6 max-w-md text-[var(--mat-sys-on-surface-variant)]">
+  <p class="mb-6 max-w-md text-muted-foreground">
     {{ message() }}
   </p>
   <div class="flex flex-wrap items-center justify-center gap-4">

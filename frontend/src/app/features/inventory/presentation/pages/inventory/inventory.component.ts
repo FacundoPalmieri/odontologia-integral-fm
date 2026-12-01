@@ -1,63 +1,49 @@
-import {
-  Component,
-  inject,
-  signal,
-  effect,
-  OnDestroy,
-  AfterViewInit,
-  ViewChild,
-  OnInit,
-} from "@angular/core";
+import { AppTableSkeletonComponent } from "@/shared/components/app-table/app-table-skeleton.component";
+import { Component, inject, signal, effect, OnDestroy, AfterViewInit, ViewChild, OnInit } from "@angular/core";
 
-import { MatCardModule } from "@angular/material/card";
-import { MatTableDataSource, MatTableModule } from "@angular/material/table";
-import { MatPaginator, MatPaginatorModule } from "@angular/material/paginator";
-import { MatSort, MatSortModule } from "@angular/material/sort";
-import { MatTooltipModule } from "@angular/material/tooltip";
-import { MatButtonModule } from "@angular/material/button";
-import { MatChipsModule } from "@angular/material/chips";
-import { MatFormFieldModule } from "@angular/material/form-field";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
-import { MatInputModule } from "@angular/material/input";
 import { Subject, takeUntil } from "rxjs";
 import { Router } from "@angular/router";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
-import { MatToolbarModule } from "@angular/material/toolbar";
 import { PageToolbarComponent } from "../../../../../shared/components/page-toolbar/page-toolbar.component";
 import { LoaderService } from "../../../../../core/services/loader.service";
-import {
-  ActionsEnum,
-  PermissionsEnum,
-} from "../../../../../shared/utils/enums/permissions.enum";
-import {
-  ApiResponseInterface,
-  PagedDataInterface,
-} from "../../../../../shared/interfaces/api-response.interface";
+import { ActionsEnum, PermissionsEnum } from "../../../../../shared/utils/enums/permissions.enum";
+import { ApiResponseInterface, PagedDataInterface } from "../../../../../shared/interfaces/api-response.interface";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
 import { AccessControlService } from "../../../../../core/services/access-control.service";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
 import { InventoryService } from "../../../services/inventory.service";
 import { InventoryDto } from "../../../data/dtos/inventory.dto";
+import { AppPaginator, AppSort, AppTableDataSource } from "@/shared/components/app-table";
+import { ZardBadgeComponent } from "@/shared/components/badge/badge.component";
+import { ZardCardImports } from "@/shared/components/card/card.imports";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardInputComponent } from "@/shared/components/input/input.component";
+import { AppSortHeader } from "@/shared/components/app-table/app-sort";
+import { CdkTableModule } from "@angular/cdk/table";
+import { APP_TABLE_STYLE } from "@/shared/components/app-table/app-table-style";
+import { lucideSearch } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideSearch })],
   selector: "app-inventory",
   templateUrl: "./inventory.component.html",
   standalone: true,
   imports: [
-    IconsModule,
-    MatToolbarModule,
+    AppTableSkeletonComponent,
     PageToolbarComponent,
-    MatCardModule,
-    MatTableModule,
-    MatTooltipModule,
-    MatButtonModule,
-    MatChipsModule,
-    MatPaginatorModule,
-    MatSortModule,
-    MatFormFieldModule,
     ReactiveFormsModule,
-    MatInputModule
-],
+    ...ZardCardImports,
+    NgIcon,
+    AppPaginator,
+    ZardBadgeComponent,
+    CdkTableModule,
+    ...APP_TABLE_STYLE,
+    AppSort,
+    AppSortHeader,
+    ZardInputComponent,
+    ...ZardFieldImports,
+  ],
 })
 export class InventoryComponent implements OnInit, OnDestroy, AfterViewInit {
   private readonly _destroy$ = new Subject<void>();
@@ -76,13 +62,13 @@ export class InventoryComponent implements OnInit, OnDestroy, AfterViewInit {
   insumosTotalElements = signal(0);
 
   insumoFilter = new FormControl("");
-  insumosDataSource = new MatTableDataSource<InventoryDto>([]);
+  insumosDataSource = new AppTableDataSource<InventoryDto>([]);
 
   permissionsReady = signal(false);
 
-  private _insumosPaginator: MatPaginator | undefined;
+  private _insumosPaginator: AppPaginator | undefined;
   @ViewChild("insumosPaginator")
-  set insumosPaginator(paginator: MatPaginator | undefined) {
+  set insumosPaginator(paginator: AppPaginator | undefined) {
     this._insumosPaginator = paginator;
     if (paginator) {
       this.insumosDataSource.paginator = paginator;
@@ -91,7 +77,7 @@ export class InventoryComponent implements OnInit, OnDestroy, AfterViewInit {
   get insumosPaginator() {
     return this._insumosPaginator;
   }
-  @ViewChild("insumosSort") insumosSort!: MatSort;
+  @ViewChild("insumosSort") insumosSort!: AppSort;
 
   insumoDisplayedColumns: string[] = [
     "id",
@@ -102,6 +88,7 @@ export class InventoryComponent implements OnInit, OnDestroy, AfterViewInit {
     "cantidad",
   ];
 
+  isLoading = signal(true);
   canCreate = signal<boolean>(false);
   canRead = signal<boolean>(false);
   canUpdate = signal<boolean>(false);
@@ -111,14 +98,8 @@ export class InventoryComponent implements OnInit, OnDestroy, AfterViewInit {
       if (this.insumos()) {
         this.insumosDataSource.data = this.insumos();
         if (this.insumosPaginator) {
-          this.insumosPaginator.length = this.insumosTotalElements();
+          this.insumosPaginator.length.set(this.insumosTotalElements());
         }
-      }
-    });
-
-    effect(() => {
-      if (this.canUpdate()) {
-        this.insumoDisplayedColumns.push("action");
       }
     });
   }
@@ -218,11 +199,11 @@ export class InventoryComponent implements OnInit, OnDestroy, AfterViewInit {
         ) => {
           const insumos = response.data?.content;
           this.insumos.set(insumos);
-          this.loaderService.hide();
+          this.isLoading.set(false);
         },
         (error) => {
           console.error("Error al cargar insumos:", error);
-          this.loaderService.hide();
+          this.isLoading.set(false);
           this.snackbarService.openSnackbar(
             "Error al cargar insumos.",
             6000,

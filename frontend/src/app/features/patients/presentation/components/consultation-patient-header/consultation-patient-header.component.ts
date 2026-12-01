@@ -1,16 +1,12 @@
-import {
-  Component,
-  ChangeDetectionStrategy,
-  input,
-  output,
-} from "@angular/core";
-import { MatSelectModule } from "@angular/material/select";
-import { MatFormFieldModule } from "@angular/material/form-field";
+import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
+import { Component, ChangeDetectionStrategy, input, output } from "@angular/core";
 import { FormsModule } from "@angular/forms";
-import { NgOptimizedImage } from "@angular/common";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
-import { MatCardModule } from "@angular/material/card";
 import { BackButtonComponent } from "../../../../../shared/components/back-button/back-button.component";
+import { ZardCardImports } from "@/shared/components/card/card.imports";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardSelectImports } from "@/shared/components/select/select.imports";
+import { lucideCake, lucideCalendar, lucideIdCard } from "@ng-icons/lucide";
 
 export interface MockConsultation {
   id: number;
@@ -19,17 +15,18 @@ export interface MockConsultation {
 }
 
 @Component({
+  viewProviders: [provideIcons({ lucideCake, lucideCalendar, lucideIdCard })],
   selector: "app-consultation-patient-header",
   templateUrl: "./consultation-patient-header.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    MatSelectModule,
-    MatFormFieldModule,
+    ZardAvatarComponent,
     FormsModule,
-    NgOptimizedImage,
-    IconsModule,
-    MatCardModule,
     BackButtonComponent,
+    ...ZardCardImports,
+    ...ZardSelectImports,
+    NgIcon,
+    ...ZardFieldImports,
   ],
 })
 export class ConsultationPatientHeaderComponent {

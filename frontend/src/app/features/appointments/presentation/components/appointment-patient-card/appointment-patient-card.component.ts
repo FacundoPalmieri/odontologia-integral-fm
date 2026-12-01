@@ -1,27 +1,27 @@
-import { Component, ChangeDetectionStrategy, input, output } from "@angular/core";
+import { Component, ChangeDetectionStrategy, input, output, computed } from "@angular/core";
 import { CommonModule } from "@angular/common";
-import { MatCardModule } from "@angular/material/card";
-import { MatButtonModule } from "@angular/material/button";
-import { MatTooltipModule } from "@angular/material/tooltip";
-import { MatDividerModule } from "@angular/material/divider";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { AppointmentActionsMenuComponent } from "../appointment-actions-menu/appointment-actions-menu.component";
 
+import { APPOINTMENT_STATUS_CLASS } from "../../../utils/appointment-status";
+import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { lucideClock } from "@ng-icons/lucide";
+
 @Component({
+  viewProviders: [provideIcons({ lucideClock })],
   selector: "app-appointment-patient-card",
   templateUrl: "./appointment-patient-card.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
-    MatCardModule,
-    MatButtonModule,
-    MatTooltipModule,
-    MatDividerModule,
-    IconsModule,
     AppointmentActionsMenuComponent,
+    ZardAvatarComponent,
+    NgIcon,
   ],
 })
 export class AppointmentPatientCardComponent {
+  readonly statusClass = APPOINTMENT_STATUS_CLASS;
   readonly appointment = input.required<any>();
   readonly actionPerformed = output<void>();
+  readonly initials = computed(() => ((this.appointment().firstName?.[0] ?? "") + (this.appointment().lastName?.[0] ?? "")).toUpperCase());
 }

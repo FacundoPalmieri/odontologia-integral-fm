@@ -1,5 +1,10 @@
+import { provideIcons } from "@ng-icons/core";
+import { ICON_SET } from "../../shared/utils/icon-map";
+import { provideZard } from '@/shared/core/provider/providezard';
 import {
   ApplicationConfig,
+  inject,
+  provideAppInitializer,
   provideZonelessChangeDetection,
 } from "@angular/core";
 import { provideRouter } from "@angular/router";
@@ -10,28 +15,9 @@ import {
   withFetch,
   withInterceptors,
 } from "@angular/common/http";
-import { MatPaginatorIntl } from "@angular/material/paginator";
-import {
-  MatNativeDateModule,
-  provideNativeDateAdapter,
-  MAT_DATE_FORMATS,
-  MAT_DATE_LOCALE,
-} from "@angular/material/core";
 import { errorInterceptor } from "../interceptors/error.interceptor";
 import { tokenInterceptor } from "../interceptors/token.interceptor";
-import { CustomPaginatorIntl } from "../initializers/custom-paginator.initializer";
-
-export const CUSTOM_DATE_FORMATS = {
-  parse: {
-    dateInput: "DD/MM/YYYY",
-  },
-  display: {
-    dateInput: "DD/MM/YYYY",
-    monthYearLabel: "MMM YYYY",
-    dateA11yLabel: "LL",
-    monthYearA11yLabel: "MMMM YYYY",
-  },
-};
+import { ThemeService } from "../theme/theme.service";
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -42,10 +28,10 @@ export const appConfig: ApplicationConfig = {
       withInterceptors([errorInterceptor, tokenInterceptor]),
       withFetch(),
     ),
-    provideNativeDateAdapter(),
-    MatNativeDateModule,
-    { provide: MatPaginatorIntl, useClass: CustomPaginatorIntl },
-    { provide: MAT_DATE_FORMATS, useValue: CUSTOM_DATE_FORMATS },
-    { provide: MAT_DATE_LOCALE, useValue: "es-ES" },
+    // brand colors from theme.json (or the API) before the first render
+    provideAppInitializer(() => inject(ThemeService).init()),
+    provideZard(),
+    // every icon that is referenced by name (menus, toolbar, tabs, toggle items), outside any component template
+    provideIcons(ICON_SET),
   ],
 };

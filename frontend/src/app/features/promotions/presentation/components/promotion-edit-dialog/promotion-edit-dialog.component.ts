@@ -1,15 +1,15 @@
 import { Component, inject, OnInit } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, AbstractControl, ValidationErrors } from "@angular/forms";
-import { MatDialogRef, MAT_DIALOG_DATA, MatDialogModule } from "@angular/material/dialog";
-import { MatButtonModule } from "@angular/material/button";
-import { MatInputModule } from "@angular/material/input";
-import { MatSelectModule } from "@angular/material/select";
-import { MatDatepickerModule } from "@angular/material/datepicker";
-import { MatNativeDateModule } from "@angular/material/core";
-import { MatFormFieldModule } from "@angular/material/form-field";
 import { DiscountTypeEnum } from "../../../data/enums/discount-type.enum";
 import { PromotionInterface } from "../../../data/interfaces/promotion.interface";
+import { ZardDialogRef } from "@/shared/components/dialog/dialog-ref";
+import { DIALOG_DATA } from "@/shared/services/dialog.service";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardDatePickerComponent } from "@/shared/components/date-picker/date-picker.component";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { ZardInputComponent } from "@/shared/components/input/input.component";
+import { ZardSelectImports } from "@/shared/components/select/select.imports";
 
 @Component({
   selector: "app-promotion-edit-dialog",
@@ -18,18 +18,16 @@ import { PromotionInterface } from "../../../data/interfaces/promotion.interface
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    MatDialogModule,
-    MatButtonModule,
-    MatInputModule,
-    MatSelectModule,
-    MatDatepickerModule,
-    MatNativeDateModule,
-    MatFormFieldModule,
+    ...ZardSelectImports,
+    ZardInputComponent,
+    ZardDatePickerComponent,
+    ...ZardFieldImports,
+    ZardButtonComponent,
   ],
 })
 export class PromotionEditDialogComponent implements OnInit {
-  private readonly dialogRef = inject(MatDialogRef<PromotionEditDialogComponent>);
-  private readonly data = inject(MAT_DIALOG_DATA) as { promotion: PromotionInterface };
+  private readonly dialogRef = inject(ZardDialogRef<PromotionEditDialogComponent>);
+  private readonly data = inject(DIALOG_DATA) as { promotion: PromotionInterface };
   private readonly fb = inject(FormBuilder);
 
   readonly discountTypes = [

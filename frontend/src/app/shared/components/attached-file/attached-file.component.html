@@ -1,168 +1,35 @@
-<div class="flex flex-col items-center justify-center gap-4">
-  <!-- View Controls -->
-  @if (filesMetadata().length > 0) {
-    <div
-      class="inline-flex items-end justify-end bg-[var(--mat-sys-home-sidenav-content-background)] rounded-full shadow-sm"
-      >
-      <button
-        matIconButton
-        matTooltip="Vista de listado"
-        [class.text-blue-500]="viewMode() === 'list'"
-        (click)="viewMode.set('list')"
-        >
-        <i-tabler class="mb-1" name="list-details"></i-tabler>
-      </button>
-      <button
-        matIconButton
-        matTooltip="Vista de grilla"
-        [class.text-blue-500]="viewMode() === 'grid'"
-        (click)="viewMode.set('grid')"
-        >
-        <i-tabler class="mb-1" name="layout-grid"></i-tabler>
-      </button>
-    </div>
-  }
-  <!-- List View -->
-  @if (viewMode() === 'list') {
-    @if (filesMetadata().length > 0) {
-      <table mat-table [dataSource]="filesMetadata()" class="w-full">
-        <ng-container matColumnDef="originalFileName">
-          <th mat-header-cell *matHeaderCellDef>Nombre</th>
-          <td mat-cell *matCellDef="let element">
-            {{ element.originalFileName }}
-          </td>
-        </ng-container>
-        <ng-container matColumnDef="action">
-          <th mat-header-cell *matHeaderCellDef>Acción</th>
-          <td mat-cell *matCellDef="let element">
-            <button
-              matIconButton
-              matTooltip="Ver"
-              matTooltipPosition="left"
-              (click)="viewFile(element.id)"
-              >
-              <i-tabler name="eye"></i-tabler>
-            </button>
-            <button
-              matIconButton
-              matTooltip="Descargar"
-              matTooltipPosition="right"
-              (click)="downloadFile(element.id, element.originalFileName)"
-              >
-              <i-tabler name="download"></i-tabler>
-            </button>
-            <button
-              matIconButton
-              matTooltip="Eliminar"
-              matTooltipPosition="right"
-              (click)="deleteFile(element.id)"
-              >
-              <i-tabler class="text-red-500" name="xbox-x"></i-tabler>
-            </button>
-          </td>
-        </ng-container>
-        <tr
-          mat-header-row
-          *matHeaderRowDef="['originalFileName', 'action']"
-        ></tr>
-        <tr
-          mat-row
-          *matRowDef="let row; columns: ['originalFileName', 'action']"
-        ></tr>
-      </table>
-    } @else {
-      <span>Aún no tiene archivos subidos.</span>
-    }
-  }
-
-  <!-- Grid View -->
-  @if (viewMode() === 'grid') {
-    @if (filesMetadata().length > 0) {
-      <div class="flex flex-wrap justify-center gap-4 w-full">
-        @for (file of filesMetadata(); track file.id) {
-          <div
-            class="bg-[var(--mat-sys-file-container-background)] rounded-[var(--mat-sys-corner-large)] p-4 shadow-sm w-48"
-            >
-            <div class="flex flex-col items-center text-center">
-              <!-- File Icon -->
-              <div class="w-16 h-16 flex items-center justify-center mb-3">
-                @if (
-                  getFileExtension(file.originalFileName).toLowerCase() ===
-                  "pdf"
-                  ) {
-                  <img src="img/pdf-icon.svg" alt="PDF" class="w-12 h-12" />
-                } @else if (
-                  getFileExtension(file.originalFileName).toLowerCase() ===
-                  "doc" ||
-                  getFileExtension(file.originalFileName).toLowerCase() ===
-                  "docx"
-                  ) {
-                  <img src="img/docs-icon.svg" alt="Word" class="w-14 h-14" />
-                } @else {
-                  <i-tabler name="file" class="scale-345 mt-4"></i-tabler>
-                }
-              </div>
-              <!-- File Name -->
-              <div
-                class="text-sm font-medium mb-3 w-full line-clamp-2 text-center"
-                >
-                {{ file.originalFileName }}
-              </div>
-              <!-- Actions -->
-              <div class="flex gap-1">
-                <button
-                  matIconButton
-                  matTooltip="Ver"
-                  matTooltipPosition="above"
-                  (click)="viewFile(file.id)"
-                  >
-                  <i-tabler name="eye" class="w-4 h-4"></i-tabler>
-                </button>
-                <button
-                  matIconButton
-                  matTooltip="Descargar"
-                  matTooltipPosition="above"
-                  (click)="downloadFile(file.id, file.originalFileName)"
-                  >
-                  <i-tabler name="download" class="w-4 h-4"></i-tabler>
-                </button>
-                <button
-                  matIconButton
-                  matTooltip="Eliminar"
-                  matTooltipPosition="above"
-                  (click)="deleteFile(file.id)"
-                  >
-                  <i-tabler
-                    class="text-red-500 w-4 h-4"
-                    name="xbox-x"
-                  ></i-tabler>
-                </button>
-              </div>
-            </div>
-          </div>
-        }
+@if (filesMetadata().length > 0) {
+  <div class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+    @for (file of filesMetadata(); track file.id) {
+      <div z-attachment class="w-full items-center p-2">
+        <div z-attachment-media><ng-icon name="lucideFileText" /></div>
+        <div z-attachment-content>
+          <div z-attachment-title>{{ file.originalFileName }}</div>
+          <div z-attachment-description>{{ getFileExtension(file.originalFileName) }}</div>
+        </div>
+        <div z-attachment-actions>
+          <button z-attachment-action aria-label="Ver" (click)="viewFile(file.id)"><ng-icon name="lucideEye" /></button>
+          <button z-attachment-action aria-label="Descargar" (click)="downloadFile(file.id, file.originalFileName)"><ng-icon name="lucideDownload" /></button>
+          <button z-attachment-action aria-label="Eliminar" (click)="deleteFile(file.id, file.originalFileName)"><ng-icon name="lucideCircleX" class="text-destructive" /></button>
+        </div>
       </div>
-    } @else {
-      <span>Aún no tiene archivos subidos.</span>
     }
-  }
+  </div>
+} @else {
+  <app-empty-state message="Aún no tiene archivos subidos." />
+}
 
-  <!-- Upload Button -->
-  @if (showUploadButton()) {
-    <button matButton="filled" (click)="triggerAttachedFileInput()">
-      <div class="flex items-center gap-2">
-        <i-tabler name="file-import"></i-tabler>
-        <span>Subir archivo</span>
-      </div>
-    </button>
-  }
+@if (showUploadButton()) {
+  <button z-button class="mt-4" (click)="triggerAttachedFileInput()">
+    <ng-icon name="lucideFileUp" />
+    Subir archivo
+  </button>
+}
 
-  <!-- Hidden File Input -->
-  <input
-    #attachedFileInput
-    type="file"
-    class="hidden"
-    accept="application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    (change)="onStudyFileSelected($event)"
-    />
-</div>
+<input
+  #attachedFileInput
+  type="file"
+  class="hidden"
+  accept="application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  (change)="onStudyFileSelected($event)"
+/>

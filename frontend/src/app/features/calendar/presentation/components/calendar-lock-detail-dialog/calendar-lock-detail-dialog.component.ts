@@ -1,35 +1,30 @@
 import { Component, inject, Inject } from "@angular/core";
 
-import {
-  MAT_DIALOG_DATA,
-  MatDialog,
-  MatDialogModule,
-  MatDialogRef,
-} from "@angular/material/dialog";
-import { MatButtonModule } from "@angular/material/button";
-import { MatDividerModule } from "@angular/material/divider";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { CalendarLockService } from "../../../services/calendar-lock.service";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
 import { CalendarSlotInterface } from "../../../data/interfaces/calendar.interface";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
 import { UnlockCalendarDialog } from "../unlock-calendar-dialog/unlock-calendar-dialog.component";
+import { DIALOG_DATA, DialogService } from "@/shared/services/dialog.service";
+import { ZardDialogRef } from "@/shared/components/dialog/dialog-ref";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { lucideCalendarDays, lucideCalendarX, lucideClock, lucideLockOpen, lucideMessageCircle, lucideRepeat } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideCalendarDays, lucideCalendarX, lucideClock, lucideLockOpen, lucideMessageCircle, lucideRepeat })],
   selector: "app-calendar-lock-detail-dialog",
   standalone: true,
   imports: [
-    MatDialogModule,
-    MatButtonModule,
-    MatDividerModule,
-    IconsModule
-],
+    NgIcon,
+    ZardButtonComponent,
+  ],
   templateUrl: "./calendar-lock-detail-dialog.component.html",
 })
 export class CalendarLockDetailDialogComponent {
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(DialogService);
   private readonly dialogRef = inject(
-    MatDialogRef<CalendarLockDetailDialogComponent>,
+    ZardDialogRef<CalendarLockDetailDialogComponent>,
   );
   private readonly calendarLockService = inject(CalendarLockService);
   private readonly snackbarService = inject(SnackbarService);
@@ -38,7 +33,7 @@ export class CalendarLockDetailDialogComponent {
   idDentist: number;
 
   constructor(
-    @Inject(MAT_DIALOG_DATA)
+    @Inject(DIALOG_DATA)
     public data: { slot: CalendarSlotInterface; idDentist: number },
   ) {
     this.slot = data.slot;

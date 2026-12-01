@@ -1,21 +1,16 @@
-import {
-  Component,
-  ChangeDetectionStrategy,
-  input,
-  output,
-} from "@angular/core";
+import { LucideIconPipe } from "@/shared/pipes/lucide-icon.pipe";
+import { ZardToggleGroupComponent, type ZardToggleGroupItem } from "@/shared/components/toggle-group/toggle-group.component";
+import { Component, ChangeDetectionStrategy, input, output } from "@angular/core";
 
 import { FormsModule } from "@angular/forms";
-import { IconsModule } from "../../../core/modules/tabler-icons.module";
-import { MatCardModule } from "@angular/material/card";
-import { MatButtonModule } from "@angular/material/button";
-import { MatTooltipModule } from "@angular/material/tooltip";
 import { BackButtonComponent } from "../back-button/back-button.component";
-import { MatDividerModule } from "@angular/material/divider";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
-import { MatButtonToggleModule } from "@angular/material/button-toggle";
-import { MatSelectModule } from "@angular/material/select";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardBadgeComponent } from "@/shared/components/badge/badge.component";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardInputComponent } from "@/shared/components/input/input.component";
+import { ZardSelectImports } from "@/shared/components/select/select.imports";
+import { ZardTooltipImports } from "@/shared/components/tooltip/tooltip.imports";
+import { lucideLayoutGrid, lucideList, lucideSearch } from "@ng-icons/lucide";
 
 export interface ToolbarSelectOption {
   id: number | string;
@@ -23,26 +18,28 @@ export interface ToolbarSelectOption {
 }
 
 @Component({
+  viewProviders: [provideIcons({ lucideLayoutGrid, lucideList, lucideSearch })],
   selector: "app-page-toolbar",
   templateUrl: "./page-toolbar.component.html",
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    LucideIconPipe,
+    ZardToggleGroupComponent,
     FormsModule,
-    IconsModule,
-    MatCardModule,
-    MatButtonModule,
-    MatTooltipModule,
     BackButtonComponent,
-    MatDividerModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonToggleModule,
-    MatSelectModule
-],
+    ZardBadgeComponent,
+    ...ZardSelectImports,
+    NgIcon,
+    ...ZardTooltipImports,
+    ZardInputComponent,
+    ZardButtonComponent,
+  ],
 })
 export class PageToolbarComponent {
   readonly title = input<string>("");
+  /** One line under the title. */
+  readonly description = input<string>("");
   readonly showBackButton = input<boolean>(false);
 
   readonly showActionButton = input<boolean>(false);
@@ -63,6 +60,10 @@ export class PageToolbarComponent {
   readonly selectFilterValue = input<(number | string)[]>([]);
 
   readonly showViewMode = input<boolean>(false);
+  readonly viewItems: ZardToggleGroupItem[] = [
+    { value: "table", icon: "lucideList", ariaLabel: "Vista de tabla" },
+    { value: "cards", icon: "lucideLayoutGrid", ariaLabel: "Vista de tarjetas" },
+  ];
   readonly viewMode = input<"table" | "cards">("table");
 
   readonly back = output<void>();

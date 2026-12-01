@@ -1,33 +1,22 @@
-import {
-  Component,
-  inject,
-  effect,
-  DestroyRef,
-  AfterViewInit,
-  OnInit,
-  signal,
-  computed,
-} from "@angular/core";
+import { Component, inject, effect, DestroyRef, AfterViewInit, OnInit, signal, computed } from "@angular/core";
 
-import { MatCardModule } from "@angular/material/card";
-import { MatChipsModule } from "@angular/material/chips";
-import { MatFormFieldModule } from "@angular/material/form-field";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
-import { MatInputModule } from "@angular/material/input";
-import { MatButtonToggleModule } from "@angular/material/button-toggle";
 import { Router } from "@angular/router";
 import { toSignal } from "@angular/core/rxjs-interop";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
-import { MatToolbarModule } from "@angular/material/toolbar";
-import { PageToolbarComponent } from "../../../../../shared/components/page-toolbar/page-toolbar.component";
-import {
-  ActionsEnum,
-  PermissionsEnum,
-} from "../../../../../shared/utils/enums/permissions.enum";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { lucideLayoutGrid, lucideList, lucidePlus } from "@ng-icons/lucide";
+import { ZardBadgeComponent } from "@/shared/components/badge";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { ZardCardImports } from "@/shared/components/card/card.imports";
+import { ZardInputComponent } from "@/shared/components/input";
+import { ZardToggleGroupComponent, type ZardToggleGroupItem } from "@/shared/components/toggle-group";
+import { ActionsEnum, PermissionsEnum } from "../../../../../shared/utils/enums/permissions.enum";
 import { AccessControlService } from "../../../../../core/services/access-control.service";
 import { UserDto } from "../../../data/dtos/user.dto";
 import { UserListStore } from "../../../data/store/user-list.store";
 import { UsersTableComponent } from "../../components/users-table/users-table.component";
+import { PageToolbarComponent } from "../../../../../shared/components/page-toolbar/page-toolbar.component";
+import { EmptyStateComponent } from "../../../../../shared/components/empty-state/empty-state.component";
 import { UsersCardsComponent } from "../../components/users-cards/users-cards.component";
 
 @Component({
@@ -35,24 +24,23 @@ import { UsersCardsComponent } from "../../components/users-cards/users-cards.co
   templateUrl: "./users-list.component.html",
   standalone: true,
   imports: [
-    IconsModule,
-    MatToolbarModule,
-    PageToolbarComponent,
-    MatCardModule,
-    MatChipsModule,
-    MatFormFieldModule,
     ReactiveFormsModule,
-    MatInputModule,
-    MatButtonToggleModule,
+    PageToolbarComponent,
+    EmptyStateComponent,
     UsersTableComponent,
-    UsersCardsComponent
-],
+    UsersCardsComponent,
+  ],
 })
 export class UsersListComponent implements OnInit, AfterViewInit {
   private readonly router = inject(Router);
   private readonly accessControlService = inject(AccessControlService);
 
   readonly store = inject(UserListStore);
+
+  readonly viewItems: ZardToggleGroupItem[] = [
+    { value: "table", icon: "lucideList", ariaLabel: "Vista de tabla" },
+    { value: "cards", icon: "lucideLayoutGrid", ariaLabel: "Vista de tarjetas" },
+  ];
 
   readonly userFilter = new FormControl("");
   readonly filterValue = toSignal(this.userFilter.valueChanges, {

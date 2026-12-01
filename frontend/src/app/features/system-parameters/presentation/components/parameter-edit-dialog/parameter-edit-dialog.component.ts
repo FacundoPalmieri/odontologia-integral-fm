@@ -1,39 +1,32 @@
 import { Component, inject } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import {
-  MAT_DIALOG_DATA,
-  MatDialogModule,
-  MatDialogRef,
-} from "@angular/material/dialog";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from "@angular/forms";
-import { MatInputModule } from "@angular/material/input";
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 import { SystemParameterInterface } from "../../../data/interfaces/system-parameter.interface";
 import { SystemParameterUpdateDto } from "../../../data/dtos/system-parameter.dto";
+import { DIALOG_DATA } from "@/shared/services/dialog.service";
+import { ZardDialogRef } from "@/shared/components/dialog/dialog-ref";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { DialogCloseDirective } from "@/shared/directives/dialog-close.directive";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { ZardInputComponent } from "@/shared/components/input/input.component";
 
 @Component({
   selector: "app-parameter-edit-dialog",
   templateUrl: "./parameter-edit-dialog.component.html",
   imports: [
-    MatDialogModule,
-    MatButtonModule,
-    MatFormFieldModule,
     ReactiveFormsModule,
-    MatInputModule,
+    ZardInputComponent,
+    DialogCloseDirective,
+    ...ZardFieldImports,
+    ZardButtonComponent,
   ],
 })
 export class ParametersEditDialogComponent {
   systemParameterForm: FormGroup;
   data: { systemParameter: SystemParameterInterface };
-  dialogRef = inject(MatDialogRef<ParametersEditDialogComponent>);
+  dialogRef = inject(ZardDialogRef<ParametersEditDialogComponent>);
 
   constructor() {
-    this.data = inject(MAT_DIALOG_DATA);
+    this.data = inject(DIALOG_DATA);
     this.systemParameterForm = new FormGroup({
       id: new FormControl<number>(this.data.systemParameter.id, [
         Validators.required,

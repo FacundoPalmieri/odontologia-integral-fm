@@ -1,49 +1,40 @@
 import { Component, inject, signal } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import {
-  MAT_DIALOG_DATA,
-  MatDialogModule,
-  MatDialogRef,
-} from "@angular/material/dialog";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import {
-  FormArray,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from "@angular/forms";
-import { MatInputModule } from "@angular/material/input";
-import { MatSelectModule } from "@angular/material/select";
-import { MatIconModule } from "@angular/material/icon";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 import { PermissionService } from "../../../services/permission.service";
 import { ActionService } from "../../../services/action.service";
 import { RoleService } from "../../../services/role.service";
 import { ApiResponseInterface } from "../../../../../shared/interfaces/api-response.interface";
 import { RoleInterface } from "../../../data/interfaces/role.interface";
-import {
-  ActionInterface,
-  PermissionInterface,
-} from "../../../data/interfaces/permission.interface";
+import { ActionInterface, PermissionInterface } from "../../../data/interfaces/permission.interface";
+import { DIALOG_DATA } from "@/shared/services/dialog.service";
+import { ZardDialogRef } from "@/shared/components/dialog/dialog-ref";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { DialogCloseDirective } from "@/shared/directives/dialog-close.directive";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardInputComponent } from "@/shared/components/input/input.component";
+import { ZardSelectImports } from "@/shared/components/select/select.imports";
+import { ZardTooltipImports } from "@/shared/components/tooltip/tooltip.imports";
+import { lucideCircleX, lucidePlus, lucideShieldUser } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideCircleX, lucidePlus, lucideShieldUser })],
   selector: "app-role-edit-dialog",
   templateUrl: "./role-edit-dialog.component.html",
   standalone: true,
   imports: [
-    MatDialogModule,
-    MatButtonModule,
-    MatFormFieldModule,
     ReactiveFormsModule,
-    MatInputModule,
-    MatSelectModule,
-    IconsModule,
-    MatIconModule,
+    DialogCloseDirective,
+    ...ZardSelectImports,
+    NgIcon,
+    ...ZardTooltipImports,
+    ZardInputComponent,
+    ...ZardFieldImports,
+    ZardButtonComponent,
   ],
 })
 export class RoleEditDialogComponent {
-  dialogRef = inject(MatDialogRef<RoleEditDialogComponent>);
+  dialogRef = inject(ZardDialogRef<RoleEditDialogComponent>);
   permissionService = inject(PermissionService);
   actionService = inject(ActionService);
   roleService = inject(RoleService);
@@ -54,7 +45,7 @@ export class RoleEditDialogComponent {
   actions = signal<ActionInterface[]>([]);
 
   constructor() {
-    this.data = inject(MAT_DIALOG_DATA);
+    this.data = inject(DIALOG_DATA);
     this._loadData();
     this._loadForm();
     this._populatePermissionsList();

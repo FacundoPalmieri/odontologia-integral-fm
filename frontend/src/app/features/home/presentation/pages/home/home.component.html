@@ -1,250 +1,123 @@
 <div class="flex flex-col gap-4">
-  <div
-    class="bg-[linear-gradient(135deg,var(--mat-sys-primary)_0%,var(--mat-sys-secondary)_100%)] rounded-[var(--mat-sys-corner-medium)] px-6 py-8 md:px-10 md:py-12 shadow-[var(--mat-sys-level3)] relative overflow-hidden"
-  >
-    <div
-      class="absolute inset-0 opacity-5 pointer-events-none"
-      style="
-        background-image: url(&quot;data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.05'/%3E%3C/svg%3E&quot;);
-      "
-    ></div>
-    <div
-      class="relative z-10 flex justify-between items-center gap-6 flex-wrap"
-    >
-      <div class="flex-1 min-w-[300px]">
-        <h1
-          class="text-3xl md:text-4xl font-bold text-[var(--mat-sys-on-primary)] m-0 mb-2 leading-[1.2]"
-        >
-          {{ greeting() }}, {{ userData()?.person?.firstName }}
-        </h1>
-        <p
-          class="text-sm md:text-base text-[var(--mat-sys-on-primary)] opacity-90 m-0 font-medium capitalize"
-        >
-          {{ currentDate() }} • {{ currentTime() }}
-        </p>
-      </div>
-      <div>
-        <button mat-fab extended (click)="goToCalendar()">
-          <div class="flex items-center gap-2">
-            <i-tabler name="calendar"></i-tabler>
-            <span>Ir a mi Agenda</span>
-          </div>
-        </button>
-      </div>
+  <section class="bg-card flex flex-col gap-5 rounded-lg border p-6 md:flex-row md:items-center md:justify-between">
+    <div class="flex flex-col gap-1">
+      <p class="text-muted-foreground text-sm first-letter:uppercase">{{ currentDate() }} · {{ currentTime() }}</p>
+      <h1 class="text-2xl font-semibold tracking-tight md:text-3xl">{{ greeting() }}, {{ userData()?.person?.firstName }}</h1>
+      @if (shouldShowDentistInfo() && hasAvailability() !== false && !isLoadingTodayAppointments()) {
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <z-badge zType="secondary">
+            <ng-icon name="lucideCalendarClock" class="size-3.5" />
+            {{ todayCount() }} {{ todayCount() === 1 ? "turno" : "turnos" }} hoy
+          </z-badge>
+          @if (nextAppointment()) {
+            <z-badge zType="outline">
+              <ng-icon name="lucideClock" class="size-3.5" />
+              Próximo a las {{ nextAppointment()!.startTime.substring(0, 5) }}
+            </z-badge>
+          }
+        </div>
+      }
     </div>
-  </div>
+    <button z-button zSize="lg" class="self-start md:self-center" (click)="goToCalendar()">
+      <ng-icon name="lucideCalendar" />
+      Ir a mi agenda
+    </button>
+  </section>
 
   @if (shouldShowDentistInfo()) {
     @if (hasAvailability() === false) {
-      <mat-card appearance="outlined">
-        <mat-card-content>
+      <z-card>
+        <z-card-content>
           <app-no-work-schedule>
-            <button matButton="filled" (click)="goToAvailability()">
-              <div class="flex items-center gap-2">
-                <i-tabler name="settings"></i-tabler>
-                <span>Configurar disponibilidad</span>
-              </div>
+            <button z-button (click)="goToAvailability()">
+              <ng-icon name="lucideSettings" />
+              Configurar disponibilidad
             </button>
           </app-no-work-schedule>
-        </mat-card-content>
-      </mat-card>
+        </z-card-content>
+      </z-card>
     } @else {
-      <div
-        class="grid grid-cols-1 md:grid-cols-[repeat(auto-fit,minmax(400px,1fr))] items-start gap-4"
-      >
-        <mat-card
-          appearance="outlined"
-          class="flex flex-col justify-center min-h-[200px]"
-        >
-          <mat-card-content class="flex flex-col justify-center min-h-[200px]">
-            <app-card-icon-title
-              title="Próximo Turno"
-              subtitle="Tu siguiente cita programada"
-              icon="calendar-bolt"
-              backgroundColor="green"
-            ></app-card-icon-title>
-
+      <div class="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <z-card>
+          <z-card-header>
+            <app-card-icon-title title="Próximo turno" subtitle="Tu siguiente cita programada" icon="lucideCalendarClock" />
+          </z-card-header>
+          <z-card-content>
             @if (isLoadingTodayAppointments()) {
-              <div
-                class="flex flex-col items-center justify-center text-center py-10 px-5 gap-4"
-              >
-                <mat-spinner diameter="40"></mat-spinner>
-                <p class="text-sm text-[var(--mat-sys-on-surface-variant)] m-0">
-                  Cargando turnos...
-                </p>
+              <div class="divide-y rounded-lg border">
+                @for (_ of [1, 2]; track $index) {
+                  <div class="flex items-center justify-between gap-3 px-4 py-3">
+                    <z-skeleton class="h-4 w-24" />
+                    <z-skeleton class="h-4 w-32" />
+                  </div>
+                }
               </div>
             } @else if (nextAppointment()) {
-              <div class="flex flex-col p-0 gap-2 mt-4">
-                <div
-                  class="flex justify-between items-center py-2.5 px-3.5 bg-[var(--mat-sys-surface-container-low)] rounded-[var(--mat-sys-corner-medium)] transition-all duration-200"
-                >
-                  <div
-                    class="flex items-center gap-2 text-sm font-medium text-[var(--mat-sys-on-surface-variant)]"
-                  >
-                    <i-tabler
-                      name="clock"
-                      class="text-[20px] text-[var(--mat-sys-primary)]"
-                    ></i-tabler>
-                    <span>Horario</span>
-                  </div>
-                  <div
-                    class="text-sm font-semibold text-[var(--mat-sys-on-surface)] text-right"
-                  >
-                    {{ nextAppointment()!.startTime.substring(0, 5) }} -
-                    {{ nextAppointment()!.endTime.substring(0, 5) }}
-                  </div>
+              <dl class="divide-y rounded-lg border text-sm">
+                <div class="flex items-center justify-between gap-3 px-4 py-3">
+                  <dt class="text-muted-foreground flex items-center gap-2"><ng-icon name="lucideClock" class="size-4" />Horario</dt>
+                  <dd class="font-medium tabular-nums">{{ nextAppointment()!.startTime.substring(0, 5) }} - {{ nextAppointment()!.endTime.substring(0, 5) }}</dd>
                 </div>
-                <div
-                  class="flex justify-between items-center py-2.5 px-3.5 bg-[var(--mat-sys-surface-container-low)] rounded-[var(--mat-sys-corner-medium)] transition-all duration-200"
-                >
-                  <div
-                    class="flex items-center gap-2 text-sm font-medium text-[var(--mat-sys-on-surface-variant)]"
-                  >
-                    <i-tabler
-                      name="user"
-                      class="text-[20px] text-[var(--mat-sys-primary)]"
-                    ></i-tabler>
-                    <span>Paciente</span>
-                  </div>
-                  <div
-                    class="text-sm font-semibold text-[var(--mat-sys-on-surface)] text-right flex items-center"
-                  >
-                    <span class="truncate block max-w-[200px]">{{
-                      getSlotPatientName(nextAppointment()!)
-                    }}</span>
-                  </div>
+                <div class="flex items-center justify-between gap-3 px-4 py-3">
+                  <dt class="text-muted-foreground flex items-center gap-2"><ng-icon name="lucideUser" class="size-4" />Paciente</dt>
+                  <dd class="truncate font-medium">{{ getSlotPatientName(nextAppointment()!) }}</dd>
                 </div>
-              </div>
-            } @else {
-              <div
-                class="flex flex-col items-center justify-center text-center mt-6"
-              >
-                <i-tabler
-                  name="calendar-smile"
-                  class="text-[64px] text-[var(--mat-sys-on-surface-variant)] opacity-40"
-                ></i-tabler>
-                <h4
-                  class="text-lg font-semibold m-0 mb-2 mt-4 text-[var(--mat-sys-on-surface)]"
-                >
-                  No hay turnos próximos
-                </h4>
-                <p
-                  class="text-sm m-0 mb-6 text-[var(--mat-sys-on-surface-variant)] max-w-[300px]"
-                >
-                  Revisa tu calendario para más información
-                </p>
-                <button matButton="filled" (click)="goToCalendar()">
-                  <div class="flex items-center gap-2">
-                    <i-tabler name="calendar"></i-tabler>
-                    <span>Ver Agenda</span>
-                  </div>
+              </dl>
+              <div class="mt-4 flex justify-end">
+                <button z-button zType="ghost" (click)="goToAppointments()">
+                  Ir a gestión de turnos
+                  <ng-icon name="lucideArrowRight" />
                 </button>
               </div>
+            } @else {
+              <app-empty-state message="No hay turnos próximos" description="Revisá tu calendario para más información." />
             }
-          </mat-card-content>
-          @if (nextAppointment()) {
-            <mat-card-actions align="end">
-              <button matButton (click)="goToAppointments()">
-                <div class="flex items-center gap-2">
-                  <span>Ir a gestión de turnos</span>
-                  <i-tabler name="arrow-right"></i-tabler>
-                </div>
-              </button>
-            </mat-card-actions>
-          }
-        </mat-card>
+          </z-card-content>
+        </z-card>
 
-        <mat-card
-          appearance="outlined"
-          class="flex flex-col justify-center min-h-[200px]"
-        >
-          <mat-card-content class="flex flex-col justify-center min-h-[200px]">
-            <app-card-icon-title
-              title="Turnos de Hoy"
-              subtitle="Agenda del día actual"
-              icon="calendar-time"
-              backgroundColor="orange"
-            ></app-card-icon-title>
+        <z-card>
+          <z-card-header>
+            <app-card-icon-title title="Turnos de hoy" subtitle="Agenda del día actual" icon="lucideCalendarDays" />
+          </z-card-header>
+          <z-card-content>
             @if (isLoadingTodayAppointments()) {
-              <div
-                class="flex flex-col items-center justify-center text-center py-10 px-5 gap-4"
-              >
-                <mat-spinner diameter="40"></mat-spinner>
-                <p class="text-sm text-[var(--mat-sys-on-surface-variant)] m-0">
-                  Cargando turnos...
-                </p>
-              </div>
+              <div class="overflow-hidden rounded-lg border"><app-table-skeleton [columns]='["w-24","w-40"]' [avatar]="false" [rows]="4" /></div>
             } @else if (todayAppointments().length > 0) {
-              <div class="flex flex-col gap-4 mt-4">
-                <div
-                  class="flex flex-col rounded-[var(--mat-sys-corner-medium)] overflow-hidden border border-[var(--mat-sys-outline-variant)]"
-                >
-                  <div
-                    class="hidden md:grid grid-cols-[140px_1fr] gap-3 py-3 px-4 bg-[var(--mat-sys-surface-container)] text-xs font-bold uppercase tracking-[0.5px] text-[var(--mat-sys-on-surface-variant)] border-b-2 border-[var(--mat-sys-outline-variant)]"
-                  >
-                    <div class="flex items-center">Horario</div>
-                    <div class="flex items-center">Paciente</div>
-                  </div>
-                  <div class="flex flex-col">
-                    @for (slot of todayAppointments(); track slot.startTime) {
-                      <div
-                        class="grid grid-cols-1 md:grid-cols-[140px_1fr] gap-3 p-3 md:p-4 border-l-4 border-transparent border-b border-[var(--mat-sys-outline-variant)] transition-all duration-200 bg-[var(--mat-sys-surface)] last:border-b-0 hover:bg-[var(--mat-sys-surface-container-low)]"
-                      >
-                        <div
-                          class="flex items-center justify-start md:justify-start gap-2"
-                        >
-                          <i-tabler
-                            name="clock"
-                            class="text-[18px] text-[var(--mat-sys-primary)] shrink-0"
-                          ></i-tabler>
-                          <span
-                            class="text-sm font-semibold text-[var(--mat-sys-on-surface)]"
-                          >
-                            {{ slot.startTime.substring(0, 5) }} -
-                            {{ slot.endTime.substring(0, 5) }}
-                          </span>
+              <div class="overflow-hidden rounded-lg border">
+                <table cdk-table [dataSource]="todayAppointments()">
+                  <ng-container cdkColumnDef="time">
+                    <th cdk-header-cell *cdkHeaderCellDef>Horario</th>
+                    <td cdk-cell *cdkCellDef="let slot" class="font-medium tabular-nums">
+                      {{ slot.startTime.substring(0, 5) }} - {{ slot.endTime.substring(0, 5) }}
+                    </td>
+                  </ng-container>
+
+                  <ng-container cdkColumnDef="patient">
+                    <th cdk-header-cell *cdkHeaderCellDef>Paciente</th>
+                    <td cdk-cell *cdkCellDef="let slot">
+                      @if (slot.appointment) {
+                        <div class="flex items-center gap-3">
+                          <z-avatar [zSrc]="''" [zAlt]="getSlotPatientName(slot)" [zFallback]="initials(slot)" zSize="sm" />
+                          <span class="font-medium">{{ getSlotPatientName(slot) }}</span>
                         </div>
-                        <div
-                          class="flex items-center justify-start md:justify-start"
-                        >
-                          <div class="flex items-center gap-3 w-full">
-                            <i-tabler
-                              [name]="slot.appointment ? 'user' : 'lock'"
-                              class="text-[20px] text-[var(--mat-sys-on-surface-variant)] shrink-0"
-                            ></i-tabler>
-                            <span
-                              class="text-sm font-semibold text-[var(--mat-sys-on-surface)] whitespace-nowrap overflow-hidden text-ellipsis"
-                              >{{ getSlotPatientName(slot) }}</span
-                            >
-                          </div>
-                        </div>
-                      </div>
-                    }
-                  </div>
-                </div>
+                      } @else {
+                        <span class="text-muted-foreground flex items-center gap-2">
+                          <ng-icon name="lucideLock" class="size-4" />
+                          {{ getSlotPatientName(slot) }}
+                        </span>
+                      }
+                    </td>
+                  </ng-container>
+
+                  <tr cdk-header-row *cdkHeaderRowDef="columns"></tr>
+                  <tr cdk-row *cdkRowDef="let row; columns: columns"></tr>
+                </table>
               </div>
             } @else {
-              <div
-                class="flex flex-col items-center justify-center text-center mt-6"
-              >
-                <i-tabler
-                  name="calendar-stats"
-                  class="text-[64px] text-[var(--mat-sys-on-surface-variant)] opacity-40"
-                ></i-tabler>
-                <h4
-                  class="text-lg font-semibold m-0 mb-2 mt-4 text-[var(--mat-sys-on-surface)]"
-                >
-                  Sin turnos para hoy
-                </h4>
-                <p
-                  class="text-sm m-0 mb-6 text-[var(--mat-sys-on-surface-variant)] max-w-[300px]"
-                >
-                  Disfrutá tu día libre
-                </p>
-              </div>
+              <app-empty-state message="Sin turnos para hoy" description="Disfrutá tu día libre." />
             }
-          </mat-card-content>
-        </mat-card>
+          </z-card-content>
+        </z-card>
       </div>
     }
   }

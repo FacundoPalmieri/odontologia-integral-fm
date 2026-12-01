@@ -1,18 +1,5 @@
 import { Component, inject, OnInit, signal } from "@angular/core";
-import {
-  AbstractControl,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  ValidationErrors,
-  ValidatorFn,
-  Validators,
-} from "@angular/forms";
-import { MatButtonModule } from "@angular/material/button";
-import { MatCardModule } from "@angular/material/card";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
-import { MatIconModule } from "@angular/material/icon";
+import { AbstractControl, FormControl, FormGroup, ReactiveFormsModule, ValidationErrors, ValidatorFn, Validators } from "@angular/forms";
 import { Subscription } from "rxjs";
 import { ActivatedRoute } from "@angular/router";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
@@ -21,19 +8,26 @@ import { ApiResponseInterface } from "../../../../../shared/interfaces/api-respo
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
 import { AuthService } from "../../../services/auth.service";
 import { ResetPasswordInterface } from "../../../data/interfaces/auth.interface";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardCardImports } from "@/shared/components/card/card.imports";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardInputComponent } from "@/shared/components/input/input.component";
+import { lucideEye, lucideEyeOff } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideEye, lucideEyeOff })],
   selector: "app-password-recovery",
   templateUrl: "./password-recovery.component.html",
   styleUrls: ["./password-recovery.component.scss"],
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    MatButtonModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatIconModule,
+    ...ZardCardImports,
+    NgIcon,
+    ZardInputComponent,
+    ...ZardFieldImports,
+    ZardButtonComponent,
   ],
 })
 export class PasswordRecoveryComponent implements OnInit {

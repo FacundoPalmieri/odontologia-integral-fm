@@ -26,18 +26,18 @@
       gap: 0.5rem; // Reducido de 0.75rem
       font-size: 1.75rem; // Reducido de 2rem
       font-weight: 600;
-      color: var(--mat-sys-on-surface);
+      color: var(--foreground);
       margin: 0 0 0.5rem 0; // Reducido de 0.75rem
 
       .title-icon {
-        color: var(--mat-sys-primary);
+        color: var(--primary);
         font-size: 2rem; // Reducido de 2.5rem
       }
     }
 
     .selection-subtitle {
       font-size: 1rem; // Reducido de 1.125rem
-      color: var(--mat-sys-on-surface-variant);
+      color: var(--muted-foreground);
       margin: 0;
     }
   }
@@ -55,13 +55,13 @@
       gap: 0.5rem;
       font-size: 1.25rem; // Reducido de 1.5rem
       font-weight: 600;
-      color: var(--mat-sys-on-surface);
+      color: var(--foreground);
       margin: 0 0 1rem 0; // Reducido de 1.5rem
       padding-bottom: 0.5rem; // Reducido de 0.75rem
-      border-bottom: 2px solid var(--mat-sys-outline-variant);
+      border-bottom: 2px solid var(--border);
 
       .specialty-icon {
-        color: var(--mat-sys-primary);
+        color: var(--primary);
         font-size: 1.5rem; // Reducido de 1.75rem
       }
     }
@@ -77,9 +77,9 @@
   }
 
   .dentist-card {
-    background: var(--mat-sys-surface-container-low);
+    background: var(--card);
     border: 2px solid transparent;
-    border-radius: var(--mat-sys-corner-large);
+    border-radius: var(--radius-xl);
     padding: 1rem; // Reducido de 1.5rem
     cursor: pointer;
     transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -87,8 +87,8 @@
     text-align: left;
 
     &:hover {
-      background: var(--mat-sys-surface-container);
-      border-color: var(--mat-sys-primary);
+      background: var(--muted);
+      border-color: var(--primary);
       box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08); // Reducido para efecto más sutil
 
       .card-arrow {
@@ -111,14 +111,14 @@
       width: 48px; // Reducido de 56px
       height: 48px; // Reducido de 56px
       border-radius: 50%;
-      background: var(--mat-sys-primary-container);
+      background: var(--accent);
       display: flex;
       align-items: center;
       justify-content: center;
 
       .avatar-icon {
         font-size: 1.75rem; // Reducido de 2rem
-        color: var(--mat-sys-on-primary-container);
+        color: var(--accent-foreground);
       }
     }
 
@@ -129,7 +129,7 @@
       .dentist-name {
         font-size: 1rem; // Reducido de 1.125rem
         font-weight: 600;
-        color: var(--mat-sys-on-surface);
+        color: var(--foreground);
         margin: 0 0 0.25rem 0;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -138,7 +138,7 @@
 
       .dentist-specialty {
         font-size: 0.8125rem; // Reducido de 0.875rem
-        color: var(--mat-sys-on-surface-variant);
+        color: var(--muted-foreground);
         margin: 0;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -149,7 +149,7 @@
     .card-arrow {
       flex-shrink: 0;
       font-size: 1.25rem; // Reducido de 1.5rem
-      color: var(--mat-sys-on-surface-variant);
+      color: var(--muted-foreground);
       transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     }
   }
@@ -160,7 +160,7 @@
     align-items: center;
     justify-content: center;
     padding: 3rem 2rem; // Reducido de 4rem
-    color: var(--mat-sys-on-surface-variant);
+    color: var(--muted-foreground);
     text-align: center;
 
     .no-dentists-icon {
@@ -182,8 +182,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1.5rem;
-  background: var(--mat-sys-surface-container-low);
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
   gap: 1rem;
 
   .back-to-selection-btn {
@@ -203,19 +203,19 @@
     align-items: center;
     gap: 0.5rem;
     padding: 0.5rem 1rem;
-    background: var(--mat-sys-primary-container);
-    border-radius: var(--mat-sys-corner-full);
+    background: var(--accent);
+    border-radius: 9999px;
     flex-shrink: 0;
 
     .dentist-icon {
-      color: var(--mat-sys-on-primary-container);
+      color: var(--accent-foreground);
       font-size: 1.25rem;
     }
 
     .dentist-name {
       font-size: 0.875rem;
       font-weight: 600;
-      color: var(--mat-sys-on-primary-container);
+      color: var(--accent-foreground);
       white-space: nowrap;
     }
   }

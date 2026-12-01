@@ -1,0 +1,17 @@
+<span class="text-muted-foreground">Filas por página</span>
+<z-select class="w-20" [zValue]="size()" (zSelectionChange)="resize($any($event))">
+  @for (option of pageSizeOptions(); track option) {
+    <z-select-item [zValue]="option">{{ option }}</z-select-item>
+  }
+</z-select>
+<span class="text-muted-foreground tabular-nums">{{ range() }}</span>
+<div class="flex items-center gap-1">
+  @if (showFirstLastButtons()) {
+    <button z-button zType="outline" zSize="icon-sm" aria-label="Primera página" [zDisabled]="pageIndex() === 0" (click)="go(0)"><ng-icon name="lucideChevronsLeft" /></button>
+  }
+  <button z-button zType="outline" zSize="icon-sm" aria-label="Página anterior" [zDisabled]="pageIndex() === 0" (click)="go(pageIndex() - 1)"><ng-icon name="lucideChevronLeft" /></button>
+  <button z-button zType="outline" zSize="icon-sm" aria-label="Página siguiente" [zDisabled]="pageIndex() >= pages() - 1" (click)="go(pageIndex() + 1)"><ng-icon name="lucideChevronRight" /></button>
+  @if (showFirstLastButtons()) {
+    <button z-button zType="outline" zSize="icon-sm" aria-label="Última página" [zDisabled]="pageIndex() >= pages() - 1" (click)="go(pages() - 1)"><ng-icon name="lucideChevronsRight" /></button>
+  }
+</div>

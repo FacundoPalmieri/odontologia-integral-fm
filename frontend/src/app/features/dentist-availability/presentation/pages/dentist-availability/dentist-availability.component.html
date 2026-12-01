@@ -9,89 +9,79 @@
 </app-page-toolbar>
 
 @if (isLoading()) {
-  <mat-card appearance="outlined" class="mt-4">
-    <mat-card-content class="p-8">
-      <div class="flex flex-col items-center justify-center gap-4 py-8">
-        <mat-spinner diameter="60"></mat-spinner>
-        <p class="text-center max-w-md">Cargando disponibilidad laboral...</p>
+  <div class="table-card mt-4 divide-y">
+    @for (_ of [1, 2, 3, 4, 5, 6, 7]; track $index) {
+      <div class="flex items-center gap-5 p-4">
+        <z-skeleton class="h-6 w-44" />
+        <z-skeleton class="h-9 w-56" />
+        <z-skeleton class="h-9 w-40" />
+        <z-skeleton class="h-9 w-28" />
       </div>
-    </mat-card-content>
-  </mat-card>
+    }
+  </div>
 } @else {
-  <mat-card appearance="outlined" class="mt-4">
-    <mat-tab-group [(selectedIndex)]="selectedTabIndex">
-      <mat-tab>
-        <ng-template mat-tab-label>
-          <div class="flex items-center gap-2">
-            <i-tabler name="calendar-week"></i-tabler>
-            <span>Horario semanal</span>
+  <z-tab-group class="mt-4" [(zSelectedIndex)]="selectedTabIndex">
+    <z-tab label="Horario semanal" zIcon="lucideCalendarDays">
+      <div class="flex flex-col gap-4 pt-4">
+        @if (hasSpecificDaysConfiguration()) {
+          <div class="bg-muted text-muted-foreground flex items-start gap-2 rounded-lg border p-4 text-sm">
+            <ng-icon name="lucideInfo" class="mt-0.5 size-4 shrink-0" />
+            <p>
+              No podés configurar un horario semanal porque ya tenés días específicos. Eliminá todos los días
+              específicos para poder usarlo.
+            </p>
           </div>
-        </ng-template>
-        <div class="p-4 flex flex-col gap-2">
-          @if (hasSpecificDaysConfiguration()) {
-            <div class="flex items-start gap-2 p-4 mb-2 rounded-[var(--mat-sys-corner-large)] bg-[var(--mat-sys-tertiary-container)] text-[var(--mat-sys-on-tertiary-container)]">
-              <i-tabler name="info-circle"></i-tabler>
-              <p class="text-sm">
-                No puedes configurar horario semanal porque ya tienes días
-                específicos configurados. Elimina todos los días específicos
-                para poder configurar un horario semanal.
-              </p>
-            </div>
-          }
+        } @else {
+          <p class="text-muted-foreground text-sm">
+            Activá los días que atendés y definí el horario de cada uno. Desde el menú ⋯ podés copiar un día al resto de la semana.
+          </p>
+        }
+        <div class="table-card divide-y">
           @for (control of weeklyAvailability.controls; track control) {
             <app-day-schedule
               [group]="$any(control)"
               [title]="getDayLabel(control.get('dayName')?.value)"
-              [expanded]="openDay() === control"
-              (toggled)="onToggle(control, $event)"
-              [showCopy]="true"
-              (copyToAll)="copyToActiveDays(control)"
+              (copyTo)="copyTo(control, $event)"
             ></app-day-schedule>
           }
         </div>
-      </mat-tab>
+      </div>
+    </z-tab>
 
-      <mat-tab>
-        <ng-template mat-tab-label>
-          <div class="flex items-center gap-2">
-            <i-tabler name="calendar-event"></i-tabler>
-            <span>Días específicos</span>
+    <z-tab label="Días específicos" zIcon="lucideCalendarDays">
+      <div class="flex flex-col gap-4 pt-4">
+        @if (hasWeeklyConfiguration()) {
+          <div class="bg-muted text-muted-foreground flex items-start gap-2 rounded-lg border p-4 text-sm">
+            <ng-icon name="lucideInfo" class="mt-0.5 size-4 shrink-0" />
+            <p>
+              No podés agregar días específicos porque ya tenés un horario semanal. Desactivá todos los días del
+              horario semanal para poder agregarlos.
+            </p>
           </div>
-        </ng-template>
-        <div class="p-4 flex flex-col gap-2">
-          @if (hasWeeklyConfiguration()) {
-            <div class="flex items-start gap-2 p-4 mb-2 rounded-[var(--mat-sys-corner-large)] bg-[var(--mat-sys-tertiary-container)] text-[var(--mat-sys-on-tertiary-container)]">
-              <i-tabler name="info-circle"></i-tabler>
-              <p class="text-sm">
-                No puedes agregar días específicos porque ya tienes un horario
-                semanal configurado. Desmarca todos los días del horario
-                semanal para poder agregar días específicos.
-              </p>
-            </div>
-          } @else {
-            <div class="flex justify-end mb-2">
-              <button matButton="outlined" type="button" (click)="addSpecificDay()">
-                <div class="flex items-center gap-2">
-                  <i-tabler name="plus"></i-tabler>
-                  <span>Agregar día</span>
-                </div>
-              </button>
-            </div>
-          }
-          @for (control of specificDays.controls; track control; let i = $index) {
-            <app-day-schedule
-              [group]="$any(control)"
-              [minDate]="minDate"
-              [expanded]="openDay() === control"
-              (toggled)="onToggle(control, $event)"
-              [removable]="true"
-              (remove)="removeSpecificDay(i)"
-            ></app-day-schedule>
-          } @empty {
-            <div class="text-center py-8">No hay días específicos configurados.</div>
-          }
-        </div>
-      </mat-tab>
-    </mat-tab-group>
-  </mat-card>
+        } @else {
+          <div class="flex items-center justify-between gap-4">
+            <p class="text-muted-foreground text-sm">Fechas puntuales con un horario propio.</p>
+            <button z-button zType="outline" type="button" (click)="addSpecificDay()">
+              <ng-icon name="lucidePlus" />
+              Agregar día
+            </button>
+          </div>
+        }
+        @if (specificDays.controls.length) {
+          <div class="table-card divide-y">
+            @for (control of specificDays.controls; track control; let i = $index) {
+              <app-day-schedule
+                [group]="$any(control)"
+                [minDate]="minDate"
+                [removable]="true"
+                (remove)="removeSpecificDay(i)"
+              ></app-day-schedule>
+            }
+          </div>
+        } @else {
+          <app-empty-state message="No hay días específicos configurados" />
+        }
+      </div>
+    </z-tab>
+  </z-tab-group>
 }

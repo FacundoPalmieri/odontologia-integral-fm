@@ -1,16 +1,10 @@
-import {
-  Component,
-  ChangeDetectionStrategy,
-  input,
-  output,
-  signal,
-  computed,
-} from "@angular/core";
-import { MatPaginatorModule, PageEvent } from "@angular/material/paginator";
+import { Component, ChangeDetectionStrategy, input, output, signal, computed } from "@angular/core";
 import { PatientDto } from "../../../data/dtos/patient.dto";
 import { PatientCardComponent } from "../patient-card/patient-card.component";
 import { SkeletonCardComponent } from "../../../../../shared/components/skeleton-card/skeleton-card.component";
 import { EmptyStateComponent } from "../../../../../shared/components/empty-state/empty-state.component";
+import { PageEvent } from "@/shared/components/app-table";
+import { AppPaginator } from "@/shared/components/app-table/app-paginator.component";
 
 @Component({
   selector: "app-patients-cards",
@@ -37,20 +31,25 @@ import { EmptyStateComponent } from "../../../../../shared/components/empty-stat
       </div>
 
       @if (!isLoading()) {
-        <mat-paginator
-          class="mt-4 rounded-[var(--mat-sys-corner-medium)]"
+        <app-paginator
+          class="mt-2 !border-t-0 !px-0"
           [length]="patients().length"
           [pageSize]="12"
           [pageSizeOptions]="[12, 24, 36]"
-          showFirstLastButtons="true"
+          [showFirstLastButtons]="true"
           aria-label="Seleccionar página de pacientes"
           (page)="onPage($event)"
-        ></mat-paginator>
+        ></app-paginator>
       }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PatientCardComponent, SkeletonCardComponent, MatPaginatorModule, EmptyStateComponent],
+  imports: [
+    PatientCardComponent,
+    SkeletonCardComponent,
+    EmptyStateComponent,
+    AppPaginator,
+  ],
 })
 export class PatientsCardsComponent {
   readonly patients = input.required<PatientDto[]>();

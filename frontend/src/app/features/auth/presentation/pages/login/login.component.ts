@@ -1,52 +1,37 @@
-import {
-  Component,
-  computed,
-  inject,
-  OnDestroy,
-  signal,
-} from "@angular/core";
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from "@angular/forms";
-import { MatButtonModule } from "@angular/material/button";
-import { MatCardModule } from "@angular/material/card";
-import { MatCheckboxModule } from "@angular/material/checkbox";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
-import { MatIconModule } from "@angular/material/icon";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
-import {
-  LoginInterface,
-  UserDataInterface,
-} from "../../../data/interfaces/auth.interface";
+import { LucideIconPipe } from "@/shared/pipes/lucide-icon.pipe";
+import { Component, computed, inject, OnDestroy, signal } from "@angular/core";
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
+import { LoginInterface, UserDataInterface } from "../../../data/interfaces/auth.interface";
 import { LoaderService } from "../../../../../core/services/loader.service";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
 import { ApiResponseInterface } from "../../../../../shared/interfaces/api-response.interface";
-import { Router } from "@angular/router";
+import { Router, RouterLink } from "@angular/router";
 import { Subject, takeUntil } from "rxjs";
-import { ThemeService } from "../../../../../core/services/theme.service";
+import { EDarkModes, ZardDarkMode } from "@/shared/services/dark-mode";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
 import { AuthService } from "../../../services/auth.service";
 import { LocalStorageService } from "../../../../../shared/services/local-storage.service";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardInputComponent } from "@/shared/components/input/input.component";
+import { lucideArrowLeft, lucideCheck, lucideStethoscope } from "@ng-icons/lucide";
 
 
 @Component({
+  viewProviders: [provideIcons({ lucideArrowLeft, lucideCheck, lucideStethoscope })],
   selector: "app-login",
   templateUrl: "./login.component.html",
   standalone: true,
   imports: [
+    RouterLink,
+    LucideIconPipe,
     ReactiveFormsModule,
-    MatButtonModule,
-    MatCardModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatCheckboxModule,
-    MatIconModule,
-    IconsModule
-],
+    ZardInputComponent,
+    NgIcon,
+    ...ZardFieldImports,
+    ZardButtonComponent,
+  ],
 })
 export class LoginComponent implements OnDestroy {
   private readonly _destroy$ = new Subject<void>();
@@ -55,7 +40,7 @@ export class LoginComponent implements OnDestroy {
   private readonly loaderService = inject(LoaderService);
   private readonly snackbarService = inject(SnackbarService);
   private readonly router = inject(Router);
-  private readonly themeService = inject(ThemeService);
+  private readonly darkMode = inject(ZardDarkMode);
   loginForm: FormGroup;
   forgotPasswordForm: FormGroup;
   hidePassword = signal(true);
@@ -63,7 +48,7 @@ export class LoginComponent implements OnDestroy {
   resetPasswordSent = signal(false);
 
   isDarkTheme = computed(() => {
-    return this.themeService.currentTheme().id.includes("dark");
+    return this.darkMode.themeMode() === EDarkModes.DARK;
   });
 
   logoPath = computed(() => {

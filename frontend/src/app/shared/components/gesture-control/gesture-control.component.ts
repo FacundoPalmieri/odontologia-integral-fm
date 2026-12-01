@@ -1,29 +1,20 @@
-import {
-  Component,
-  OnInit,
-  OnDestroy,
-  ViewChild,
-  ElementRef,
-  inject,
-} from "@angular/core";
+import { Component, OnInit, OnDestroy, ViewChild, ElementRef, inject } from "@angular/core";
 import { CommonModule } from "@angular/common";
-import { MatButtonModule } from "@angular/material/button";
-import { MatIconModule } from "@angular/material/icon";
-import { MatTooltipModule } from "@angular/material/tooltip";
 import { Router, NavigationEnd } from "@angular/router";
 import { filter } from "rxjs/operators";
 import { HandTrackingService } from "../../services/hand-tracking.service";
 import { IconsModule } from "../../../core/modules/tabler-icons.module";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardTooltipImports } from "@/shared/components/tooltip/tooltip.imports";
 
 @Component({
   selector: "app-gesture-control",
   standalone: true,
   imports: [
     CommonModule,
-    MatButtonModule,
-    MatIconModule,
-    MatTooltipModule,
     IconsModule,
+    ...ZardTooltipImports,
+    ZardButtonComponent,
   ],
   templateUrl: "./gesture-control.component.html",
   styleUrl: "./gesture-control.component.scss",

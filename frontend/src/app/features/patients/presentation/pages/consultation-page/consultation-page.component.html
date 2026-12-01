@@ -1,11 +1,11 @@
 <div class="fixed bottom-8 right-8 z-[99]">
   <button
-    matFab extended
+    z-button zSize="lg"
     (click)="finishConsultation()"
-    class="!shadow-2xl !bg-[var(--mat-sys-secondary)] !text-[var(--mat-sys-on-secondary)] font-semibold text-base"
+    class="!shadow-2xl !bg-primary !text-[var(--primary-foreground)] font-semibold text-base"
   >
     <span class="flex items-center gap-2">
-      <i-tabler name="circle-check"></i-tabler>
+      <ng-icon name="lucideCircleCheck" />
       Finalizar consulta
     </span>
   </button>
@@ -24,40 +24,31 @@
     (consultationChange)="onConsultationChange($event)"
   />
 
-  <!-- Odontogram: full-width expansion panel -->
-  <mat-expansion-panel [expanded]="false" class="!shadow-none">
-    <mat-expansion-panel-header
-      collapsedHeight="80px"
-      expandedHeight="80px"
-      class="!p-4"
-    >
-      <mat-panel-title class="[&_.card-header]:!mb-0 !flex !flex-row !justify-between !items-center !w-full">
+  <!-- Odontogram: collapsible panel -->
+  <div z-collapsible class="bg-card rounded-lg border">
+    <div class="flex items-center gap-2 pr-3">
+      <button type="button" z-collapsible-trigger class="group flex flex-1 items-center gap-3 p-4 text-left">
         <app-card-icon-title
           [title]="'Odontograma Interactivo'"
           [subtitle]="'Revisá el estado dental del paciente'"
           [icon]="'dental'"
-          [backgroundColor]="'green'"
         />
-        <button
-          mat-icon-button
-          (click)="$event.stopPropagation(); openOdontogramDialog()"
-          matTooltip="Ver odontograma ampliado"
-          class="mr-2"
-          aria-label="Ver odontograma ampliado"
-        >
-          <i-tabler name="maximize"></i-tabler>
-        </button>
-      </mat-panel-title>
-    </mat-expansion-panel-header>
-
-    <div class="overflow-x-auto">
-      <app-odontogram
-        [odontogram]="odontogram()"
-        (changed)="odontogram.set($event)"
-        [showDateSelector]="false"
-      />
+        <ng-icon name="lucideChevronDown" class="text-muted-foreground ml-auto transition-transform duration-200 group-data-[state=open]:rotate-180" />
+      </button>
+      <button z-button zType="ghost" zSize="icon" (click)="openOdontogramDialog()" zTooltip="Ver odontograma ampliado" aria-label="Ver odontograma ampliado">
+        <ng-icon name="lucideMaximize" />
+      </button>
     </div>
-  </mat-expansion-panel>
+    <z-collapsible-content>
+      <div class="overflow-x-auto px-4 pb-4">
+        <app-odontogram
+          [odontogram]="odontogram()"
+          (changed)="odontogram.set($event)"
+          [showDateSelector]="false"
+        />
+      </div>
+    </z-collapsible-content>
+  </div>
 
   <!-- Treatments the patient has open -->
   <app-treatments-table [treatments]="clinicalContext()?.treatmentInstances ?? []" />

@@ -1,70 +1,20 @@
-<h2 mat-dialog-title class="!p-4 !flex items-center gap-2">
-  <i-tabler
-    [name]="appointmentId ? 'calendar-event' : 'calendar-plus'"
-    class="text-[var(--mat-sys-primary)]"
-  ></i-tabler>
+<h2 class="dialog-title">
+  <ng-icon [name]="(appointmentId ? 'calendar-event' : 'calendar-plus') | lucideIcon" class="text-primary" />
   <span>{{ appointmentId ? "Reprogramar turno" : "Nuevo turno" }}</span>
 </h2>
 
-<mat-dialog-content class="dialog-content">
+<div class="dialog-content flex-1 overflow-y-auto">
   @if (idDentist) {
     <div class="dentist-view">
       @if (!idPatient) {
-        <mat-form-field appearance="outline" class="patient-search-field">
-          <mat-label>Buscar paciente</mat-label>
-          <input
-            type="text"
-            matInput
-            [formControl]="patientSearchControl"
-            [matAutocomplete]="auto"
-            placeholder="Nombre, apellido o DNI (mín. 3 caracteres)"
-          />
-          @if (selectedPatient()) {
-            <button
-              matSuffix
-              matIconButton
-              aria-label="Limpiar"
-              (click)="
-                patientSearchControl.setValue(''); selectedPatient.set(null)
-              "
-              matTooltip="Limpiar búsqueda"
-            >
-              <i-tabler name="xbox-x" class="text-red-500"></i-tabler>
-            </button>
-          }
-
-          <i-tabler matSuffix name="search" class="mx-4"></i-tabler>
-
-          <mat-autocomplete
-            #auto="matAutocomplete"
-            [displayWith]="displayPatient.bind(this)"
-            (optionSelected)="onPatientSelected($event.option.value)"
-          >
-            @if (filteredPatients().length === 0 && isSearchValueValid()) {
-              <mat-option disabled>
-                <i-tabler name="user-off" class="no-results-icon"></i-tabler>
-                No se encontraron pacientes
-              </mat-option>
-            }
-            @for (patient of filteredPatients(); track patient.person.id) {
-              <mat-option [value]="patient">
-                <div class="patient-option">
-                  <div class="patient-name">
-                    {{ patient.person.firstName }} {{ patient.person.lastName }}
-                  </div>
-                  <div class="patient-dni">DNI: {{ patient.person.dni }}</div>
-                </div>
-              </mat-option>
-            }
-          </mat-autocomplete>
-        </mat-form-field>
+        <z-field class="patient-search-field mb-4">
+          <label z-field-label>Buscar paciente</label>
+          <app-patient-search class="w-full" placeholder="Nombre, apellido o DNI (mín. 3 caracteres)" [keepSelection]="true" (patientSelected)="onPatientSelected($event)" />
+        </z-field>
       } @else {
         <div class="selected-patient-info p-4 rounded-lg">
           <div class="flex items-center gap-2 mb-2">
-            <i-tabler
-              name="user"
-              class="text-[var(--mat-sys-primary)]"
-            ></i-tabler>
+            <ng-icon name="lucideUser" class="text-primary" />
             <span class="font-medium">Paciente</span>
           </div>
           @if (selectedPatient()) {
@@ -72,7 +22,7 @@
               {{ selectedPatient()!.person.firstName }}
               {{ selectedPatient()!.person.lastName }}
             </div>
-            <div class="text-sm text-[var(--mat-sys-on-surface-variant)]">
+            <div class="text-sm text-muted-foreground">
               DNI: {{ selectedPatient()!.person.dni }}
             </div>
           }
@@ -80,41 +30,43 @@
       }
 
       @if (appointmentId) {
-        <mat-form-field appearance="outline" class="w-full mb-2">
-          <mat-label>Motivo de la reprogramación</mat-label>
-          <textarea
-            matInput
+        <z-field class="w-full mb-2">
+          <label z-field-label>Motivo de la reprogramación</label>
+          <textarea z-textarea
+            
             [formControl]="observationControl"
             required
           ></textarea>
           @if (observationControl.invalid && observationControl.touched) {
-            <mat-error>El motivo de la reprogramación es obligatorio</mat-error>
+            <z-field-error>El motivo de la reprogramación es obligatorio</z-field-error>
           }
-        </mat-form-field>
+        </z-field>
       }
 
       <div class="week-selector-container pb-4">
         <h3 class="month-year">{{ currentMonthYear }}</h3>
 
         @if (isLoadingWeek()) {
-          <div class="loading-container">
-            <mat-spinner diameter="40"></mat-spinner>
-          </div>
+          <div class="flex items-center justify-between gap-2 py-2">
+              @for (_ of [1, 2, 3, 4, 5, 6, 7]; track $index) {
+                <z-skeleton class="h-14 w-12 rounded-xl" />
+              }
+            </div>
         } @else {
           <div class="week-navigation">
             <button
-              matIconButton
+              z-button zType="ghost" zSize="icon"
               (click)="previousWeek()"
               class="nav-btn"
               aria-label="Semana anterior"
             >
-              <i-tabler name="chevron-left"></i-tabler>
+              <ng-icon name="lucideChevronLeft" />
             </button>
 
             <div class="week-days">
               @for (day of weekDays(); track day.day) {
                 <button
-                  matIconButton
+                  z-button zType="ghost" zSize="icon"
                   class="day-circle"
                   [class.selected]="isSelectedDay(day)"
                   [disabled]="!isDayAvailable(day)"
@@ -129,12 +81,12 @@
             </div>
 
             <button
-              matIconButton
+              z-button zType="ghost" zSize="icon"
               (click)="nextWeek()"
               class="nav-btn"
               aria-label="Semana siguiente"
             >
-              <i-tabler name="chevron-right"></i-tabler>
+              <ng-icon name="lucideChevronRight" />
             </button>
           </div>
         }
@@ -143,44 +95,45 @@
       @if (selectedDay()) {
         <div class="slots-container">
           <div class="slots-header mb-2">
-            <i-tabler name="clock"></i-tabler>
+            <ng-icon name="lucideClock" />
             <span class="font-medium">Horarios disponibles</span>
           </div>
 
           @if (isLoadingSlots()) {
-            <div class="loading-container">
-              <mat-spinner diameter="40"></mat-spinner>
+            <div class="flex flex-wrap gap-1">
+              @for (_ of [1, 2, 3, 4, 5, 6, 7, 8]; track $index) {
+                <z-skeleton class="h-8 w-28 rounded-md" />
+              }
             </div>
           } @else if (availableSlots().length === 0) {
             <div class="no-slots-message">
-              <i-tabler name="calendar-off" class="no-slots-icon"></i-tabler>
+              <ng-icon name="lucideCalendarOff" class="no-slots-icon" />
               <p>No hay horarios disponibles para este día</p>
             </div>
           } @else {
-            <mat-chip-set aria-label="Horarios disponibles">
+            <div class="flex flex-wrap gap-1">
               @for (slot of availableSlots(); track slot.startTime) {
-                <mat-chip-option
-                  [selected]="isSelectedSlot(slot)"
+                <button type="button" z-button [zType]="isSelectedSlot(slot) ? 'default' : 'outline'" zSize="sm"
                   (click)="selectSlot(slot)"
                 >
                   {{ formatTime(slot.startTime) }} -
                   {{ formatTime(slot.endTime) }}
-                </mat-chip-option>
+                </button>
               }
-            </mat-chip-set>
+            </div>
           }
         </div>
 
         @if (selectedSlot()) {
           <div class="appointment-summary">
             <h4 class="summary-title">
-              <i-tabler name="receipt"></i-tabler>
+              <ng-icon name="lucideReceipt" />
               Resumen del turno
             </h4>
             <div class="summary-content">
               @if (selectedPatient()) {
                 <div class="summary-item">
-                  <i-tabler name="user"></i-tabler>
+                  <ng-icon name="lucideUser" />
                   <span>
                     {{ selectedPatient()!.person.firstName }}
                     {{ selectedPatient()!.person.lastName }}
@@ -188,11 +141,11 @@
                 </div>
               }
               <div class="summary-item">
-                <i-tabler name="calendar"></i-tabler>
+                <ng-icon name="lucideCalendar" />
                 <span>{{ getSelectedDayLabel() }}</span>
               </div>
               <div class="summary-item">
-                <i-tabler name="clock"></i-tabler>
+                <ng-icon name="lucideClock" />
                 <span>
                   {{ formatTime(selectedSlot()!.startTime) }} -
                   {{ formatTime(selectedSlot()!.endTime) }}
@@ -208,61 +161,14 @@
   @if (!idDentist) {
     <div class="secretary-view">
       @if (!idPatient) {
-        <mat-form-field appearance="outline" class="patient-search-field mt-2">
-          <mat-label>Buscar paciente</mat-label>
-          <input
-            type="text"
-            matInput
-            [formControl]="patientSearchControl"
-            [matAutocomplete]="autoSecretary"
-            placeholder="Nombre, apellido o DNI (mín. 3 caracteres)"
-          />
-          @if (selectedPatient()) {
-            <button
-              matSuffix
-              matIconButton
-              aria-label="Limpiar"
-              (click)="
-                patientSearchControl.setValue(''); selectedPatient.set(null)
-              "
-              matTooltip="Limpiar búsqueda"
-            >
-              <i-tabler name="xbox-x" class="text-red-500"></i-tabler>
-            </button>
-          }
-
-          <i-tabler matSuffix name="search" class="mx-4"></i-tabler>
-
-          <mat-autocomplete
-            #autoSecretary="matAutocomplete"
-            [displayWith]="displayPatient.bind(this)"
-            (optionSelected)="onPatientSelected($event.option.value)"
-          >
-            @if (filteredPatients().length === 0 && isSearchValueValid()) {
-              <mat-option disabled>
-                <i-tabler name="user-off" class="no-results-icon"></i-tabler>
-                No se encontraron pacientes
-              </mat-option>
-            }
-            @for (patient of filteredPatients(); track patient.person.id) {
-              <mat-option [value]="patient">
-                <div class="patient-option">
-                  <div class="patient-name">
-                    {{ patient.person.firstName }} {{ patient.person.lastName }}
-                  </div>
-                  <div class="patient-dni">DNI: {{ patient.person.dni }}</div>
-                </div>
-              </mat-option>
-            }
-          </mat-autocomplete>
-        </mat-form-field>
+        <z-field class="patient-search-field mt-2 mb-4">
+          <label z-field-label>Buscar paciente</label>
+          <app-patient-search class="w-full" placeholder="Nombre, apellido o DNI (mín. 3 caracteres)" [keepSelection]="true" (patientSelected)="onPatientSelected($event)" />
+        </z-field>
       } @else {
         <div class="selected-patient-info p-4 mt-2 rounded-lg">
           <div class="flex items-center gap-2 mb-2">
-            <i-tabler
-              name="user"
-              class="text-[var(--mat-sys-primary)]"
-            ></i-tabler>
+            <ng-icon name="lucideUser" class="text-primary" />
             <span class="font-medium">Paciente</span>
           </div>
           @if (selectedPatient()) {
@@ -270,7 +176,7 @@
               {{ selectedPatient()!.person.firstName }}
               {{ selectedPatient()!.person.lastName }}
             </div>
-            <div class="text-sm text-[var(--mat-sys-on-surface-variant)]">
+            <div class="text-sm text-muted-foreground">
               DNI: {{ selectedPatient()!.person.dni }}
             </div>
           }
@@ -278,39 +184,38 @@
       }
 
       @if (appointmentId) {
-        <mat-form-field appearance="outline" class="w-full mb-2">
-          <mat-label>Motivo de la reprogramación</mat-label>
-          <textarea
-            matInput
+        <z-field class="w-full mb-2">
+          <label z-field-label>Motivo de la reprogramación</label>
+          <textarea z-textarea
+            
             [formControl]="observationControl"
             required
           ></textarea>
           @if (observationControl.invalid && observationControl.touched) {
-            <mat-error>El motivo de la reprogramación es obligatorio</mat-error>
+            <z-field-error>El motivo de la reprogramación es obligatorio</z-field-error>
           }
-        </mat-form-field>
+        </z-field>
       }
 
       <div class="specialty-selector-container p-4 mb-4">
         <h3 class="section-title mb-2">
-          <i-tabler name="stethoscope"></i-tabler>
+          <ng-icon name="lucideStethoscope" />
           Seleccionar especialidad
         </h3>
 
         @if (specialtyGroups().length > 0) {
-          <mat-chip-set aria-label="Especialidades">
+          <div class="flex flex-wrap gap-1">
             @for (group of specialtyGroups(); track group.specialtyName) {
-              <mat-chip-option
-                [selected]="selectedSpecialty() === group.specialtyName"
+              <button type="button" z-button [zType]="selectedSpecialty() === group.specialtyName ? 'default' : 'outline'" zSize="sm"
                 (click)="onSpecialtySelected(group.specialtyName)"
               >
                 {{ group.specialtyName }}
-              </mat-chip-option>
+              </button>
             }
-          </mat-chip-set>
+          </div>
         } @else {
           <div class="no-data-message">
-            <i-tabler name="alert-circle" class="no-data-icon"></i-tabler>
+            <ng-icon name="lucideCircleAlert" class="no-data-icon" />
             <p>No hay especialidades disponibles</p>
           </div>
         }
@@ -321,25 +226,26 @@
           <h3 class="month-year">{{ currentMonthYear }}</h3>
 
           @if (isLoadingDentistWeeks()) {
-            <div class="loading-container">
-              <mat-spinner diameter="40"></mat-spinner>
-              <p class="loading-text">Cargando disponibilidad...</p>
+            <div class="flex items-center justify-between gap-2 py-2">
+              @for (_ of [1, 2, 3, 4, 5, 6, 7]; track $index) {
+                <z-skeleton class="h-14 w-12 rounded-xl" />
+              }
             </div>
           } @else {
             <div class="week-navigation">
               <button
-                matIconButton
+                z-button zType="ghost" zSize="icon"
                 (click)="previousWeek()"
                 class="nav-btn"
                 aria-label="Semana anterior"
               >
-                <i-tabler name="chevron-left"></i-tabler>
+                <ng-icon name="lucideChevronLeft" />
               </button>
 
               <div class="week-days">
                 @for (day of weekDays(); track day.day) {
                   <button
-                    matIconButton
+                    z-button zType="ghost" zSize="icon"
                     class="day-circle"
                     [class.selected]="isSelectedDay(day)"
                     [disabled]="!isDayAvailableForSecretary(day)"
@@ -354,12 +260,12 @@
               </div>
 
               <button
-                matIconButton
+                z-button zType="ghost" zSize="icon"
                 (click)="nextWeek()"
                 class="nav-btn"
                 aria-label="Semana siguiente"
               >
-                <i-tabler name="chevron-right"></i-tabler>
+                <ng-icon name="lucideChevronRight" />
               </button>
             </div>
           }
@@ -368,72 +274,67 @@
         @if (selectedDay()) {
           <div class="dentists-container p-4 mb-4">
             <div class="section-title mb-2">
-              <i-tabler name="user-check"></i-tabler>
+              <ng-icon name="lucideUserCheck" />
               <span class="font-medium">Profesionales disponibles</span>
             </div>
 
             @if (availableDentistsForDay().length === 0) {
               <div class="no-dentists-message">
-                <i-tabler name="user-off" class="no-dentists-icon"></i-tabler>
+                <ng-icon name="lucideUserX" class="no-dentists-icon" />
                 <p>No hay profesionales disponibles para este día</p>
               </div>
             } @else {
-              <mat-chip-set aria-label="Profesionales disponibles">
+              <div class="flex flex-wrap gap-1">
                 @for (
                   dentist of availableDentistsForDay();
                   track dentist.person.id
                 ) {
-                  <mat-chip-option
-                    [selected]="isSelectedDentist(dentist)"
+                  <button type="button" z-button [zType]="isSelectedDentist(dentist) ? 'default' : 'outline'" zSize="sm"
                     (click)="onDentistSelected(dentist)"
                   >
                     {{ getDentistFullName(dentist) }}
-                  </mat-chip-option>
+                  </button>
                 }
-              </mat-chip-set>
+              </div>
             }
           </div>
 
           @if (selectedDentist()) {
             <div class="slots-container">
               <div class="slots-header mb-2">
-                <i-tabler name="clock"></i-tabler>
+                <ng-icon name="lucideClock" />
                 <span class="font-medium">Horarios disponibles</span>
               </div>
 
               @if (availableSlots().length === 0) {
                 <div class="no-slots-message">
-                  <i-tabler
-                    name="calendar-off"
-                    class="no-slots-icon"
-                  ></i-tabler>
+                  <ng-icon name="lucideCalendarOff" class="no-slots-icon" />
                   <p>No hay horarios disponibles</p>
                 </div>
               } @else {
-                <mat-chip-set aria-label="Horarios disponibles">
+                <div class="flex flex-wrap gap-1">
                   @for (slot of availableSlots(); track slot.startTime) {
-                    <mat-chip-option
-                      [selected]="isSelectedSlot(slot)"
+                    <button type="button" z-button [zType]="isSelectedSlot(slot) ? 'default' : 'outline'" zSize="sm"
                       (click)="selectSlot(slot)"
                     >
                       {{ formatTime(slot.startTime) }} -
                       {{ formatTime(slot.endTime) }}
-                    </mat-chip-option>
+                    </button>
                   }
-                </mat-chip-set>
+                </div>
               }
             </div>
 
             @if (selectedSlot()) {
               <div class="appointment-summary">
                 <h4 class="summary-title">
-                  <i-tabler name="receipt"></i-tabler>
+                  <ng-icon name="lucideReceipt" />
                   Resumen del turno
                 </h4>
                 <div class="summary-content">
                   @if (selectedPatient()) {
                     <div class="summary-item">
-                      <i-tabler name="user"></i-tabler>
+                      <ng-icon name="lucideUser" />
                       <span>
                         {{ selectedPatient()!.person.firstName }}
                         {{ selectedPatient()!.person.lastName }}
@@ -441,15 +342,15 @@
                     </div>
                   }
                   <div class="summary-item">
-                    <i-tabler name="user-check"></i-tabler>
+                    <ng-icon name="lucideUserCheck" />
                     <span>{{ getDentistFullName(selectedDentist()!) }}</span>
                   </div>
                   <div class="summary-item">
-                    <i-tabler name="calendar"></i-tabler>
+                    <ng-icon name="lucideCalendar" />
                     <span>{{ getSelectedDayLabel() }}</span>
                   </div>
                   <div class="summary-item">
-                    <i-tabler name="clock"></i-tabler>
+                    <ng-icon name="lucideClock" />
                     <span>
                       {{ formatTime(selectedSlot()!.startTime) }} -
                       {{ formatTime(selectedSlot()!.endTime) }}
@@ -463,21 +364,20 @@
       }
     </div>
   }
-</mat-dialog-content>
+</div>
 
-<mat-dialog-actions align="end" class="gap-2">
-  <button matButton (click)="onCancel()" [disabled]="isSaving()">
+<div class="dialog-footer bg-popover sticky -bottom-4 pb-4">
+  <button z-button zType="ghost" (click)="onCancel()" [disabled]="isSaving()">
     Cancelar
   </button>
   <button
-    matButton="filled"
-    color="primary"
+    z-button
     (click)="onSave()"
     [disabled]="!canSave() || isSaving()"
   >
     <div class="flex items-center gap-2">
       @if (isSaving()) {
-        <mat-spinner diameter="20"></mat-spinner>
+        <z-spinner class="size-4" />
       }
       <span>{{
         isSaving()
@@ -490,4 +390,4 @@
       }}</span>
     </div>
   </button>
-</mat-dialog-actions>
+</div>

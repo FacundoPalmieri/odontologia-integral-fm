@@ -1,119 +1,80 @@
 @let g = group();
 @let v = g.getRawValue();
 @let isWeekly = g.contains("isWorking");
+@let active = !isWeekly || v.isWorking;
 
-<mat-expansion-panel
-  [formGroup]="g"
-  [expanded]="open()"
-  (expandedChange)="open.set($event); toggled.emit($event)"
-  [disabled]="isWeekly && !v.isWorking"
->
-  <mat-expansion-panel-header>
-    <mat-panel-title class="items-center gap-3">
-      @if (isWeekly) {
-        <mat-slide-toggle
-          class="[--mat-slide-toggle-state-layer-size:32px]"
-          formControlName="isWorking"
-          (click)="$event.stopPropagation()"
-          (keydown)="$event.stopPropagation()"
-          (change)="open.set($event.checked); toggled.emit($event.checked)"
-        ></mat-slide-toggle>
-        <span class="font-medium">{{ title() }}</span>
-      } @else {
-        <span class="font-medium">
-          {{ v.specificDate ? (v.specificDate | date: "EEEE d 'de' MMMM") : "Nuevo día" }}
-        </span>
-      }
-    </mat-panel-title>
-    <mat-panel-description>
-      @if (isWeekly && !v.isWorking) {
-        No atiende
-      } @else {
-        {{ v.startTime | date: "HH:mm" }} – {{ v.endTime | date: "HH:mm" }}
-        @if (v.hasBreak) {
-          · Descanso {{ v.breakStartTime | date: "HH:mm" }} –
-          {{ v.breakEndTime | date: "HH:mm" }}
-        }
-        · {{ v.appointmentDuration }} min
-      }
-    </mat-panel-description>
-  </mat-expansion-panel-header>
-
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 pt-2">
-    @if (g.contains("specificDate")) {
-      <mat-form-field appearance="outline" class="sm:col-span-2">
-        <mat-label>Fecha</mat-label>
-        <input matInput [matDatepicker]="picker" formControlName="specificDate" [min]="minDate()" />
-        <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
-        <mat-datepicker #picker></mat-datepicker>
-        <mat-error>La fecha es requerida.</mat-error>
-      </mat-form-field>
+<div [formGroup]="g" class="flex flex-wrap items-center gap-x-5 gap-y-3 p-4">
+  <div class="flex min-w-44 items-center gap-3 lg:w-52">
+    @if (isWeekly) {
+      <z-switch formControlName="isWorking" [attr.aria-label]="'Atiende el ' + title()"></z-switch>
+      <span class="font-medium">{{ title() }}</span>
+    } @else {
+      <z-date-picker class="w-full" zFormat="dd/MM/yyyy" zLocale="es" formControlName="specificDate" [minDate]="minDate() ?? null" />
     }
+  </div>
 
-    @for (field of timeFields; track field.control) {
-      @if (!field.isBreak || v.hasBreak) {
-        @let ctrl = g.get(field.control)!;
-        <div>
-          <label class="block text-sm font-medium mb-2">{{ field.label }}</label>
-          <div class="flex gap-2">
-            <mat-form-field appearance="outline" class="flex-1">
-              <mat-label>Hora</mat-label>
-              <mat-select
-                [value]="ctrl.value?.getHours()"
-                [disabled]="ctrl.disabled"
-                (selectionChange)="setTime(field.control, 'hour', $event.value)"
-              >
-                @for (h of hours; track h) {
-                  <mat-option [value]="h">{{ h | number: "2.0-0" }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-            <mat-form-field appearance="outline" class="flex-1">
-              <mat-label>Min</mat-label>
-              <mat-select
-                [value]="ctrl.value?.getMinutes()"
-                [disabled]="ctrl.disabled"
-                (selectionChange)="setTime(field.control, 'minute', $event.value)"
-              >
-                @for (m of minutes; track m) {
-                  <mat-option [value]="m">{{ m | number: "2.0-0" }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          </div>
+  @if (!active) {
+    <span class="text-muted-foreground text-sm">No atiende</span>
+  } @else {
+    <div class="flex items-center gap-2">
+      <ng-icon name="lucideClock" class="text-muted-foreground size-4" />
+      <ng-container *ngTemplateOutlet="timeSelect; context: { control: 'startTime', label: 'Hora de inicio' }" />
+      <span class="text-muted-foreground">–</span>
+      <ng-container *ngTemplateOutlet="timeSelect; context: { control: 'endTime', label: 'Hora de fin' }" />
+    </div>
+
+    <div class="flex items-center gap-3">
+      <z-switch formControlName="hasBreak">Descanso</z-switch>
+      @if (v.hasBreak) {
+        <div class="flex items-center gap-2">
+          <ng-container *ngTemplateOutlet="timeSelect; context: { control: 'breakStartTime', label: 'Inicio del descanso' }" />
+          <span class="text-muted-foreground">–</span>
+          <ng-container *ngTemplateOutlet="timeSelect; context: { control: 'breakEndTime', label: 'Fin del descanso' }" />
         </div>
       }
+    </div>
+
+    <div class="flex items-center gap-2">
+      <ng-icon name="lucideHourglass" class="text-muted-foreground size-4" />
+      <z-select class="w-28" formControlName="appointmentDuration" aria-label="Duración de la cita">
+        @for (d of durations; track d) {
+          <z-select-item [zValue]="d">{{ d }} min</z-select-item>
+        }
+      </z-select>
+    </div>
+  }
+
+  <div class="ml-auto">
+    @if (isWeekly || removable()) {
+      <button type="button" z-button zType="ghost" zSize="icon-sm" aria-label="Más acciones" z-dropdown [zDropdownMenu]="menu">
+        <ng-icon name="lucideEllipsis" />
+      </button>
+      <z-dropdown-menu-content #menu="zDropdownMenuContent" zAlign="end" class="w-64">
+        @if (isWeekly) {
+          <z-dropdown-menu-label>Copiar este horario a…</z-dropdown-menu-label>
+          <z-dropdown-menu-item (click)="copyTo.emit('active')"><ng-icon name="lucideCopy" />Los demás días activos</z-dropdown-menu-item>
+          <z-dropdown-menu-item (click)="copyTo.emit('weekdays')"><ng-icon name="lucideCalendarRange" />Lunes a viernes</z-dropdown-menu-item>
+          <z-dropdown-menu-item (click)="copyTo.emit('all')"><ng-icon name="lucideCalendarDays" />Todos los días</z-dropdown-menu-item>
+        }
+        @if (removable()) {
+          <z-dropdown-menu-item (click)="remove.emit()"><ng-icon name="lucideTrash2" />Eliminar día</z-dropdown-menu-item>
+        }
+      </z-dropdown-menu-content>
     }
   </div>
+</div>
 
-  <div class="flex flex-wrap items-center gap-x-6 gap-y-3 pb-2">
-    <div class="flex items-center gap-3">
-      <span class="text-sm">Duración de la cita</span>
-      <mat-chip-listbox formControlName="appointmentDuration" aria-label="Duración de la cita">
-        @for (d of durations; track d) {
-          <mat-chip-option [value]="d">{{ d }} min</mat-chip-option>
-        }
-      </mat-chip-listbox>
-    </div>
-    <mat-slide-toggle formControlName="hasBreak">Descanso</mat-slide-toggle>
-    <div class="ml-auto flex items-center gap-2">
-      @if (removable()) {
-        <button matButton type="button" (click)="remove.emit()">
-          <div class="flex items-center gap-2">
-            <i-tabler name="trash"></i-tabler>
-            <span>Eliminar día</span>
-          </div>
-        </button>
-      }
-      @if (showCopy()) {
-        <button matButton type="button" (click)="copyToAll.emit()">
-          <div class="flex items-center gap-2">
-            <i-tabler name="copy"></i-tabler>
-            <span>Copiar a los demás días activos</span>
-          </div>
-        </button>
-      }
-    </div>
-  </div>
-
-</mat-expansion-panel>
+<ng-template #timeSelect let-control="control" let-label="label">
+  @let ctrl = g.get(control)!;
+  <z-select
+    class="w-28"
+    [attr.aria-label]="label"
+    [zValue]="minutesOf(ctrl.value)"
+    [zDisabled]="ctrl.disabled"
+    (zSelectionChange)="setTime(control, $event)"
+  >
+    @for (t of timeOptions; track t.value) {
+      <z-select-item [zValue]="t.value">{{ t.label }}</z-select-item>
+    }
+  </z-select>
+</ng-template>

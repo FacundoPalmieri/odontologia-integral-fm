@@ -1,6 +1,6 @@
+import { ZardProgressComponent } from "@/shared/components/progress/progress.component";
 import { Component, inject } from "@angular/core";
 import { LoaderService } from "../../../core/services/loader.service";
-import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { CommonModule } from "@angular/common";
 
 @Component({
@@ -8,7 +8,10 @@ import { CommonModule } from "@angular/common";
   templateUrl: "./loader.component.html",
   styleUrls: ["./loader.component.scss"],
   standalone: true,
-  imports: [CommonModule, MatProgressBarModule],
+  imports: [
+    ZardProgressComponent,
+    CommonModule,
+  ],
 })
 export class LoaderComponent {
   loaderService = inject(LoaderService);

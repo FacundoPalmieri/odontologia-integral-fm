@@ -1,317 +1,250 @@
-<form [formGroup]="personForm">
-  <div class="flex-1 flex flex-col">
-    <h3 class="text-lg font-semibold mb-4">Datos personales</h3>
-    <div class="flex flex-col md:flex-row gap-4">
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label class="items-center flex gap-1">
-          <i-tabler name="user-circle"></i-tabler>
-          <span class="font-bold">Nombre</span>
-        </mat-label>
-        <input type="text" matInput formControlName="firstName" />
+<form [formGroup]="personForm" class="flex flex-col gap-5">
+  <div class="form-grid">
+    <h3 class="col-span-full text-sm font-semibold">Datos personales</h3>
+    <div class="contents">
+      <z-field class="w-full">
+        <label z-field-label>Nombre</label>
+        <input z-input type="text"  formControlName="firstName" />
         @if(personForm.get('firstName')?.hasError('required') &&
         personForm.get('firstName')?.touched){
-        <mat-error>Campo requerido</mat-error>
+        <z-field-error>Campo requerido</z-field-error>
         } @if(personForm.get('person.firstName')?.hasError('maxlength')){
-        <mat-error> El nombre no puede superar los 30 caracteres. </mat-error>
+        <z-field-error> El nombre no puede superar los 30 caracteres. </z-field-error>
         }
-      </mat-form-field>
+      </z-field>
 
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label class="items-center flex gap-1">
-          <i-tabler name="user-circle"></i-tabler>
-          <span class="font-bold">Apellido</span>
-        </mat-label>
-        <input type="text" matInput formControlName="lastName" />
+      <z-field class="w-full">
+        <label z-field-label>Apellido</label>
+        <input z-input type="text"  formControlName="lastName" />
         @if(personForm.get('lastName')?.hasError('required') &&
         personForm.get('lastName')?.touched){
-        <mat-error>Campo requerido</mat-error>
+        <z-field-error>Campo requerido</z-field-error>
         } @if(personForm.get('person.lastName')?.hasError('maxlength')){
-        <mat-error> El apellido no puede superar los 30 caracteres. </mat-error>
+        <z-field-error> El apellido no puede superar los 30 caracteres. </z-field-error>
         }
-      </mat-form-field>
+      </z-field>
     </div>
 
-    <div class="flex flex-col md:flex-row gap-4">
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label class="items-center flex gap-1">
-          <i-tabler name="id"></i-tabler>
-          <span class="font-bold">Tipo doc.</span>
-        </mat-label>
-        <mat-select
+    <div class="contents">
+      <z-field class="w-full">
+        <label z-field-label>Tipo doc.</label>
+        <z-select [zCompareWith]="compare"
           name="dniTypeSelect"
           formControlName="dniType"
-          [compareWith]="compare"
         >
           @for(dniType of personDataService.dniTypes(); track $index){
-          <mat-option [value]="dniType">{{ dniType.dni }}</mat-option>
+          <z-select-item [zValue]="dniType">{{ dniType.dni }}</z-select-item>
           }
-        </mat-select>
+        </z-select>
         @if(personForm.get('dniType')?.hasError('required') &&
         personForm.get('dniType')?.touched){
-        <mat-error>Campo requerido</mat-error>
+        <z-field-error>Campo requerido</z-field-error>
         }
-      </mat-form-field>
+      </z-field>
 
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label class="items-center flex gap-1">
-          <i-tabler name="id"></i-tabler>
-          <span class="font-bold">DNI</span>
-        </mat-label>
-        <input type="text" matInput formControlName="dni" />
+      <z-field class="w-full">
+        <label z-field-label>DNI</label>
+        <input z-input type="text"  formControlName="dni" />
         @if(personForm.get('dni')?.hasError('required') &&
         personForm.get('dni')?.touched){
-        <mat-error>Campo requerido</mat-error>
+        <z-field-error>Campo requerido</z-field-error>
         } @if(personForm.get('person.dni')?.hasError('maxlength')){
-        <mat-error> El dni no puede superar los 30 caracteres. </mat-error>
+        <z-field-error> El dni no puede superar los 30 caracteres. </z-field-error>
         }
-      </mat-form-field>
+      </z-field>
     </div>
 
-    <div class="flex flex-col md:flex-row gap-4">
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label
-          ><span class="font-bold">Fecha de nacimiento</span></mat-label
-        >
-        <input
-          matInput
-          [matDatepicker]="picker"
-          [max]="maxDate"
-          formControlName="birthDate"
-        />
-        <mat-datepicker-toggle
-          matIconSuffix
-          [for]="picker"
-        ></mat-datepicker-toggle>
-        <mat-datepicker touchUi #picker></mat-datepicker>
+    <div class="contents">
+      <z-field class="w-full">
+        <label z-field-label>Fecha de nacimiento</label>
+        <z-date-picker zFormat="dd/MM/yyyy" zLocale="es" [maxDate]="maxDate" formControlName="birthDate" />
         @if(personForm.get('birthDate')?.hasError('required') &&
         personForm.get('birthDate')?.touched){
-        <mat-error>Campo requerido</mat-error>
+        <z-field-error>Campo requerido</z-field-error>
         }
-      </mat-form-field>
+      </z-field>
 
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label class="items-center flex gap-1">
-          <i-tabler name="gender-bigender"></i-tabler>
-          <span class="font-bold">Género</span>
-        </mat-label>
-        <mat-select
+      <z-field class="w-full">
+        <label z-field-label>Género</label>
+        <z-select [zCompareWith]="compare"
           name="genderSelect"
           formControlName="gender"
-          [compareWith]="compare"
         >
           @for(gender of personDataService.genders(); track $index){
-          <mat-option [value]="gender">{{ gender.name }}</mat-option>
+          <z-select-item [zValue]="gender">{{ gender.name }}</z-select-item>
           }
-        </mat-select>
+        </z-select>
         @if(personForm.get('gender')?.hasError('required') &&
         personForm.get('gender')?.touched){
-        <mat-error>Campo requerido</mat-error>
+        <z-field-error>Campo requerido</z-field-error>
         }
-      </mat-form-field>
+      </z-field>
     </div>
 
-    <div class="flex flex-col md:flex-row gap-4">
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label class="items-center flex gap-1">
-          <i-tabler name="user-pin"></i-tabler>
-          <span class="font-bold">Nacionalidad</span>
-        </mat-label>
-        <mat-select
+    <div class="contents">
+      <z-field class="w-full">
+        <label z-field-label>Nacionalidad</label>
+        <z-select [zCompareWith]="compare"
           name="nationalitySelect"
           formControlName="nationality"
-          [compareWith]="compare"
         >
           @for(nationality of personDataService.nationalities(); track $index){
-          <mat-option [value]="nationality">{{ nationality.name }}</mat-option>
+          <z-select-item [zValue]="nationality">{{ nationality.name }}</z-select-item>
           }
-        </mat-select>
+        </z-select>
         @if(personForm.get('nationality')?.hasError('required') &&
         personForm.get('nationality')?.touched){
-        <mat-error>Campo requerido</mat-error>
+        <z-field-error>Campo requerido</z-field-error>
         }
-      </mat-form-field>
+      </z-field>
     </div>
   </div>
-  <div class="flex flex-col">
-    <h3 class="text-lg font-semibold mb-4">Datos de Contacto</h3>
-    <div class="flex flex-col md:flex-row gap-4">
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label class="items-center flex gap-1">
-          <i-tabler name="mail"></i-tabler>
-          <span class="font-bold">Email</span>
-        </mat-label>
-        <input type="mail" matInput formControlName="contactEmails" />
+  <div class="form-grid">
+    <h3 class="form-section-title col-span-full">Datos de contacto</h3>
+    <div class="contents">
+      <z-field class="w-full">
+        <label z-field-label>Email</label>
+        <input z-input type="mail"  formControlName="contactEmails" />
         @if(personForm.get('person.contactEmails')?.hasError('required') &&
         personForm.get('person.contactEmails')?.touched){
-        <mat-error>Campo requerido</mat-error>
+        <z-field-error>Campo requerido</z-field-error>
         } @if(personForm.get('person.contactEmails')?.hasError('email') &&
         personForm.get('person.contactEmails')?.touched){
-        <mat-error>El Email no es válido</mat-error>
+        <z-field-error>El Email no es válido</z-field-error>
         } @if(personForm.get('person.contactEmails')?.hasError('maxlength')){
-        <mat-error> El email no puede tener más de 50 caracteres. </mat-error>
+        <z-field-error> El email no puede tener más de 50 caracteres. </z-field-error>
         }
-      </mat-form-field>
+      </z-field>
 
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label class="items-center flex gap-1">
-          <i-tabler name="phone"></i-tabler>
-          <span class="font-bold">Tipo de Teléfono</span>
-        </mat-label>
-        <mat-select
+      <z-field class="w-full">
+        <label z-field-label>Tipo de Teléfono</label>
+        <z-select [zCompareWith]="compare"
           name="phoneTypeSelect"
           formControlName="phoneType"
-          [compareWith]="compare"
         >
           @for(phoneType of personDataService.phoneTypes(); track $index){
-          <mat-option [value]="phoneType">{{ phoneType.name }}</mat-option>
+          <z-select-item [zValue]="phoneType">{{ phoneType.name }}</z-select-item>
           }
-        </mat-select>
+        </z-select>
         @if(personForm.get('person.phoneType')?.hasError('required') &&
         personForm.get('person.phoneType')?.touched){
-        <mat-error>Campo requerido</mat-error>
+        <z-field-error>Campo requerido</z-field-error>
         }
-      </mat-form-field>
+      </z-field>
     </div>
 
-    <div class="flex flex-col md:flex-row gap-4">
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label class="items-center flex gap-1">
-          <i-tabler name="phone"></i-tabler>
-          <span class="font-bold">Nro. Teléfono</span>
-        </mat-label>
-        <input type="string" matInput formControlName="phone" />
+    <div class="contents">
+      <z-field class="w-full">
+        <label z-field-label>Nro. Teléfono</label>
+        <input z-input type="string"  formControlName="phone" />
         @if(personForm.get('person.phone')?.hasError('required') &&
         personForm.get('person.phone')?.touched){
-        <mat-error>Campo requerido</mat-error>
+        <z-field-error>Campo requerido</z-field-error>
         } @if(personForm.get('person.phone')?.hasError('maxlength')){
-        <mat-error>
+        <z-field-error>
           El número de teléfono no puede tener más de 20 caracteres.
-        </mat-error>
+        </z-field-error>
         }
-      </mat-form-field>
+      </z-field>
     </div>
   </div>
-  <div class="flex flex-col">
-    <h3 class="text-lg font-semibold mb-4">Datos de Ubicación</h3>
-    <div class="flex flex-col md:flex-row gap-4">
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label class="items-center flex gap-1">
-          <i-tabler name="map-2"></i-tabler>
-          <span class="font-bold">País</span>
-        </mat-label>
-        <mat-select
+  <div class="form-grid">
+    <h3 class="form-section-title col-span-full">Datos de ubicación</h3>
+    <div class="contents">
+      <z-field class="w-full">
+        <label z-field-label>País</label>
+        <z-select [zCompareWith]="compare"
           name="countrySelect"
           formControlName="country"
-          [compareWith]="compare"
         >
           @for(country of personDataService.countries(); track $index){
-          <mat-option [value]="country">{{ country.name }}</mat-option>
+          <z-select-item [zValue]="country">{{ country.name }}</z-select-item>
           }
-        </mat-select>
+        </z-select>
         @if(personForm.get('person.country')?.hasError('required') &&
         personForm.get('person.country')?.touched){
-        <mat-error>Campo requerido</mat-error>
+        <z-field-error>Campo requerido</z-field-error>
         }
-      </mat-form-field>
+      </z-field>
 
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label class="items-center flex gap-1">
-          <i-tabler name="map-2"></i-tabler>
-          <span class="font-bold">Provincia</span>
-        </mat-label>
-        <mat-select
+      <z-field class="w-full">
+        <label z-field-label>Provincia</label>
+        <z-select [zCompareWith]="compare"
           name="provinceSelect"
           formControlName="province"
-          [compareWith]="compare"
         >
           @for(province of provinces(); track $index){
-          <mat-option [value]="province">{{ province.name }}</mat-option>
+          <z-select-item [zValue]="province">{{ province.name }}</z-select-item>
           }
-        </mat-select>
+        </z-select>
         @if(personForm.get('person.province')?.hasError('required') &&
         personForm.get('person.province')?.touched){
-        <mat-error>Campo requerido</mat-error>
+        <z-field-error>Campo requerido</z-field-error>
         }
-      </mat-form-field>
+      </z-field>
     </div>
 
-    <div class="flex flex-col md:flex-row gap-4">
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label class="items-center flex gap-1">
-          <i-tabler name="map-2"></i-tabler>
-          <span class="font-bold">Localidad</span>
-        </mat-label>
-        <mat-select
+    <div class="contents">
+      <z-field class="w-full">
+        <label z-field-label>Localidad</label>
+        <z-select [zCompareWith]="compare"
           name="localitySelect"
           formControlName="locality"
-          [compareWith]="compare"
         >
           @for(locality of localities(); track $index){
-          <mat-option [value]="locality">{{ locality.name }}</mat-option>
+          <z-select-item [zValue]="locality">{{ locality.name }}</z-select-item>
           }
-        </mat-select>
+        </z-select>
         @if(personForm.get('person.locality')?.hasError('required') &&
         personForm.get('person.locality')?.touched){
-        <mat-error>Campo requerido</mat-error>
+        <z-field-error>Campo requerido</z-field-error>
         }
-      </mat-form-field>
+      </z-field>
 
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label class="items-center flex gap-1">
-          <i-tabler name="map-pin"></i-tabler>
-          <span class="font-bold">Calle</span>
-        </mat-label>
-        <input type="string" matInput formControlName="street" />
+      <z-field class="w-full">
+        <label z-field-label>Calle</label>
+        <input z-input type="string"  formControlName="street" />
         @if(personForm.get('person.street')?.hasError('required') &&
         personForm.get('person.street')?.touched){
-        <mat-error>Campo requerido</mat-error>
+        <z-field-error>Campo requerido</z-field-error>
         } @if(personForm.get('person.street')?.hasError('maxlength')){
-        <mat-error>
+        <z-field-error>
           El nombre de la calle no puede tener más de 30 caracteres.
-        </mat-error>
+        </z-field-error>
         }
-      </mat-form-field>
+      </z-field>
     </div>
 
-    <div class="flex flex-col md:flex-row gap-4">
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label class="items-center flex gap-1">
-          <i-tabler name="map-pin"></i-tabler>
-          <span class="font-bold">Altura</span>
-        </mat-label>
-        <input type="number" matInput formControlName="number" />
+    <div class="contents">
+      <z-field class="w-full">
+        <label z-field-label>Altura</label>
+        <input z-input type="number"  formControlName="number" />
         @if(personForm.get('person.number')?.hasError('required') &&
         personForm.get('person.number')?.touched){
-        <mat-error>Campo requerido</mat-error>
+        <z-field-error>Campo requerido</z-field-error>
         }
-      </mat-form-field>
+      </z-field>
 
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label class="items-center flex gap-1">
-          <i-tabler name="building"></i-tabler>
-          <span class="font-bold">Piso</span>
-        </mat-label>
-        <input type="number" matInput formControlName="floor" />
+      <z-field class="w-full">
+        <label z-field-label>Piso</label>
+        <input z-input type="number"  formControlName="floor" />
         @if(personForm.get('person.floor')?.hasError('min') ||
         personForm.get('person.floor')?.hasError('max')){
-        <mat-error> El piso no puede tener más de 2 caracteres. </mat-error>
+        <z-field-error> El piso no puede tener más de 2 caracteres. </z-field-error>
         }
-      </mat-form-field>
+      </z-field>
     </div>
 
-    <div class="flex flex-col md:flex-row gap-4">
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label class="items-center flex gap-1">
-          <i-tabler name="building"></i-tabler>
-          <span class="font-bold">Departamento</span>
-        </mat-label>
-        <input type="string" matInput formControlName="apartment" />
+    <div class="contents">
+      <z-field class="w-full">
+        <label z-field-label>Departamento</label>
+        <input z-input type="string"  formControlName="apartment" />
         @if(personForm.get('person.apartment')?.hasError('maxlength')){
-        <mat-error>
+        <z-field-error>
           El departamento no puede tener más de 2 caracteres.
-        </mat-error>
+        </z-field-error>
         }
-      </mat-form-field>
+      </z-field>
     </div>
   </div>
 </form>

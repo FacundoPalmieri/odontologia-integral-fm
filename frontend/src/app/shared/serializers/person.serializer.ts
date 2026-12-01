@@ -71,27 +71,32 @@ export class PersonSerializer {
     };
   }
 
+  /**
+   * Catalog reference built from the name the backend sends: showing it never needs the catalog, and its `id` is resolved
+   * (fetching the catalog on first use) only when a form or a save reads it.
+   */
+  protected _ref<T extends { id: number }>(label: string, key: keyof T & string, list: () => T[]): T {
+    return {
+      [key]: label,
+      get id() {
+        return list().find((item) => item[key] == label)?.id;
+      },
+    } as unknown as T;
+  }
+
   private _getDniType(dniType: string): DniTypeInterface {
-    return this.personDataService
-      .dniTypes()
-      .find((dt) => dt.dni == dniType) as DniTypeInterface;
+    return this._ref<DniTypeInterface>(dniType, "dni", () => this.personDataService.dniTypes());
   }
 
   private _getGender(gender: string): GenderInterface {
-    return this.personDataService
-      .genders()
-      .find((g) => g.name == gender) as GenderInterface;
+    return this._ref<GenderInterface>(gender, "name", () => this.personDataService.genders());
   }
 
   private _getNationality(nationality: string): NationalityInterface {
-    return this.personDataService
-      .nationalities()
-      .find((n) => n.name == nationality) as NationalityInterface;
+    return this._ref<NationalityInterface>(nationality, "name", () => this.personDataService.nationalities());
   }
 
   private _getPhoneType(phoneType: string): PhoneTypeInterface {
-    return this.personDataService
-      .phoneTypes()
-      .find((pt) => pt.name == phoneType) as PhoneTypeInterface;
+    return this._ref<PhoneTypeInterface>(phoneType, "name", () => this.personDataService.phoneTypes());
   }
 }

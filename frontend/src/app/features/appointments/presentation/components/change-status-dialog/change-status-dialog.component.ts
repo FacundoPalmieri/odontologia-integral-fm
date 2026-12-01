@@ -1,10 +1,11 @@
 import { Component, ChangeDetectionStrategy, inject, Inject } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { ReactiveFormsModule, FormGroup, FormControl, Validators } from "@angular/forms";
-import { MAT_DIALOG_DATA, MatDialogRef, MatDialogModule } from "@angular/material/dialog";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatSelectModule } from "@angular/material/select";
-import { MatButtonModule } from "@angular/material/button";
+import { DIALOG_DATA } from "@/shared/services/dialog.service";
+import { ZardDialogRef } from "@/shared/components/dialog/dialog-ref";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { ZardSelectImports } from "@/shared/components/select/select.imports";
 
 @Component({
   selector: "app-change-status-dialog",
@@ -12,39 +13,37 @@ import { MatButtonModule } from "@angular/material/button";
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    MatDialogModule,
-    MatFormFieldModule,
-    MatSelectModule,
-    MatButtonModule,
+    ...ZardSelectImports,
+    ...ZardFieldImports,
+    ZardButtonComponent,
   ],
   template: `
-    <h2 mat-dialog-title class="!m-0 text-xl font-bold">Cambiar Estado de la Consulta</h2>
-    <mat-dialog-content class="!pt-4">
+    <h2  class="text-lg font-semibold !m-0 text-xl font-bold">Cambiar Estado de la Consulta</h2>
+    <div class="!pt-4 flex-1 overflow-y-auto py-4">
       <form [formGroup]="form" class="flex flex-col gap-4 min-w-[280px]">
-        <mat-form-field appearance="outline" class="w-full">
-          <mat-label>Nuevo Estado</mat-label>
-          <mat-select formControlName="status">
+        <z-field class="w-full">
+          <label z-field-label>Nuevo Estado</label>
+          <z-select formControlName="status">
             @for (option of statusOptions; track option.value) {
-              <mat-option [value]="option.value">{{ option.label }}</mat-option>
+              <z-select-item [zValue]="option.value">{{ option.label }}</z-select-item>
             }
-          </mat-select>
+          </z-select>
           @if (form.get('status')?.invalid && form.get('status')?.touched) {
-            <mat-error>El estado es requerido</mat-error>
+            <z-field-error>El estado es requerido</z-field-error>
           }
-        </mat-form-field>
+        </z-field>
       </form>
-    </mat-dialog-content>
-    <mat-dialog-actions align="end" class="!pb-4 !px-6">
-      <button mat-button (click)="onCancel()">Cancelar</button>
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <button z-button zType="ghost" (click)="onCancel()">Cancelar</button>
       <button
-        mat-flat-button
-        color="primary"
+        z-button
         [disabled]="form.invalid"
         (click)="onSave()"
       >
         Guardar
       </button>
-    </mat-dialog-actions>
+    </div>
   `,
   styles: [
     `
@@ -56,7 +55,7 @@ import { MatButtonModule } from "@angular/material/button";
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ChangeStatusDialogComponent {
-  private readonly dialogRef = inject(MatDialogRef<ChangeStatusDialogComponent>);
+  private readonly dialogRef = inject(ZardDialogRef<ChangeStatusDialogComponent>);
 
   readonly form = new FormGroup({
     status: new FormControl<string>("", {
@@ -72,7 +71,7 @@ export class ChangeStatusDialogComponent {
   ];
 
   constructor(
-    @Inject(MAT_DIALOG_DATA) public data: { currentStatus: string }
+    @Inject(DIALOG_DATA) public data: { currentStatus: string }
   ) {
     // Attempt to map current local status to its websocket enum value for initial state
     const currentMapped = this.mapLocalStatusToSocketEnum(data.currentStatus);

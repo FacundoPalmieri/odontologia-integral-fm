@@ -1,49 +1,40 @@
+import { ZardSkeletonComponent } from "@/shared/components/skeleton/skeleton.component";
 import { Component, OnDestroy, OnInit, inject, signal } from "@angular/core";
 import { Location } from "@angular/common";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
-import {
-  FormArray,
-  FormBuilder,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-  AbstractControl,
-} from "@angular/forms";
-import { MatButtonModule } from "@angular/material/button";
-import { MatTabsModule } from "@angular/material/tabs";
+import { FormArray, FormBuilder, FormGroup, ReactiveFormsModule, Validators, AbstractControl } from "@angular/forms";
 import { Subject, merge, takeUntil } from "rxjs";
 import { DayEnum } from "../../../../../shared/utils/enums/day.enum";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
 import { ApiResponseInterface } from "../../../../../shared/interfaces/api-response.interface";
 import { PageToolbarComponent } from "../../../../../shared/components/page-toolbar/page-toolbar.component";
 import { ActivatedRoute } from "@angular/router";
-import { MatCardModule } from "@angular/material/card";
-import { DayScheduleComponent } from "../../components/day-schedule/day-schedule.component";
-import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
-import { MatDialog } from "@angular/material/dialog";
+import { CopyMode, DayScheduleComponent } from "../../components/day-schedule/day-schedule.component";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
 import { RecurrenceEnum } from "../../../../../shared/utils/enums/recurrence.enum";
 import { DentistAvailabilityService } from "../../../services/dentist-availability.service";
 import { AppointmentsConflictDialogComponent } from "../../../../../shared/components/appointments-conflict-dialog/appointments-conflict-dialog.component";
-import {
-  DentistAvailabilitySaveResponseInterface,
-  DentistDayAvailabilityInterface,
-  TimeInterface,
-} from "../../../data/interfaces/dentist-availability.interface";
+import { DentistAvailabilitySaveResponseInterface, DentistDayAvailabilityInterface, TimeInterface } from "../../../data/interfaces/dentist-availability.interface";
 import { AppointmentConflictInterface } from "../../../../appointments/data/interfaces/appointment.inteface";
+import { DialogService } from "@/shared/services/dialog.service";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { EmptyStateComponent } from "../../../../../shared/components/empty-state/empty-state.component";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardTabsImports } from "@/shared/components/tabs/tabs.imports";
+import { lucideCalendarDays, lucideInfo, lucidePlus } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideCalendarDays, lucideInfo, lucidePlus })],
   selector: "app-dentist-availability",
   templateUrl: "./dentist-availability.component.html",
   standalone: true,
   imports: [
-    IconsModule,
-    MatButtonModule,
-    MatTabsModule,
+    ZardSkeletonComponent,
     PageToolbarComponent,
-    MatCardModule,
-    MatProgressSpinnerModule,
     DayScheduleComponent,
+    EmptyStateComponent,
+    NgIcon,
+    ...ZardTabsImports,
+    ZardButtonComponent,
   ],
 })
 export class DentistAvailabilityComponent implements OnDestroy, OnInit {
@@ -54,7 +45,7 @@ export class DentistAvailabilityComponent implements OnDestroy, OnInit {
   );
   private readonly snackbarService = inject(SnackbarService);
   private readonly fb = inject(FormBuilder);
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(DialogService);
   private readonly _destroy$ = new Subject<void>();
 
   dentistId: number | null = null;
@@ -133,31 +124,30 @@ export class DentistAvailabilityComponent implements OnDestroy, OnInit {
     this.location.back();
   }
 
-  /** Day whose panel is open: only one at a time across the page. */
-  openDay = signal<AbstractControl | null>(null);
-
-  onToggle(day: AbstractControl, opened: boolean): void {
-    this.openDay.update((current) => (opened ? day : current === day ? null : current));
-  }
-
   addSpecificDay(): void {
     const day = this._dayGroup(undefined, { specificDate: [null, Validators.required] });
     this.specificDays.push(day);
-    this.openDay.set(day);
   }
 
   removeSpecificDay(index: number): void {
     this.specificDays.removeAt(index);
   }
 
-  /** Copies the schedule of `source` to every other weekly day that is active. */
-  copyToActiveDays(source: AbstractControl): void {
+  /** Copies the schedule of `source` to other weekly days; `weekdays` and `all` also turn those days on. */
+  copyTo(source: AbstractControl, mode: CopyMode): void {
     const { startTime, endTime, hasBreak, breakStartTime, breakEndTime, appointmentDuration } = source.getRawValue();
+    const workdays = this.weekDays.slice(0, 5);
     this.weeklyAvailability.controls
-      .filter((day) => day !== source && day.get("isWorking")?.value)
-      .forEach((day) =>
-        day.patchValue({ startTime, endTime, hasBreak, breakStartTime, breakEndTime, appointmentDuration }),
-      );
+      .filter((day) => {
+        if (day === source) return false;
+        if (mode === "active") return day.get("isWorking")?.value;
+        return mode === "all" || workdays.includes(day.get("dayName")?.value);
+      })
+      .forEach((day) => {
+        if (mode !== "active") day.get("isWorking")?.setValue(true);
+        day.patchValue({ startTime, endTime, hasBreak, breakStartTime, breakEndTime, appointmentDuration });
+      });
+    this.snackbarService.openSnackbar("Horario copiado", 3000, "center", "bottom", SnackbarTypeEnum.Success);
   }
 
   private _loadAvailability(): void {

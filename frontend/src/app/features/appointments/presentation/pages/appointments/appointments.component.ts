@@ -1,27 +1,10 @@
-import {
-  Component,
-  inject,
-  signal,
-  effect,
-  computed,
-  ChangeDetectionStrategy,
-} from "@angular/core";
+import { Component, inject, signal, effect, computed, ChangeDetectionStrategy } from "@angular/core";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { WebsocketService } from "../../../../../core/services/websocket.service";
 
 import { ReactiveFormsModule, FormControl } from "@angular/forms";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
-import { MatToolbarModule } from "@angular/material/toolbar";
 import { PageToolbarComponent, ToolbarSelectOption } from "../../../../../shared/components/page-toolbar/page-toolbar.component";
-import { MatCardModule } from "@angular/material/card";
-import { MatButtonModule } from "@angular/material/button";
-import { MatButtonToggleModule } from "@angular/material/button-toggle";
-import { MatTooltipModule } from "@angular/material/tooltip";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
-import { MatSelectModule } from "@angular/material/select";
 import { RoleEnum } from "../../../../../shared/utils/enums/role.enum";
-import { MatDialogModule, MatDialog } from "@angular/material/dialog";
 import { CreateAppointmentDialogComponent } from "../../../../calendar/presentation/components/create-appointment-dialog/create-appointment-dialog.component";
 import { LocalStorageService } from "../../../../../shared/services/local-storage.service";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
@@ -33,32 +16,30 @@ import { AppointmentsCardsComponent } from "../../components/appointments-cards/
 import { CalendarService } from "../../../../calendar/services/calendar.service";
 import { ConsultationService } from "../../../services/consultation.service";
 import { forkJoin, Observable } from "rxjs";
+import { DialogService } from "@/shared/services/dialog.service";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardTabsImports } from "@/shared/components/tabs/tabs.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { lucideX } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideX })],
   selector: "app-appointments",
   templateUrl: "./appointments.component.html",
-  styleUrl: "./appointments.component.scss",
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
-    IconsModule,
-    MatToolbarModule,
     PageToolbarComponent,
-    MatCardModule,
-    MatButtonModule,
-    MatButtonToggleModule,
-    MatTooltipModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatDialogModule,
     AppointmentsTableComponent,
-    AppointmentsCardsComponent
-],
+    AppointmentsCardsComponent,
+    ...ZardTabsImports,
+    ZardButtonComponent,
+    NgIcon,
+  ],
 })
 export class AppointmentsComponent {
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(DialogService);
   private readonly localStorageService = inject(LocalStorageService);
   private readonly snackbarService = inject(SnackbarService);
   private readonly dentistService = inject(DentistService);
@@ -83,32 +64,57 @@ export class AppointmentsComponent {
   canCreate = true;
   activeFilter = signal<string | null>(null);
 
-  readonly appointments = computed(() => {
+  /** Status tabs: `status` is the value of `appointment.status` (null = all). */
+  readonly statusTabs = [
+    { label: "Todos", status: null, dot: null },
+    { label: "Agendados", status: "Agendado", dot: "status-scheduled bg-(--status)" },
+    { label: "En espera", status: "En espera", dot: "status-waiting bg-(--status)" },
+    { label: "En consulta", status: "En consulta", dot: "status-in-consultation bg-(--status)" },
+    { label: "Pendientes de pago", status: "Pendiente de pago", dot: "status-payment-pending bg-(--status)" },
+    { label: "Finalizados", status: "Finalizada", dot: "status-finished bg-(--status)" },
+    { label: "Cancelados", status: "Cancelada", dot: "status-canceled bg-(--status)" },
+  ];
+
+  /** Appointments after the search and professional filters, before the status tab (so the tabs can count them). */
+  private readonly baseList = computed(() => {
     let list = this.allTodayAppointments();
 
-    // 1. Filter by status (activeFilter)
-    const filter = this.activeFilter();
-    if (filter) {
-      list = list.filter((a) => a.status === filter);
-    }
-
-    // 2. Filter by patient search text (first name / last name)
     const search = this.patientSearch().toLowerCase().trim();
     if (search) {
-      list = list.filter((a) => {
-        const fullName = `${a.firstName || ""} ${a.lastName || ""}`.toLowerCase();
-        return fullName.includes(search);
-      });
+      list = list.filter((a) => `${a.firstName || ""} ${a.lastName || ""}`.toLowerCase().includes(search));
     }
 
-    // 3. Filter by professional (dentist person ID)
     const selectedDentists = this.selectedProfessionals();
     if (selectedDentists && selectedDentists.length > 0) {
       list = list.filter((a) => a.dentistId && selectedDentists.includes(a.dentistId));
     }
-
     return list;
   });
+
+  readonly appointments = computed(() => {
+    const status = this.activeFilter();
+    return status ? this.baseList().filter((a) => a.status === status) : this.baseList();
+  });
+
+  /** Tab labels with the number of appointments each one would show, e.g. `Agendados (3)`. */
+  readonly tabLabels = computed(() =>
+    this.statusTabs.map(({ label, status }) => {
+      const count = status ? this.baseList().filter((a) => a.status === status).length : this.baseList().length;
+      return `${label} (${count})`;
+    }),
+  );
+  readonly tabIndex = computed(() => this.statusTabs.findIndex((tab) => tab.status === this.activeFilter()));
+  readonly hasFilters = computed(() => !!this.activeFilter() || !!this.patientSearch().trim() || this.selectedProfessionals().length > 0);
+
+  selectTab(index: number) {
+    this.activeFilter.set(this.statusTabs[index].status);
+  }
+
+  clearFilters() {
+    this.activeFilter.set(null);
+    this.patientSearchControl.setValue("");
+    this.professionalsControl.setValue([]);
+  }
 
   viewMode = signal<"table" | "cards">(
     (localStorage.getItem("appointmentsViewMode") as "table" | "cards") ||
@@ -122,25 +128,6 @@ export class AppointmentsComponent {
       label: `${d.person.firstName} ${d.person.lastName}`,
     }));
   });
-
-  readonly scheduledCount = computed(() => 
-    this.allTodayAppointments().filter(a => a.status === 'Agendado').length
-  );
-  readonly inProgressCount = computed(() => 
-    this.allTodayAppointments().filter(a => a.status === 'En consulta').length
-  );
-  readonly pendingPaymentCount = computed(() => 
-    this.allTodayAppointments().filter(a => a.status === 'Pendiente de pago').length
-  );
-  readonly finalizedCount = computed(() => 
-    this.allTodayAppointments().filter(a => a.status === 'Finalizada').length
-  );
-  readonly canceledCount = computed(() => 
-    this.allTodayAppointments().filter(a => a.status === 'Cancelada').length
-  );
-  readonly waitingCount = computed(() => 
-    this.allTodayAppointments().filter(a => a.status === 'En espera').length
-  );
 
   constructor() {
     this._loadData();
@@ -216,30 +203,6 @@ export class AppointmentsComponent {
     } else {
       this.activeFilter.set(status);
     }
-  }
-
-  toggleScheduled() {
-    this.toggleFilter("Agendado");
-  }
-
-  toggleWaiting() {
-    this.toggleFilter("En espera");
-  }
-
-  toggleInProgress() {
-    this.toggleFilter("En consulta");
-  }
-
-  togglePendingPayment() {
-    this.toggleFilter("Pendiente de pago");
-  }
-
-  toggleFinalized() {
-    this.toggleFilter("Finalizada");
-  }
-
-  toggleCanceled() {
-    this.toggleFilter("Cancelada");
   }
 
   private applyConsultationsData(mapped: any[], targetFilter?: string | null) {

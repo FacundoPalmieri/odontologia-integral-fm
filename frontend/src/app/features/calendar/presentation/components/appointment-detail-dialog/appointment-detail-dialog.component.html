@@ -1,12 +1,9 @@
-<h2 mat-dialog-title class="!p-4 !flex items-center gap-2">
-  <i-tabler
-    name="calendar-event"
-    class="text-[var(--mat-sys-primary)]"
-  ></i-tabler>
+<h2 class="dialog-title">
+  <ng-icon name="lucideCalendarDays" class="text-primary" />
   <span>Detalle</span>
 </h2>
 
-<mat-dialog-content class="!p-6 !pt-4">
+<div class="dialog-body">
   <!-- Grid for appointment info -->
   @if (slot.status === "RESERVED") {
     <div class="grid grid-cols-2 gap-x-6 gap-y-4">
@@ -14,23 +11,17 @@
       @if (slot.appointment!.patientName) {
         <div>
           <div
-            class="text-xs uppercase tracking-wide text-[var(--mat-sys-on-surface-variant)] mb-2 flex items-center gap-2"
+            class="section-label mb-2"
           >
-            <i-tabler
-              name="user"
-              class="w-4 h-4 text-[var(--mat-sys-primary)]"
-            ></i-tabler>
+            <ng-icon name="lucideUser" class="w-4 h-4 text-primary" />
             <span>Paciente</span>
           </div>
           <div
             (click)="navigateToPatientProfile()"
-            class="text-base font-medium text-[var(--mat-sys-on-surface)] flex items-center gap-2 cursor-pointer hover:text-[var(--mat-sys-primary)] transition-colors group"
+            class="text-base font-medium text-foreground flex items-center gap-2 cursor-pointer hover:text-primary transition-colors group"
           >
             <span>{{ slot.appointment.patientName }}</span>
-            <i-tabler
-              name="external-link"
-              class="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity text-[var(--mat-sys-primary)]"
-            ></i-tabler>
+            <ng-icon name="lucideExternalLink" class="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity text-primary" />
           </div>
         </div>
       }
@@ -39,15 +30,12 @@
       @if (slot.appointment!.dentistName) {
         <div>
           <div
-            class="text-xs uppercase tracking-wide text-[var(--mat-sys-on-surface-variant)] mb-2 flex items-center gap-2"
+            class="section-label mb-2"
           >
-            <i-tabler
-              name="user-check"
-              class="w-4 h-4 text-[var(--mat-sys-secondary)]"
-            ></i-tabler>
+            <ng-icon name="lucideUserCheck" class="w-4 h-4 text-primary" />
             <span>Profesional</span>
           </div>
-          <div class="text-base font-medium text-[var(--mat-sys-on-surface)]">
+          <div class="text-base font-medium text-foreground">
             {{ slot.appointment.dentistName }}
           </div>
         </div>
@@ -56,19 +44,16 @@
       <!-- Time -->
       <div>
         <div
-          class="text-xs uppercase tracking-wide text-[var(--mat-sys-on-surface-variant)] mb-2 flex items-center gap-2"
+          class="section-label mb-2"
         >
-          <i-tabler
-            name="clock"
-            class="w-4 h-4 text-[var(--mat-sys-tertiary)]"
-          ></i-tabler>
+          <ng-icon name="lucideClock" class="w-4 h-4 text-primary" />
           <span>Horario</span>
         </div>
         <div
-          class="flex items-center gap-3 text-base font-medium text-[var(--mat-sys-on-surface)]"
+          class="flex items-center gap-3 text-base font-medium text-foreground"
         >
           <span>{{ formatTime(slot.startTime) }}</span>
-          <span class="text-[var(--mat-sys-on-surface-variant)]">—</span>
+          <span class="text-muted-foreground">—</span>
           <span>{{ formatTime(slot.endTime) }}</span>
         </div>
       </div>
@@ -77,15 +62,12 @@
       @if (slot.appointment!.appointmentDateTime) {
         <div>
           <div
-            class="text-xs uppercase tracking-wide text-[var(--mat-sys-on-surface-variant)] mb-2 flex items-center gap-2"
+            class="section-label mb-2"
           >
-            <i-tabler
-              name="calendar"
-              class="w-4 h-4 text-[var(--mat-sys-primary)]"
-            ></i-tabler>
+            <ng-icon name="lucideCalendar" class="w-4 h-4 text-primary" />
             <span>Fecha</span>
           </div>
-          <div class="text-base font-medium text-[var(--mat-sys-on-surface)]">
+          <div class="text-base font-medium text-foreground">
             {{ formatDate(slot.appointment.appointmentDateTime) }}
           </div>
         </div>
@@ -98,15 +80,15 @@
     <!-- Observation (full width) -->
     @if (slot.calendarLock.observation) {
       <div
-        class="mb-4 p-3 rounded-lg bg-[var(--mat-sys-error-container)] border border-[var(--mat-sys-error)]"
+        class="mb-4 p-3 rounded-lg bg-destructive/10 border border-destructive"
       >
         <div
-          class="text-xs uppercase tracking-wide text-[var(--mat-sys-on-error-container)] mb-2 flex items-center gap-2 opacity-80"
+          class="text-xs uppercase tracking-wide text-destructive mb-2 flex items-center gap-2 opacity-80"
         >
-          <i-tabler name="message-circle" class="w-4 h-4"></i-tabler>
+          <ng-icon name="lucideMessageCircle" class="w-4 h-4" />
           <span>Observación</span>
         </div>
-        <div class="text-base text-[var(--mat-sys-on-error-container)]">
+        <div class="text-base text-destructive">
           {{ slot.calendarLock.observation }}
         </div>
       </div>
@@ -117,19 +99,16 @@
       <!-- Date Range -->
       <div>
         <div
-          class="text-xs uppercase tracking-wide text-[var(--mat-sys-on-surface-variant)] mb-2 flex items-center gap-2"
+          class="section-label mb-2"
         >
-          <i-tabler
-            name="calendar-event"
-            class="w-4 h-4 text-[var(--mat-sys-primary)]"
-          ></i-tabler>
+          <ng-icon name="lucideCalendarDays" class="w-4 h-4 text-primary" />
           <span>Período</span>
         </div>
         <div
-          class="flex items-center gap-2 text-sm font-medium text-[var(--mat-sys-on-surface)]"
+          class="flex items-center gap-2 text-sm font-medium text-foreground"
         >
           <span>{{ formatDate(slot.calendarLock.startDate) }}</span>
-          <span class="text-[var(--mat-sys-on-surface-variant)]">—</span>
+          <span class="text-muted-foreground">—</span>
           <span>{{ formatDate(slot.calendarLock.endDate) }}</span>
         </div>
       </div>
@@ -137,19 +116,16 @@
       <!-- Time Range -->
       <div>
         <div
-          class="text-xs uppercase tracking-wide text-[var(--mat-sys-on-surface-variant)] mb-2 flex items-center gap-2"
+          class="section-label mb-2"
         >
-          <i-tabler
-            name="clock"
-            class="w-4 h-4 text-[var(--mat-sys-tertiary)]"
-          ></i-tabler>
+          <ng-icon name="lucideClock" class="w-4 h-4 text-primary" />
           <span>Horario</span>
         </div>
         <div
-          class="flex items-center gap-3 text-base font-medium text-[var(--mat-sys-on-surface)]"
+          class="flex items-center gap-3 text-base font-medium text-foreground"
         >
           <span>{{ formatTime(slot.calendarLock.startTime) }}</span>
-          <span class="text-[var(--mat-sys-on-surface-variant)]">—</span>
+          <span class="text-muted-foreground">—</span>
           <span>{{ formatTime(slot.calendarLock.endTime) }}</span>
         </div>
       </div>
@@ -158,48 +134,43 @@
       @if (slot.calendarLock.recurrence) {
         <div class="col-span-2">
           <div
-            class="text-xs uppercase tracking-wide text-[var(--mat-sys-on-surface-variant)] mb-2 flex items-center gap-2"
+            class="section-label mb-2"
           >
-            <i-tabler
-              name="repeat"
-              class="w-4 h-4 text-[var(--mat-sys-secondary)]"
-            ></i-tabler>
+            <ng-icon name="lucideRepeat" class="w-4 h-4 text-primary" />
             <span>Recurrencia</span>
           </div>
-          <div class="text-base font-medium text-[var(--mat-sys-on-surface)]">
+          <div class="text-base font-medium text-foreground">
             {{ slot.calendarLock.recurrence }}
           </div>
         </div>
       }
     </div>
   }
-</mat-dialog-content>
+</div>
 
 <!-- Actions -->
-<mat-dialog-actions
-  class="!p-6 !pt-4 border-t border-[var(--mat-sys-outline-variant)] flex justify-center gap-2"
->
-  <button matButton (click)="close()" class="!min-w-[100px]">Cerrar</button>
+<div class="dialog-footer">
+  <button z-button zType="ghost" (click)="close()" class="!min-w-[100px]">Cerrar</button>
   @if (slot.appointment!.id && slot.status === "RESERVED") {
     <button
-      matButton="filled"
+      z-button
       (click)="rescheduleAppointment()"
-      class="!min-w-[160px] flex items-center gap-2 !bg-[var(--mat-sys-secondary)] !text-white"
+      class="!min-w-[160px] flex items-center gap-2 !bg-primary !text-white"
     >
       <div class="flex items-center gap-2">
-        <i-tabler name="calendar-event"></i-tabler>
+        <ng-icon name="lucideCalendarDays" />
         <span>Reprogramar</span>
       </div>
     </button>
     <button
-      matButton="filled"
+      z-button
       (click)="cancelAppointment()"
-      class="!min-w-[160px] flex items-center gap-2 !bg-[var(--mat-sys-error)] !text-white"
+      class="!min-w-[160px] flex items-center gap-2 !bg-destructive !text-white"
     >
       <div class="flex items-center gap-2">
-        <i-tabler name="cancel"></i-tabler>
+        <ng-icon name="lucideBan" />
         <span>Cancelar</span>
       </div>
     </button>
   }
-</mat-dialog-actions>
+</div>

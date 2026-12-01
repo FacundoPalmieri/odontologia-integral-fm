@@ -11,8 +11,8 @@
   transition: all 0.3s ease;
 
   &.active {
-    background-color: var(--mat-sys-primary);
-    color: var(--mat-sys-on-primary);
+    background-color: var(--primary);
+    color: var(--primary-foreground);
   }
 
   &:hover {
@@ -26,8 +26,8 @@
   position: fixed;
   bottom: 90px;
   right: 24px;
-  background: var(--mat-sys-surface-container);
-  border-radius: var(--mat-sys-corner-large);
+  background: var(--muted);
+  border-radius: var(--radius-xl);
   padding: 12px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
   opacity: 0;
@@ -81,14 +81,14 @@
 
 video {
   display: block;
-  border-radius: var(--mat-sys-corner-medium);
+  border-radius: var(--radius-lg);
 }
 
 canvas {
   position: absolute;
   top: 12px;
   left: 12px;
-  border-radius: var(--mat-sys-corner-medium);
+  border-radius: var(--radius-lg);
   pointer-events: none;
 }
 
@@ -179,11 +179,11 @@ canvas {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #ff5252;
+  background: var(--destructive);
   transition: background 0.3s ease;
 
   &.active {
-    background: #4caf50;
+    background: var(--success);
     animation: pulse 2s infinite;
   }
 }

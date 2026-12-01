@@ -1,7 +1,8 @@
 import { Component, inject } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from "@angular/material/dialog";
-import { IconsModule } from "../../../core/modules/tabler-icons.module";
+import { DIALOG_DATA } from "@/shared/services/dialog.service";
+import { ZardDialogRef } from "@/shared/components/dialog/dialog-ref";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { DialogCloseDirective } from "@/shared/directives/dialog-close.directive";
 
 export interface ConfirmDialogData {
   message: string;
@@ -14,14 +15,13 @@ export interface ConfirmDialogData {
   templateUrl: "./confirm-dialog.component.html",
   standalone: true,
   imports: [
-    MatDialogModule,
-    MatButtonModule,
-    IconsModule,
+    DialogCloseDirective,
+    ZardButtonComponent,
   ],
 })
 export class ConfirmDialogComponent {
-  readonly dialogRef = inject(MatDialogRef<ConfirmDialogComponent>);
-  readonly data: ConfirmDialogData = inject(MAT_DIALOG_DATA);
+  readonly dialogRef = inject(ZardDialogRef<ConfirmDialogComponent>);
+  readonly data: ConfirmDialogData = inject(DIALOG_DATA);
 
   get message(): string {
     return this.data.message;

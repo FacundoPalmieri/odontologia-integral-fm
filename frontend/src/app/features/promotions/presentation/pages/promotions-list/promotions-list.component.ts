@@ -1,18 +1,12 @@
+import { AppTableSkeletonComponent } from "@/shared/components/app-table/app-table-skeleton.component";
 import { Component, inject, signal, OnDestroy } from "@angular/core";
 import { CommonModule } from "@angular/common";
-import { MatCardModule } from "@angular/material/card";
-import { MatTooltipModule } from "@angular/material/tooltip";
-import { MatButtonModule } from "@angular/material/button";
-import { MatChipsModule } from "@angular/material/chips";
-import { MatTableModule } from "@angular/material/table";
 import { Subject, takeUntil } from "rxjs";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { LoaderService } from "../../../../../core/services/loader.service";
 import { ActionsEnum, PermissionsEnum } from "../../../../../shared/utils/enums/permissions.enum";
 import { ApiResponseInterface } from "../../../../../shared/interfaces/api-response.interface";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
 import { PromotionService } from "../../../services/promotion.service";
-import { MatDialog } from "@angular/material/dialog";
 import { AccessControlService } from "../../../../../core/services/access-control.service";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
 import { PageToolbarComponent } from "../../../../../shared/components/page-toolbar/page-toolbar.component";
@@ -22,21 +16,31 @@ import { EmptyStateComponent } from "../../../../../shared/components/empty-stat
 import { PromotionCreateDialogComponent } from "../../components/promotion-create-dialog/promotion-create-dialog.component";
 import { PromotionEditDialogComponent } from "../../components/promotion-edit-dialog/promotion-edit-dialog.component";
 import { ConfirmDialogComponent } from "../../../../../shared/components/confirm-dialog/confirm-dialog.component";
+import { DialogService } from "@/shared/services/dialog.service";
+import { ZardBadgeComponent } from "@/shared/components/badge/badge.component";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardDropdownImports } from "@/shared/components/dropdown/dropdown.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { CdkTableModule } from "@angular/cdk/table";
+import { APP_TABLE_STYLE } from "@/shared/components/app-table/app-table-style";
+import { lucideCircleX, lucideEllipsis, lucidePencil } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideCircleX, lucideEllipsis, lucidePencil })],
   selector: "app-promotions-list",
   templateUrl: "./promotions-list.component.html",
   standalone: true,
   imports: [
+    AppTableSkeletonComponent,
     CommonModule,
-    IconsModule,
-    MatCardModule,
-    MatTooltipModule,
-    MatButtonModule,
-    MatChipsModule,
-    MatTableModule,
     PageToolbarComponent,
     EmptyStateComponent,
+    ...ZardDropdownImports,
+    NgIcon,
+    ZardBadgeComponent,
+    CdkTableModule,
+    ...APP_TABLE_STYLE,
+    ZardButtonComponent,
   ],
 })
 export class PromotionsListComponent implements OnDestroy {
@@ -45,15 +49,16 @@ export class PromotionsListComponent implements OnDestroy {
   private readonly accessControlService = inject(AccessControlService);
   private readonly promotionService = inject(PromotionService);
   private readonly snackbarService = inject(SnackbarService);
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(DialogService);
 
   promotions = signal<PromotionInterface[]>([]);
+  isLoading = signal(false);
 
   canCreate = signal<boolean>(false);
   canRead = signal<boolean>(false);
   canUpdate = signal<boolean>(false);
 
-  displayedColumns: string[] = ['label', 'discountType', 'value', 'startDate', 'endDate', 'finishedAt'];
+  displayedColumns: string[] = ['label', 'discountType', 'value', 'startDate', 'endDate', 'finishedAt', 'actions'];
 
   constructor() {
     this._loadInitialData();
@@ -163,8 +168,8 @@ export class PromotionsListComponent implements OnDestroy {
 
   getDiscountTypeClass(type: DiscountTypeEnum): string {
     return type === DiscountTypeEnum.FIXED 
-      ? "px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
-      : "px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800";
+      ? "px-2 py-1 rounded-lg text-xs font-medium bg-info-container text-on-info-container"
+      : "px-2 py-1 rounded-lg text-xs font-medium bg-success-container text-on-success-container";
   }
 
   private _loadInitialData() {
@@ -187,7 +192,7 @@ export class PromotionsListComponent implements OnDestroy {
   }
 
   private _loadPromotions() {
-    this.loaderService.show();
+    this.isLoading.set(true);
     this.promotionService
       .getAll()
       .pipe(takeUntil(this._destroy$))
@@ -195,11 +200,11 @@ export class PromotionsListComponent implements OnDestroy {
         next: (response: ApiResponseInterface<PromotionInterface[]>) => {
           const promotions = response.data ?? [];
           this.promotions.set(promotions);
-          this.loaderService.hide();
+          this.isLoading.set(false);
         },
         error: (error) => {
           console.error("Error al cargar las promociones:", error);
-          this.loaderService.hide();
+          this.isLoading.set(false);
           this.snackbarService.openSnackbar(
             "Error al cargar promociones.",
             6000,

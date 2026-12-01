@@ -1,105 +1,105 @@
 <button
-  matIconButton
-  [matMenuTriggerFor]="menu"
-  matTooltip="Acciones"
-  matTooltipPosition="left"
+  z-button zType="ghost" zSize="icon"
+  z-dropdown [zDropdownMenu]="menu"
+  zTooltip="Acciones"
+  zPosition="left"
   aria-label="Abrir menú de acciones"
 >
-  <i-tabler name="dots-vertical"></i-tabler>
+  <ng-icon name="lucideEllipsisVertical" />
 </button>
 
-<mat-menu #menu="matMenu" xPosition="before">
+<z-dropdown-menu-content #menu="zDropdownMenuContent">
   @if (appointment().status === 'Agendado') {
-    <button mat-menu-item (click)="startConsultation()">
-      <div class="flex items-center gap-2 text-[var(--mat-sys-primary)]">
-        <i-tabler name="circle-caret-right"></i-tabler>
+    <button z-dropdown-menu-item (click)="startConsultation()">
+      <div class="flex items-center gap-2 text-primary">
+        <ng-icon name="lucideChevronRight" />
         <span>Pasar a espera</span>
       </div>
     </button>
   }
   @if (appointment().status === 'En espera') {
     <button
-      mat-menu-item
+      z-dropdown-menu-item
       (click)="callPatient()"
     >
-      <div class="flex items-center gap-2 text-[var(--mat-sys-primary)]">
-        <i-tabler name="circle-caret-right"></i-tabler>
+      <div class="flex items-center gap-2 text-primary">
+        <ng-icon name="lucideChevronRight" />
         <span>Iniciar consulta</span>
       </div>
     </button>
   }
   @if (appointment().status === 'En consulta') {
-    <button mat-menu-item (click)="goToConsultation()">
-      <div class="flex items-center gap-2 text-[var(--mat-sys-primary)]">
-        <i-tabler name="stethoscope"></i-tabler>
+    <button z-dropdown-menu-item (click)="goToConsultation()">
+      <div class="flex items-center gap-2 text-primary">
+        <ng-icon name="lucideStethoscope" />
         <span>Ir a consulta</span>
       </div>
     </button>
   }
-  <button mat-menu-item (click)="viewMedicalHistory()">
+  <button z-dropdown-menu-item (click)="viewMedicalHistory()">
     <div
-      class="flex items-center gap-2 text-[var(--mat-sys-on-surface-variant-muted)]"
+      class="flex items-center gap-2 text-muted-foreground"
     >
-      <i-tabler name="report-search"></i-tabler>
+      <ng-icon name="lucideFileSearch" />
       <span>Ver ficha médica</span>
     </div>
   </button>
   @if (appointment().status === 'Agendado' || appointment().status === 'Cancelada') {
-    <button mat-menu-item (click)="rescheduleAppointment()">
+    <button z-dropdown-menu-item (click)="rescheduleAppointment()">
       <div
-        class="flex items-center gap-2 text-[var(--mat-sys-on-surface-variant-muted)]"
+        class="flex items-center gap-2 text-muted-foreground"
       >
-        <i-tabler name="calendar-time"></i-tabler>
+        <ng-icon name="lucideCalendarClock" />
         <span>Reprogramar</span>
       </div>
     </button>
   }
   @if (appointment().status === 'En consulta') {
-    <button mat-menu-item (click)="rollbackStatus('WAITING_ROOM')">
+    <button z-dropdown-menu-item (click)="rollbackStatus('WAITING_ROOM')">
       <div
-        class="flex items-center gap-2 text-[var(--mat-sys-on-surface-variant-muted)]"
+        class="flex items-center gap-2 text-muted-foreground"
       >
-        <i-tabler name="refresh"></i-tabler>
+        <ng-icon name="lucideRefreshCw" />
         <span>Volver a En espera</span>
       </div>
     </button>
   }
   @if (appointment().status === 'Pendiente de pago') {
-    <button mat-menu-item (click)="rollbackStatus('IN_CONSULTATION')">
+    <button z-dropdown-menu-item (click)="rollbackStatus('IN_CONSULTATION')">
       <div
-        class="flex items-center gap-2 text-[var(--mat-sys-on-surface-variant-muted)]"
+        class="flex items-center gap-2 text-muted-foreground"
       >
-        <i-tabler name="refresh"></i-tabler>
+        <ng-icon name="lucideRefreshCw" />
         <span>Volver a En consulta</span>
       </div>
     </button>
   }
   @if (appointment().status !== 'Agendado' && appointment().status !== 'En consulta') {
-    <button mat-menu-item>
+    <button z-dropdown-menu-item>
       <div
-        class="flex items-center gap-2 text-[var(--mat-sys-on-surface-variant-muted)]"
+        class="flex items-center gap-2 text-muted-foreground"
       >
-        <i-tabler name="credit-card-pay"></i-tabler>
+        <ng-icon name="lucideCreditCard" />
         <span>Registrar pago</span>
       </div>
     </button>
   }
   @if (appointment().status === 'En espera' || appointment().status === 'En consulta') {
-    <mat-divider></mat-divider>
-    <button mat-menu-item (click)="cancelConsultation()">
-      <div class="flex items-center gap-2 text-red-500">
-        <i-tabler name="calendar-cancel"></i-tabler>
+    <z-separator />
+    <button z-dropdown-menu-item (click)="cancelConsultation()">
+      <div class="flex items-center gap-2 text-error">
+        <ng-icon name="lucideCalendarX" />
         <span>Cancelar consulta</span>
       </div>
     </button>
   }
   @if (appointment().status === 'Agendado') {
-    <mat-divider></mat-divider>
-    <button mat-menu-item (click)="cancelAppointment()">
-      <div class="flex items-center gap-2 text-red-500">
-        <i-tabler name="calendar-cancel"></i-tabler>
+    <z-separator />
+    <button z-dropdown-menu-item (click)="cancelAppointment()">
+      <div class="flex items-center gap-2 text-error">
+        <ng-icon name="lucideCalendarX" />
         <span>Cancelar turno</span>
       </div>
     </button>
   }
-</mat-menu>
+</z-dropdown-menu-content>

@@ -1,27 +1,30 @@
 import { Component, inject } from "@angular/core";
 
-import { MatDialogModule, MAT_DIALOG_DATA } from "@angular/material/dialog";
-import { MatButtonModule } from "@angular/material/button";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
 import { ReactiveFormsModule, FormControl, Validators } from "@angular/forms";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { AppointmentConflictInterface } from "../../../../appointments/data/interfaces/appointment.inteface";
+import { DIALOG_DATA } from "@/shared/services/dialog.service";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { DialogCloseDirective } from "@/shared/directives/dialog-close.directive";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardInputComponent } from "@/shared/components/input/input.component";
+import { lucideBan } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideBan })],
   selector: "app-cancel-appointment-dialog",
   standalone: true,
   imports: [
-    MatDialogModule,
-    MatButtonModule,
-    MatFormFieldModule,
-    MatInputModule,
     ReactiveFormsModule,
-    IconsModule
-],
+    DialogCloseDirective,
+    NgIcon,
+    ZardInputComponent,
+    ...ZardFieldImports,
+    ZardButtonComponent,
+  ],
   templateUrl: "./cancel-appointment-dialog.component.html",
 })
 export class CancelAppointmentDialog {
-  data: { conflict: AppointmentConflictInterface } = inject(MAT_DIALOG_DATA);
+  data: { conflict: AppointmentConflictInterface } = inject(DIALOG_DATA);
   observationControl = new FormControl("", [Validators.required]);
 }

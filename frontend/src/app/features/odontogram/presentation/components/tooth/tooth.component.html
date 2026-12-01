@@ -1,7 +1,7 @@
 <div class="relative mt-10 mb-4">
   <!-- TOOTH NUMBER -->
   <div
-    class="absolute top-0 left-1/2 transform -translate-x-1/2 text-lg font-bold -mt-10 hover:scale-110 cursor-pointer"
+    class="absolute top-0 left-1/2 transform -translate-x-1/2 text-lg font-bold -mt-10 transition-colors hover:text-primary cursor-pointer"
     (click)="toggle()"
   >
     <span class="px-1.5 rounded-md" [class.odontogram-selected]="isSelected()">{{ toothNumber }}</span>
@@ -74,7 +74,7 @@
   <div class="flex justify-center items-center h-17 w-17 relative">
     <!-- TOP TOOTH FACE -->
     <app-tooth-face
-      class="flex items-center justify-center absolute top-0 left-1/2 transform -translate-x-1/2 transition-transform hover:scale-110 cursor-pointer"
+      class="flex items-center justify-center absolute top-0 left-1/2 transform -translate-x-1/2 transition-colors hover:text-primary cursor-pointer"
       [faceType]="toothFaceTypeEnum.TOP"
       [treatment]="cariesFaces[toothFaceTypeEnum.TOP]"
       [class.odontogram-selected]="isSelected(toothFaceTypeEnum.TOP)"
@@ -83,7 +83,7 @@
 
     <!-- BOTTOM TOOTH FACE -->
     <app-tooth-face
-      class="flex items-center justify-center absolute bottom-0 left-1/2 transform -translate-x-1/2 transition-transform hover:scale-110 cursor-pointer"
+      class="flex items-center justify-center absolute bottom-0 left-1/2 transform -translate-x-1/2 transition-colors hover:text-primary cursor-pointer"
       [faceType]="toothFaceTypeEnum.BOTTOM"
       [treatment]="cariesFaces[toothFaceTypeEnum.BOTTOM]"
       [class.odontogram-selected]="isSelected(toothFaceTypeEnum.BOTTOM)"
@@ -92,7 +92,7 @@
 
     <!-- LEFT TOOTH FACE -->
     <app-tooth-face
-      class="flex items-center justify-center absolute left-0 top-1/2 transform -translate-y-1/2 rotate-90 transition-transform hover:scale-110 cursor-pointer"
+      class="flex items-center justify-center absolute left-0 top-1/2 transform -translate-y-1/2 rotate-90 transition-colors hover:text-primary cursor-pointer"
       [faceType]="toothFaceTypeEnum.LEFT"
       [treatment]="cariesFaces[toothFaceTypeEnum.LEFT]"
       [class.odontogram-selected]="isSelected(toothFaceTypeEnum.LEFT)"
@@ -101,7 +101,7 @@
 
     <!-- RIGHT TOOTH FACE -->
     <app-tooth-face
-      class="flex items-center justify-center absolute right-0 top-1/2 transform -translate-y-1/2 -rotate-270 transition-transform hover:scale-110 cursor-pointer"
+      class="flex items-center justify-center absolute right-0 top-1/2 transform -translate-y-1/2 -rotate-270 transition-colors hover:text-primary cursor-pointer"
       [faceType]="toothFaceTypeEnum.RIGHT"
       [treatment]="cariesFaces[toothFaceTypeEnum.RIGHT]"
       [class.odontogram-selected]="isSelected(toothFaceTypeEnum.RIGHT)"
@@ -110,7 +110,7 @@
 
     <!-- CENTER TOOTH FACE -->
     <app-tooth-face
-      class="flex items-center justify-center z-10 transition-transform hover:scale-110 cursor-pointer"
+      class="flex items-center justify-center z-10 transition-colors hover:text-primary cursor-pointer"
       [faceType]="toothFaceTypeEnum.CENTER"
       [treatment]="cariesFaces[toothFaceTypeEnum.CENTER]"
       [class.odontogram-selected]="isSelected(toothFaceTypeEnum.CENTER)"

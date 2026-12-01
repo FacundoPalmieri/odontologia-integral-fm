@@ -1,264 +1,199 @@
-<h2 mat-dialog-title>Alta de Paciente</h2>
-<mat-dialog-content class="overflow-auto">
+<h2 class="dialog-title">Alta de Paciente</h2>
+<div class="dialog-body overflow-auto">
   <div class="py-2">
     <form [formGroup]="patientForm">
-      <mat-accordion>
-        <mat-expansion-panel expanded>
-          <mat-expansion-panel-header>
-            <mat-panel-title> Datos personales </mat-panel-title>
-            <mat-panel-description class="justify-end">
-              <i-tabler name="user-circle"></i-tabler>
-            </mat-panel-description>
-          </mat-expansion-panel-header>
+      <div class="flex flex-col gap-2">
+        <div z-collapsible class="rounded-lg border" [zOpen]="true">
+          <div z-collapsible-trigger class="flex w-full cursor-pointer items-center gap-2 p-4">
+            <div class="flex flex-1 items-center gap-2 font-medium"> Datos personales </div>
+            <div class="text-muted-foreground text-sm">
+              <ng-icon name="lucideCircleUser" />
+            </div>
+          </div><z-collapsible-content class="px-4 pb-4">
           <div class="pt-2 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="id"></i-tabler>
-                <span class="font-bold">Nombre</span>
-              </mat-label>
-              <input type="text" matInput formControlName="firstName" />
-            </mat-form-field>
+            <z-field class="w-full">
+              <label z-field-label>Nombre</label>
+              <input z-input type="text"  formControlName="firstName" />
+            </z-field>
 
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="id"></i-tabler>
-                <span class="font-bold">Apellido</span>
-              </mat-label>
-              <input type="text" matInput formControlName="lastName" />
-            </mat-form-field>
+            <z-field class="w-full">
+              <label z-field-label>Apellido</label>
+              <input z-input type="text"  formControlName="lastName" />
+            </z-field>
 
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label
-                ><span class="font-bold">Fecha de Nacimiento</span></mat-label
-              >
-              <input
-                matInput
-                [matDatepicker]="picker"
-                formControlName="birthDate"
-              />
-              <mat-datepicker-toggle
-                matIconSuffix
-                [for]="picker"
-              ></mat-datepicker-toggle>
-              <mat-datepicker touchUi #picker></mat-datepicker>
-            </mat-form-field>
+            <z-field class="w-full">
+              <label z-field-label>Fecha de Nacimiento</label>
+              <z-date-picker zFormat="dd/MM/yyyy" zLocale="es" formControlName="birthDate" />
+            </z-field>
 
-            <!-- <mat-form-field appearance="outline" class="w-full">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="id"></i-tabler>
-                <span class="font-bold">Tipo Doc.</span>
-              </mat-label>
-              <mat-select name="dniTypeSelect" formControlName="dniType">
+            <!-- <z-field class="w-full">
+              <label z-field-label>Tipo Doc.</label>
+              <z-select name="dniTypeSelect" formControlName="dniType">
                 @for(dniType of dniTypes(); track $index){
-                <mat-option [value]="dniType">{{ dniType.dni }}</mat-option>
+                <z-select-item [zValue]="dniType">{{ dniType.dni }}</z-select-item>
                 }
-              </mat-select>
-            </mat-form-field> -->
+              </z-select>
+            </z-field> -->
 
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="id"></i-tabler>
-                <span class="font-bold">DNI</span>
-              </mat-label>
-              <input type="text" matInput formControlName="dni" />
-            </mat-form-field>
+            <z-field class="w-full">
+              <label z-field-label>DNI</label>
+              <input z-input type="text"  formControlName="dni" />
+            </z-field>
 
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="gender-bigender"></i-tabler>
-                <span class="font-bold">Género</span>
-              </mat-label>
-              <mat-select name="genderSelect" formControlName="gender">
+            <z-field class="w-full">
+              <label z-field-label>Género</label>
+              <z-select name="genderSelect" formControlName="gender">
                 @for (gender of genders(); track $index) {
-                  <mat-option [value]="gender">{{ gender.alias }}</mat-option>
+                  <z-select-item [zValue]="gender">{{ gender.alias }}</z-select-item>
                 }
-              </mat-select>
-            </mat-form-field>
+              </z-select>
+            </z-field>
 
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="user-pin"></i-tabler>
-                <span class="font-bold">Nacionalidad</span>
-              </mat-label>
-              <mat-select name="genderSelect" formControlName="nationality">
+            <z-field class="w-full">
+              <label z-field-label>Nacionalidad</label>
+              <z-select name="genderSelect" formControlName="nationality">
                 @for (nationality of nationalities(); track $index) {
-                  <mat-option [value]="nationality">{{
+                  <z-select-item [zValue]="nationality">{{
                     nationality.name
-                  }}</mat-option>
+                  }}</z-select-item>
                 }
-              </mat-select>
-            </mat-form-field>
+              </z-select>
+            </z-field>
           </div>
-        </mat-expansion-panel>
+        </z-collapsible-content></div>
 
-        <mat-expansion-panel>
-          <mat-expansion-panel-header>
-            <mat-panel-title>Información de contacto</mat-panel-title>
-            <mat-panel-description class="justify-end">
-              <i-tabler name="address-book"></i-tabler>
-            </mat-panel-description>
-          </mat-expansion-panel-header>
+        <div z-collapsible class="rounded-lg border">
+          <div z-collapsible-trigger class="flex w-full cursor-pointer items-center gap-2 p-4">
+            <div class="flex flex-1 items-center gap-2 font-medium">Información de contacto</div>
+            <div class="text-muted-foreground text-sm">
+              <ng-icon name="lucideBookUser" />
+            </div>
+          </div><z-collapsible-content class="px-4 pb-4">
           <div class="pt-2 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="mail"></i-tabler>
-                <span class="font-bold">Email</span>
-              </mat-label>
-              <input type="mail" matInput formControlName="email" />
-            </mat-form-field>
+            <z-field class="w-full">
+              <label z-field-label>Email</label>
+              <input z-input type="mail"  formControlName="email" />
+            </z-field>
 
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="phone"></i-tabler>
-                <span class="font-bold">Tipo de Teléfono</span>
-              </mat-label>
-              <mat-select name="genderSelect" formControlName="phoneType">
+            <z-field class="w-full">
+              <label z-field-label>Tipo de Teléfono</label>
+              <z-select name="genderSelect" formControlName="phoneType">
                 @for (phoneType of phoneTypes(); track $index) {
-                  <mat-option [value]="phoneType">{{
+                  <z-select-item [zValue]="phoneType">{{
                     phoneType.name
-                  }}</mat-option>
+                  }}</z-select-item>
                 }
-              </mat-select>
-            </mat-form-field>
+              </z-select>
+            </z-field>
 
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="phone"></i-tabler>
-                <span class="font-bold">Nro. Teléfono</span>
-              </mat-label>
-              <input type="string" matInput formControlName="phone" />
-            </mat-form-field>
+            <z-field class="w-full">
+              <label z-field-label>Nro. Teléfono</label>
+              <input z-input type="string"  formControlName="phone" />
+            </z-field>
           </div>
-        </mat-expansion-panel>
+        </z-collapsible-content></div>
 
-        <mat-expansion-panel>
-          <mat-expansion-panel-header>
-            <mat-panel-title>Dirección</mat-panel-title>
-            <mat-panel-description class="justify-end">
-              <i-tabler name="map-pin"></i-tabler>
-            </mat-panel-description>
-          </mat-expansion-panel-header>
+        <div z-collapsible class="rounded-lg border">
+          <div z-collapsible-trigger class="flex w-full cursor-pointer items-center gap-2 p-4">
+            <div class="flex flex-1 items-center gap-2 font-medium">Dirección</div>
+            <div class="text-muted-foreground text-sm">
+              <ng-icon name="lucideMapPin" />
+            </div>
+          </div><z-collapsible-content class="px-4 pb-4">
 
           <div class="pt-2 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="map-2"></i-tabler>
-                <span class="font-bold">País</span>
-              </mat-label>
-              <mat-select name="genderSelect" formControlName="country">
+            <z-field class="w-full">
+              <label z-field-label>País</label>
+              <z-select name="genderSelect" formControlName="country">
                 @for (country of countries(); track $index) {
-                  <mat-option [value]="country">{{ country.name }}</mat-option>
+                  <z-select-item [zValue]="country">{{ country.name }}</z-select-item>
                 }
-              </mat-select>
-            </mat-form-field>
+              </z-select>
+            </z-field>
 
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="map-2"></i-tabler>
-                <span class="font-bold">Provincia</span>
-              </mat-label>
-              <mat-select name="genderSelect" formControlName="province">
+            <z-field class="w-full">
+              <label z-field-label>Provincia</label>
+              <z-select name="genderSelect" formControlName="province">
                 @for (province of provinces(); track $index) {
-                  <mat-option [value]="province">{{
+                  <z-select-item [zValue]="province">{{
                     province.name
-                  }}</mat-option>
+                  }}</z-select-item>
                 }
-              </mat-select>
-            </mat-form-field>
+              </z-select>
+            </z-field>
 
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="map-2"></i-tabler>
-                <span class="font-bold">Localidad</span>
-              </mat-label>
-              <mat-select name="genderSelect" formControlName="locality">
+            <z-field class="w-full">
+              <label z-field-label>Localidad</label>
+              <z-select name="genderSelect" formControlName="locality">
                 @for (locality of localities(); track $index) {
-                  <mat-option [value]="locality">{{
+                  <z-select-item [zValue]="locality">{{
                     locality.name
-                  }}</mat-option>
+                  }}</z-select-item>
                 }
-              </mat-select>
-            </mat-form-field>
+              </z-select>
+            </z-field>
 
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="map-pin"></i-tabler>
-                <span class="font-bold">Calle</span>
-              </mat-label>
-              <input type="string" matInput formControlName="street" />
-            </mat-form-field>
+            <z-field class="w-full">
+              <label z-field-label>Calle</label>
+              <input z-input type="string"  formControlName="street" />
+            </z-field>
 
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="map-pin"></i-tabler>
-                <span class="font-bold">Altura</span>
-              </mat-label>
-              <input type="number" matInput formControlName="number" />
-            </mat-form-field>
+            <z-field class="w-full">
+              <label z-field-label>Altura</label>
+              <input z-input type="number"  formControlName="number" />
+            </z-field>
 
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="building"></i-tabler>
-                <span class="font-bold">Piso</span>
-              </mat-label>
-              <input type="string" matInput formControlName="floor" />
-            </mat-form-field>
+            <z-field class="w-full">
+              <label z-field-label>Piso</label>
+              <input z-input type="string"  formControlName="floor" />
+            </z-field>
 
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="building"></i-tabler>
-                <span class="font-bold">Departamento</span>
-              </mat-label>
-              <input type="string" matInput formControlName="apartment" />
-            </mat-form-field>
+            <z-field class="w-full">
+              <label z-field-label>Departamento</label>
+              <input z-input type="string"  formControlName="apartment" />
+            </z-field>
           </div>
-        </mat-expansion-panel>
+        </z-collapsible-content></div>
 
-        <mat-expansion-panel>
-          <mat-expansion-panel-header>
-            <mat-panel-title>Datos Médicos</mat-panel-title>
-            <mat-panel-description class="justify-end">
-              <i-tabler name="medical-cross"></i-tabler>
-            </mat-panel-description>
-          </mat-expansion-panel-header>
+        <div z-collapsible class="rounded-lg border">
+          <div z-collapsible-trigger class="flex w-full cursor-pointer items-center gap-2 p-4">
+            <div class="flex flex-1 items-center gap-2 font-medium">Datos Médicos</div>
+            <div class="text-muted-foreground text-sm">
+              <ng-icon name="lucideCross" />
+            </div>
+          </div><z-collapsible-content class="px-4 pb-4">
           <div class="pt-2 grid gap-3 md:grid-cols-2 lg:grid-cols-2">
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="medical-cross"></i-tabler>
-                <span class="font-bold">Obra social</span>
-              </mat-label>
-              <mat-select name="genderSelect" formControlName="nationality">
+            <z-field class="w-full">
+              <label z-field-label>Obra social</label>
+              <z-select name="genderSelect" formControlName="nationality">
                 @for (healthPlan of healthPlans(); track $index) {
-                  <mat-option [value]="healthPlan">{{
+                  <z-select-item [zValue]="healthPlan">{{
                     healthPlan.name
-                  }}</mat-option>
+                  }}</z-select-item>
                 }
-              </mat-select>
-            </mat-form-field>
+              </z-select>
+            </z-field>
 
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="medical-cross"></i-tabler>
-                <span class="font-bold">Nro. Afiliado</span>
-              </mat-label>
-              <input type="string" matInput formControlName="affiliateNumber" />
-            </mat-form-field>
+            <z-field class="w-full">
+              <label z-field-label>Nro. Afiliado</label>
+              <input z-input type="string"  formControlName="affiliateNumber" />
+            </z-field>
           </div>
           <div class="flex flex-col gap-2">
             <b>Antecedentes clínicos</b>
           </div>
-        </mat-expansion-panel>
-      </mat-accordion>
+        </z-collapsible-content></div>
+      </div>
     </form>
   </div>
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button matButton mat-dialog-close>Cancelar</button>
+</div>
+<div class="dialog-footer">
+  <button z-button zType="ghost" appDialogClose>Cancelar</button>
   <button
-    matButton="filled"
-    [mat-dialog-close]="patientForm.value"
+    z-button
+    [appDialogClose]="patientForm.value"
     [disabled]="!patientForm.valid"
   >
     Crear
   </button>
-</mat-dialog-actions>
+</div>

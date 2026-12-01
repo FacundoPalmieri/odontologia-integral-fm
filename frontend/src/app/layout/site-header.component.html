@@ -1,0 +1,34 @@
+<header class="flex h-(--header-height) shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-(--header-height)">
+  <div class="flex w-full items-center gap-1 px-4 lg:gap-2 lg:px-6">
+    <button z-sidebar-trigger class="-ml-1" aria-label="Alternar menú lateral"></button>
+    <z-separator zOrientation="vertical" class="mx-2 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center" />
+
+    <z-breadcrumb class="hidden md:block">
+      @for (crumb of crumbs(); track crumb; let last = $last) {
+        <z-breadcrumb-item>
+          @if (last) {
+            <span z-breadcrumb-page>{{ crumb }}</span>
+          } @else {
+            <span z-breadcrumb-link>{{ crumb }}</span>
+          }
+        </z-breadcrumb-item>
+        @if (!last) {
+          <z-breadcrumb-separator />
+        }
+      }
+    </z-breadcrumb>
+
+    <app-patient-search class="ml-4 hidden sm:block" inputClass="w-48 lg:w-80" (patientSelected)="openPatient($event)" />
+
+    <div class="ml-auto flex items-center gap-1">
+      <a z-button zType="ghost" zSize="sm" routerLink="/calendar" routerLinkActive="bg-muted" class="hidden sm:flex">
+        <ng-icon name="lucideCalendar" />
+        Mi agenda
+      </a>
+      <button z-button zType="ghost" zSize="icon" aria-label="Pantalla completa" (click)="fullscreen.toggleFullscreen()">
+        <ng-icon [name]="fullscreen.isFullscreen() ? 'lucideMinimize' : 'lucideMaximize'" />
+      </button>
+      <app-toolbar-theme-toggle />
+    </div>
+  </div>
+</header>

@@ -1,8 +1,9 @@
 import { Component, ChangeDetectionStrategy, input, output, computed, signal } from "@angular/core";
-import { MatPaginatorModule, PageEvent } from "@angular/material/paginator";
 import { AppointmentPatientCardComponent } from "../appointment-patient-card/appointment-patient-card.component";
 import { SkeletonCardComponent } from "../../../../../shared/components/skeleton-card/skeleton-card.component";
 import { EmptyStateComponent } from "../../../../../shared/components/empty-state/empty-state.component";
+import { PageEvent } from "@/shared/components/app-table";
+import { AppPaginator } from "@/shared/components/app-table/app-paginator.component";
 
 @Component({
   selector: "app-appointments-cards",
@@ -29,20 +30,25 @@ import { EmptyStateComponent } from "../../../../../shared/components/empty-stat
       </div>
 
       @if (!isLoading()) {
-        <mat-paginator
-          class="mt-4 rounded-[var(--mat-sys-corner-medium)]"
+        <app-paginator
+          class="mt-2 !border-t-0 !px-0"
           [length]="appointments().length"
           [pageSize]="12"
           [pageSizeOptions]="[12, 24, 36]"
-          showFirstLastButtons="true"
+          [showFirstLastButtons]="true"
           aria-label="Seleccionar página de turnos"
           (page)="onPage($event)"
-        ></mat-paginator>
+        ></app-paginator>
       }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [AppointmentPatientCardComponent, SkeletonCardComponent, MatPaginatorModule, EmptyStateComponent],
+  imports: [
+    AppointmentPatientCardComponent,
+    SkeletonCardComponent,
+    EmptyStateComponent,
+    AppPaginator,
+  ],
 })
 export class AppointmentsCardsComponent {
   readonly appointments = input.required<any[]>();

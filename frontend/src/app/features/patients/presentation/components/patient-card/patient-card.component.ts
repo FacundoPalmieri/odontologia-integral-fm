@@ -1,33 +1,27 @@
-import {
-  Component,
-  ChangeDetectionStrategy,
-  input,
-  output,
-} from "@angular/core";
-import { MatCardModule } from "@angular/material/card";
-import { MatButtonModule } from "@angular/material/button";
-import { MatTooltipModule } from "@angular/material/tooltip";
-import { MatDividerModule } from "@angular/material/divider";
-import { MatMenuModule } from "@angular/material/menu";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
+import { Component, ChangeDetectionStrategy, input, output, computed } from "@angular/core";
 import { PatientDto } from "../../../data/dtos/patient.dto";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
+import { ZardDropdownImports } from "@/shared/components/dropdown/dropdown.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { lucideEllipsis, lucideFileSearch, lucideMail, lucidePhone, lucideShieldPlus, lucideStethoscope } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideEllipsis, lucideFileSearch, lucideMail, lucidePhone, lucideShieldPlus, lucideStethoscope })],
   selector: "app-patient-card",
   templateUrl: "./patient-card.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    MatCardModule,
-    MatButtonModule,
-    MatTooltipModule,
-    MatDividerModule,
-    MatMenuModule,
-    IconsModule,
+    ZardAvatarComponent,
+    NgIcon,
+    ...ZardDropdownImports,
+    ZardButtonComponent,
   ],
 })
 export class PatientCardComponent {
   readonly patient = input.required<PatientDto>();
 
+  readonly initials = computed(() => ((this.patient().person.firstName?.[0] ?? "") + (this.patient().person.lastName?.[0] ?? "")).toUpperCase());
   readonly viewProfile = output<PatientDto>();
   readonly openConsultation = output<PatientDto>();
 }

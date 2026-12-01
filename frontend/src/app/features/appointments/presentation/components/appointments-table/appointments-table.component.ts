@@ -1,54 +1,50 @@
-import {
-  Component,
-  input,
-  ViewChild,
-  AfterViewInit,
-  ChangeDetectionStrategy,
-  effect,
-  output,
-} from "@angular/core";
+import { Component, input, ViewChild, AfterViewInit, ChangeDetectionStrategy, effect, output } from "@angular/core";
 import { CommonModule } from "@angular/common";
-import { MatTableModule, MatTableDataSource } from "@angular/material/table";
-import { MatPaginator, MatPaginatorModule } from "@angular/material/paginator";
-import { MatSort, MatSortModule } from "@angular/material/sort";
-import { MatCardModule } from "@angular/material/card";
-import { MatButtonModule } from "@angular/material/button";
-import { MatTooltipModule } from "@angular/material/tooltip";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { AppointmentActionsMenuComponent } from "../appointment-actions-menu/appointment-actions-menu.component";
 import { EmptyStateComponent } from "../../../../../shared/components/empty-state/empty-state.component";
+
+import { APPOINTMENT_STATUS_CLASS } from "../../../utils/appointment-status";
+import { AppPaginator, AppSort, AppTableDataSource } from "@/shared/components/app-table";
+import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
+import { AppSortHeader } from "@/shared/components/app-table/app-sort";
+import { CdkTableModule } from "@angular/cdk/table";
+import { APP_TABLE_STYLE } from "@/shared/components/app-table/app-table-style";
+
+import { AppTableSkeletonComponent } from "@/shared/components/app-table/app-table-skeleton.component";
 
 @Component({
   selector: "app-appointments-table",
   templateUrl: "./appointments-table.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    AppTableSkeletonComponent,
     CommonModule,
-    MatTableModule,
-    MatPaginatorModule,
-    MatSortModule,
-    MatCardModule,
-    MatButtonModule,
-    MatTooltipModule,
-    IconsModule,
     AppointmentActionsMenuComponent,
     EmptyStateComponent,
+    AppSort,
+    AppSortHeader,
+    ZardAvatarComponent,
+    AppPaginator,
+    CdkTableModule,
+    ...APP_TABLE_STYLE,
   ],
 })
 export class AppointmentsTableComponent implements AfterViewInit {
+  readonly statusClass = APPOINTMENT_STATUS_CLASS;
+  initials = (a: any) => ((a.firstName?.[0] ?? "") + (a.lastName?.[0] ?? "")).toUpperCase();
   readonly appointments = input.required<any[]>();
   readonly isLoading = input(false);
   readonly actionPerformed = output<void>();
 
-  @ViewChild(MatPaginator) set paginator(paginator: MatPaginator) {
+  @ViewChild(AppPaginator) set paginator(paginator: AppPaginator) {
     this.dataSource.paginator = paginator;
   }
-  @ViewChild(MatSort) set sort(sort: MatSort) {
+  @ViewChild(AppSort) set sort(sort: AppSort) {
     this.dataSource.sort = sort;
   }
 
-  readonly dataSource = new MatTableDataSource<any>();
-  readonly displayedColumns = ["patient", "schedule", "professional", "status"];
+  readonly dataSource = new AppTableDataSource<any>();
+  readonly displayedColumns = ["patient", "schedule", "professional", "status", "actions"];
 
   constructor() {
     effect(() => {

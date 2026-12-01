@@ -1,15 +1,6 @@
 import { Component, inject, Inject } from "@angular/core";
 
-import {
-  MAT_DIALOG_DATA,
-  MatDialogModule,
-  MatDialogRef,
-} from "@angular/material/dialog";
-import { MatButtonModule } from "@angular/material/button";
-import { MatDividerModule } from "@angular/material/divider";
-import { MatDialog } from "@angular/material/dialog";
 import { Router } from "@angular/router";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
 import { CalendarSlotInterface } from "../../../data/interfaces/calendar.interface";
 import { AppointmentService } from "../../../../appointments/services/appointment.service";
@@ -18,22 +9,26 @@ import { RequestSourceEnum } from "../../../../../shared/utils/enums/request-sou
 import { AppointmentCancelDto } from "../../../../appointments/data/dtos/appointment.dto";
 import { CreateAppointmentDialogComponent } from "../create-appointment-dialog/create-appointment-dialog.component";
 import { CancelAppointmentDialog } from "../cancel-appointment-dialog/cancel-appointment-dialog.component";
+import { DIALOG_DATA, DialogService } from "@/shared/services/dialog.service";
+import { ZardDialogRef } from "@/shared/components/dialog/dialog-ref";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { lucideBan, lucideCalendar, lucideCalendarDays, lucideClock, lucideExternalLink, lucideMessageCircle, lucideRepeat, lucideUser, lucideUserCheck } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideBan, lucideCalendar, lucideCalendarDays, lucideClock, lucideExternalLink, lucideMessageCircle, lucideRepeat, lucideUser, lucideUserCheck })],
   selector: "app-appointment-detail-dialog",
   standalone: true,
   imports: [
-    MatDialogModule,
-    MatButtonModule,
-    MatDividerModule,
-    IconsModule
-],
+    NgIcon,
+    ZardButtonComponent,
+  ],
   templateUrl: "./appointment-detail-dialog.component.html",
 })
 export class AppointmentDetailDialogComponent {
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(DialogService);
   private readonly dialogRef = inject(
-    MatDialogRef<AppointmentDetailDialogComponent>,
+    ZardDialogRef<AppointmentDetailDialogComponent>,
   );
   private readonly appointmentService = inject(AppointmentService);
   private readonly snackbarService = inject(SnackbarService);
@@ -42,7 +37,7 @@ export class AppointmentDetailDialogComponent {
   slot: CalendarSlotInterface;
 
   constructor(
-    @Inject(MAT_DIALOG_DATA) public data: { slot: CalendarSlotInterface },
+    @Inject(DIALOG_DATA) public data: { slot: CalendarSlotInterface },
   ) {
     this.slot = data.slot;
   }
@@ -73,12 +68,12 @@ export class AppointmentDetailDialogComponent {
 
   getStatusColor(status: string): string {
     const colorMap: { [key: string]: string } = {
-      RESERVED: "var(--mat-sys-primary)",
-      LOCKED: "var(--mat-sys-error)",
-      NOT_AVAILABLE: "var(--mat-sys-on-surface-variant)",
-      FREE: "var(--mat-sys-tertiary)",
+      RESERVED: "var(--primary)",
+      LOCKED: "var(--destructive)",
+      NOT_AVAILABLE: "var(--muted-foreground)",
+      FREE: "var(--primary)",
     };
-    return colorMap[status] || "var(--mat-sys-on-surface)";
+    return colorMap[status] || "var(--foreground)";
   }
 
   navigateToPatientProfile(): void {

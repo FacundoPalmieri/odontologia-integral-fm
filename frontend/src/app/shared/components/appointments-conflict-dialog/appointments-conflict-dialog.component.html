@@ -1,23 +1,15 @@
-<h2 mat-dialog-title class="!p-4 !flex items-center gap-2">
-  <i-tabler
-    name="alert-triangle"
-    class="text-[var(--mat-sys-error)]"
-  ></i-tabler>
+<h2 class="dialog-title">
+  <ng-icon name="lucideTriangleAlert" class="text-destructive" />
   <span>Conflictos de turnos detectados</span>
 </h2>
-<mat-dialog-content class="!p-4 !pt-0">
+<div class="dialog-body">
   @if (isLoading) {
-    <div class="flex flex-col items-center justify-center p-8">
-      <mat-spinner diameter="50"></mat-spinner>
-      <p class="mt-4 text-[var(--mat-sys-on-surface-variant)]">
-        Cargando conflictos...
-      </p>
-    </div>
+    <app-table-skeleton [columns]='["w-32","w-28","w-24"]' [rows]="3" />
   } @else {
     @if (conflicts.length > 0) {
       <!-- Mensaje de cantidad de conflictos -->
       <div class="mb-4">
-        <p class="text-[var(--mat-sys-on-surface-variant)]">
+        <p class="text-muted-foreground">
           Se {{ conflicts.length === 1 ? "detectó" : "detectaron" }}
           {{ conflicts.length }} conflicto{{
             conflicts.length !== 1 ? "s" : ""
@@ -29,13 +21,10 @@
       <!-- Mensaje informativo cuando no se permite reprogramar (preview mode) -->
       @if (data.showSaveOption && !data.allowReschedule) {
         <div
-          class="mb-4 p-3 rounded-[var(--mat-sys-corner-medium)] bg-[var(--mat-sys-primary-container)] text-[var(--mat-sys-on-primary-container)]"
+          class="mb-4 p-3 rounded-lg bg-accent text-accent-foreground"
         >
           <div class="flex items-start gap-2">
-            <i-tabler
-              name="info-circle"
-              class="mt-0.5 flex-shrink-0"
-            ></i-tabler>
+            <ng-icon name="lucideInfo" class="mt-0.5 flex-shrink-0" />
             <div class="text-sm">
               <strong>Nota:</strong> Las reprogramaciones se deben realizar
               desde el calendario después de guardar la disponibilidad. Por
@@ -47,17 +36,16 @@
       }
 
       <div class="max-h-[60vh] overflow-y-auto">
-        <mat-card
-          appearance="outlined"
-          class="!bg-[var(--mat-sys-file-container-background)]"
+        <z-card
+          class="!bg-[var(--muted)]"
         >
-          <mat-card-content>
+          <z-card-content>
             <div class="overflow-x-auto">
-              <table mat-table [dataSource]="conflicts" class="w-full">
+              <table cdk-table  [dataSource]="conflicts" class="w-full">
                 <!-- Patient Name Column -->
-                <ng-container matColumnDef="patientName">
-                  <th mat-header-cell *matHeaderCellDef>Paciente</th>
-                  <td mat-cell *matCellDef="let element">
+                <ng-container cdkColumnDef="patientName">
+                  <th cdk-header-cell   *cdkHeaderCellDef>Paciente</th>
+                  <td cdk-cell   *cdkCellDef="let element">
                     <div class="flex items-center gap-2">
                       <span class="font-medium">{{ element.patientName }}</span>
                     </div>
@@ -65,18 +53,18 @@
                 </ng-container>
 
                 <!-- Date Column -->
-                <ng-container matColumnDef="date">
-                  <th mat-header-cell *matHeaderCellDef>Fecha y Hora</th>
-                  <td mat-cell *matCellDef="let element">
+                <ng-container cdkColumnDef="date">
+                  <th cdk-header-cell   *cdkHeaderCellDef>Fecha y Hora</th>
+                  <td cdk-cell   *cdkCellDef="let element">
                     <div class="flex items-center gap-3">
                       <div class="flex items-center gap-1">
-                        <i-tabler name="calendar" class="scale-90"></i-tabler>
+                        <ng-icon name="lucideCalendar" class="scale-90" />
                         <span>{{
                           formatDate(element.appointmentDateTime)
                         }}</span>
                       </div>
                       <div class="flex items-center gap-1">
-                        <i-tabler name="clock" class="scale-90"></i-tabler>
+                        <ng-icon name="lucideClock" class="scale-90" />
                         <span class="font-bold">{{
                           formatTime(element.appointmentDateTime)
                         }}</span>
@@ -86,19 +74,19 @@
                 </ng-container>
 
                 <!-- Origin Conflict Column -->
-                <ng-container matColumnDef="origin">
-                  <th mat-header-cell *matHeaderCellDef>Motivo</th>
-                  <td mat-cell *matCellDef="let element">
+                <ng-container cdkColumnDef="origin">
+                  <th cdk-header-cell   *cdkHeaderCellDef>Motivo</th>
+                  <td cdk-cell   *cdkCellDef="let element">
                     <div class="flex items-center gap-2">
                       @if (element.nameOriginConflict) {
                         <span
-                          class="px-3 py-1 rounded-xl text-white text-sm font-medium bg-[#f56565]"
+                          class="status-badge status-canceled"
                         >
                           {{ element.nameOriginConflict }}
                         </span>
                       } @else {
                         <span
-                          class="text-sm text-[var(--mat-sys-on-surface-variant)]"
+                          class="text-sm text-muted-foreground"
                         >
                           Sin información
                         </span>
@@ -108,88 +96,76 @@
                 </ng-container>
 
                 <!-- Actions Column -->
-                <ng-container matColumnDef="actions">
-                  <th mat-header-cell *matHeaderCellDef>Acciones</th>
-                  <td mat-cell *matCellDef="let element">
+                <ng-container cdkColumnDef="actions">
+                  <th cdk-header-cell   *cdkHeaderCellDef>Acciones</th>
+                  <td cdk-cell   *cdkCellDef="let element">
                     <div class="flex items-center gap-2">
                       @if (data.allowReschedule !== false) {
                         <button
-                          matIconButton
-                          color="primary"
-                          matTooltip="Reprogramar"
+                          z-button zType="ghost" zSize="icon"
+                          zTooltip="Reprogramar"
                           (click)="rescheduleAppointment(element)"
                         >
-                          <i-tabler
-                            name="calendar-event"
-                            class="scale-90"
-                          ></i-tabler>
+                          <ng-icon name="lucideCalendarDays" class="scale-90" />
                         </button>
                       }
                       <button
-                        matIconButton
-                        color="warn"
-                        matTooltip="Cancelar"
+                        z-button zType="destructive" zType="ghost" zSize="icon"
+                        zTooltip="Cancelar"
                         (click)="cancelAppointment(element)"
                       >
-                        <i-tabler
-                          name="cancel"
-                          class="scale-90 text-red-500"
-                        ></i-tabler>
+                        <ng-icon name="lucideBan" class="scale-90 text-error" />
                       </button>
                     </div>
                   </td>
                 </ng-container>
 
-                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-                <tr
-                  mat-row
-                  *matRowDef="let row; columns: displayedColumns"
+                <tr cdk-header-row   *cdkHeaderRowDef="displayedColumns"></tr>
+                <tr cdk-row 
+                  
+                  *cdkRowDef="let row; columns: displayedColumns"
                 ></tr>
               </table>
             </div>
-          </mat-card-content>
-        </mat-card>
+          </z-card-content>
+        </z-card>
       </div>
     } @else {
       <!-- Mensaje cuando no hay conflictos -->
       <div class="flex flex-col items-center justify-center p-12 text-center">
-        <div class="mb-4 rounded-[var(--mat-sys-corner-full)]">
-          <i-tabler
-            name="circle-check"
-            class="text-[var(--mat-sys-primary)] scale-[3]"
-          ></i-tabler>
+        <div class="mb-4 rounded-full">
+          <ng-icon name="lucideCircleCheck" class="text-primary scale-[3]" />
         </div>
-        <h3 class="text-xl font-semibold mb-2 text-[var(--mat-sys-on-surface)]">
+        <h3 class="text-xl font-semibold mb-2 text-foreground">
           ¡Todos los conflictos resueltos!
         </h3>
-        <p class="text-[var(--mat-sys-on-surface-variant)] max-w-md">
+        <p class="text-muted-foreground max-w-md">
           No hay conflictos pendientes. Todos los turnos han sido cancelados o
           reprogramados exitosamente.
         </p>
       </div>
     }
   }
-</mat-dialog-content>
-<mat-dialog-actions align="end">
+</div>
+<div class="dialog-footer">
   @if (data.showSaveOption) {
     <!-- Botones cuando se muestra desde el flujo de guardar disponibilidad -->
     <button
-      matButton="outlined"
-      [mat-dialog-close]="{ saveAnyway: false }"
-      class="!text-[var(--mat-sys-on-surface)]"
+      z-button zType="outline"
+      [appDialogClose]="{ saveAnyway: false }"
+      class="!text-foreground"
     >
       Cancelar
     </button>
     <div class="flex-1"></div>
     <button
-      matButton="filled"
-      color="primary"
-      [mat-dialog-close]="{ saveAnyway: true }"
+      z-button
+      [appDialogClose]="{ saveAnyway: true }"
     >
       {{ conflicts.length > 0 ? "Guardar igualmente" : "Guardar" }}
     </button>
   } @else {
     <!-- Botones por defecto (cuando se muestra después de guardar) -->
-    <button matButton [mat-dialog-close]="false">Cerrar</button>
+    <button z-button zType="ghost" [appDialogClose]="false">Cerrar</button>
   }
-</mat-dialog-actions>
+</div>

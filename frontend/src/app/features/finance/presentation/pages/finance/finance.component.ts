@@ -1,27 +1,23 @@
+import { NgIcon } from "@ng-icons/core";
+import { LucideIconPipe } from "@/shared/pipes/lucide-icon.pipe";
 import { Component } from "@angular/core";
 import { CommonModule } from "@angular/common";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
-import { MatToolbarModule } from "@angular/material/toolbar";
 import { PageToolbarComponent } from "../../../../../shared/components/page-toolbar/page-toolbar.component";
-import { MatCardModule } from "@angular/material/card";
 import { BaseChartDirective } from "ng2-charts";
 import { ChartConfiguration } from "chart.js";
-import { MatButtonModule } from "@angular/material/button";
-import { MatListModule } from "@angular/material/list";
+import { ZardCardImports } from "@/shared/components/card/card.imports";
 
 @Component({
   selector: "app-finance",
   templateUrl: "./finance.component.html",
   standalone: true,
   imports: [
+    NgIcon,
+    LucideIconPipe,
     CommonModule,
-    IconsModule,
-    MatToolbarModule,
     PageToolbarComponent,
-    MatCardModule,
     BaseChartDirective,
-    MatButtonModule,
-    MatListModule,
+    ...ZardCardImports,
   ],
 })
 export class FinanceComponent {

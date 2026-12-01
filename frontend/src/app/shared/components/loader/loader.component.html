@@ -1,5 +1,5 @@
 @if (loading$ | async) {
   <div class="loader-container">
-    <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    <z-progress [value]="100" class="animate-pulse" />
   </div>
 }

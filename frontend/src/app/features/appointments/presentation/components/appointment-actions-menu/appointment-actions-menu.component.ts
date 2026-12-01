@@ -1,31 +1,33 @@
 import { Component, ChangeDetectionStrategy, inject, input, output } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatMenuModule } from "@angular/material/menu";
-import { MatTooltipModule } from "@angular/material/tooltip";
-import { MatDividerModule } from "@angular/material/divider";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { ConsultationService } from "../../../services/consultation.service";
 import { AppointmentService } from "../../../services/appointment.service";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
 import { Router } from "@angular/router";
-import { MatDialog } from "@angular/material/dialog";
 import { CreateAppointmentDialogComponent } from "../../../../calendar/presentation/components/create-appointment-dialog/create-appointment-dialog.component";
 import { CancelAppointmentDialog } from "../../../../calendar/presentation/components/cancel-appointment-dialog/cancel-appointment-dialog.component";
 import { AppointmentCancelDto } from "../../../data/dtos/appointment.dto";
 import { RequestSourceEnum } from "../../../../../shared/utils/enums/request-source.enum";
 import { ConfirmDialogComponent } from "../../../../../shared/components/confirm-dialog/confirm-dialog.component";
+import { DialogService } from "@/shared/services/dialog.service";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardDropdownImports } from "@/shared/components/dropdown/dropdown.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardSeparatorComponent } from "@/shared/components/separator/separator.component";
+import { ZardTooltipImports } from "@/shared/components/tooltip/tooltip.imports";
+import { lucideCalendarClock, lucideCalendarX, lucideChevronRight, lucideCreditCard, lucideEllipsisVertical, lucideFileSearch, lucideRefreshCw, lucideStethoscope } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideCalendarClock, lucideCalendarX, lucideChevronRight, lucideCreditCard, lucideEllipsisVertical, lucideFileSearch, lucideRefreshCw, lucideStethoscope })],
   selector: "app-appointment-actions-menu",
   templateUrl: "./appointment-actions-menu.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    MatButtonModule,
-    MatMenuModule,
-    MatTooltipModule,
-    MatDividerModule,
-    IconsModule,
+    NgIcon,
+    ...ZardTooltipImports,
+    ...ZardDropdownImports,
+    ZardSeparatorComponent,
+    ZardButtonComponent,
   ],
 })
 export class AppointmentActionsMenuComponent {
@@ -33,7 +35,7 @@ export class AppointmentActionsMenuComponent {
   private readonly appointmentService = inject(AppointmentService);
   private readonly snackbarService = inject(SnackbarService);
   private readonly router = inject(Router);
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(DialogService);
 
   appointment = input.required<any>();
   actionPerformed = output<void>();

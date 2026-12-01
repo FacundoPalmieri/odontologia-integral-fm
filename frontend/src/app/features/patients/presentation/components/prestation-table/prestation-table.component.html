@@ -1,89 +1,89 @@
-<mat-card appearance="outlined">
-  <mat-card-title class="!flex !flex-row !justify-between p-4">
+<z-card>
+  <z-card-title class="!flex !flex-row !justify-between p-4">
     <app-card-icon-title
       [title]="'Prestaciones'"
       [icon]="'bandage'"
       [backgroundColor]="'red'"
     ></app-card-icon-title>
     <button
-      matButton
+      z-button zType="ghost"
       class="flex items-center text-sm font-semibold"
       (click)="addTreatment.emit()"
     >
       <div class="flex items-center">
-        <i-tabler name="plus"></i-tabler>
+        <ng-icon name="lucidePlus" />
         Añadir prestación
       </div>
     </button>
-  </mat-card-title>
+  </z-card-title>
 
-  <mat-card-content>
+  <z-card-content>
     @if (rows().length === 0) {
       <app-empty-state [message]="'No se encontraron prestaciones registradas'"></app-empty-state>
     } @else {
       <!-- Table -->
       <div class="overflow-x-auto">
-        <table mat-table multiTemplateDataRows [dataSource]="rows()" class="w-full">
+        <table cdk-table  multiTemplateDataRows [dataSource]="rows()" class="w-full">
           <!-- Name -->
-          <ng-container matColumnDef="name">
-            <th mat-header-cell *matHeaderCellDef class="font-semibold">Nombre</th>
-            <td mat-cell *matCellDef="let row">
+          <ng-container cdkColumnDef="name">
+            <th cdk-header-cell   *cdkHeaderCellDef class="font-semibold">Nombre</th>
+            <td cdk-cell   *cdkCellDef="let row">
               {{ row.label }}
             </td>
           </ng-container>
 
           <!-- Treatment -->
-          <ng-container matColumnDef="treatment">
-            <th mat-header-cell *matHeaderCellDef class="font-semibold">Tratamiento</th>
-            <td mat-cell *matCellDef="let row">{{ row.treatmentLabel ?? "—" }}</td>
+          <ng-container cdkColumnDef="treatment">
+            <th cdk-header-cell   *cdkHeaderCellDef class="font-semibold">Tratamiento</th>
+            <td cdk-cell   *cdkCellDef="let row">{{ row.treatmentLabel ?? "—" }}</td>
           </ng-container>
 
           <!-- Location -->
-          <ng-container matColumnDef="scope">
-            <th mat-header-cell *matHeaderCellDef class="font-semibold">Ubicación</th>
-            <td mat-cell *matCellDef="let row">{{ row.scopeLabel || "—" }}</td>
+          <ng-container cdkColumnDef="scope">
+            <th cdk-header-cell   *cdkHeaderCellDef class="font-semibold">Ubicación</th>
+            <td cdk-cell   *cdkCellDef="let row">{{ row.scopeLabel || "—" }}</td>
           </ng-container>
 
           <!-- Current Price -->
-          <ng-container matColumnDef="price">
-            <th mat-header-cell *matHeaderCellDef class="text-right font-semibold">Precio</th>
-            <td mat-cell *matCellDef="let row" class="text-right font-semibold">
+          <ng-container cdkColumnDef="price">
+            <th cdk-header-cell   *cdkHeaderCellDef class="text-right font-semibold">Precio</th>
+            <td cdk-cell   *cdkCellDef="let row" class="text-right font-semibold">
               $<span [appCurrencyFormat]="row.price"></span>
             </td>
           </ng-container>
 
           <!-- Remove -->
-          <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef></th>
-            <td mat-cell *matCellDef="let row">
+          <ng-container cdkColumnDef="actions">
+            <th cdk-header-cell   *cdkHeaderCellDef></th>
+            <td cdk-cell   *cdkCellDef="let row">
               @if (row.removeIndex !== undefined) {
-                <button matIconButton matTooltip="Quitar" (click)="remove.emit(row.removeIndex)">
-                  <i-tabler name="xbox-x" class="text-red-500"></i-tabler>
+                <button z-button zType="ghost" zSize="icon" zTooltip="Quitar" (click)="remove.emit(row.removeIndex)">
+                  <ng-icon name="lucideCircleX" class="text-error" />
                 </button>
               }
             </td>
           </ng-container>
 
           <!-- Steps (detail row under each prestation) -->
-          <ng-container matColumnDef="steps">
-            <td mat-cell *matCellDef="let row" [attr.colspan]="displayedColumns.length" class="!pt-0">
-              <mat-chip-set aria-label="Pasos de la prestación">
+          <ng-container cdkColumnDef="steps">
+            <td cdk-cell   *cdkCellDef="let row" [attr.colspan]="displayedColumns.length" class="!pt-0">
+              <div class="flex flex-wrap gap-1">
                 @for (step of row.steps; track step.stepId) {
-                  <mat-chip>{{ step.label }} · {{ statusLabel(step.status) }}</mat-chip>
+                  <z-badge zType="secondary">{{ step.label }} · {{ statusLabel(step.status) }}</z-badge>
                 }
-              </mat-chip-set>
+              </div>
             </td>
           </ng-container>
 
-          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr
-            mat-row
-            *matRowDef="let row; columns: displayedColumns"
-            class="hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors [&>td]:!border-b-0"
+          <tr cdk-header-row   *cdkHeaderRowDef="displayedColumns"></tr>
+          <tr cdk-row 
+            
+            *cdkRowDef="let row; columns: displayedColumns"
+            class="hover:bg-surface-container-low  transition-colors [&>td]:!border-b-0"
           ></tr>
-          <tr mat-row *matRowDef="let row; columns: ['steps']"></tr>
+          <tr cdk-row   *cdkRowDef="let row; columns: ['steps']"></tr>
         </table>
       </div>
     }
-  </mat-card-content>
-</mat-card>
+  </z-card-content>
+</z-card>

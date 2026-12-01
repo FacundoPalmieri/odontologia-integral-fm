@@ -1,25 +1,19 @@
 
-import {
-  Component,
-  ElementRef,
-  inject,
-  input,
-  Input,
-  OnDestroy,
-  signal,
-  ViewChild,
-} from "@angular/core";
-import { IconsModule } from "../../../core/modules/tabler-icons.module";
+import { Component, ElementRef, inject, input, Input, OnDestroy, signal, ViewChild } from "@angular/core";
+import { DialogService } from "@/shared/services/dialog.service";
+import { ConfirmDialogComponent } from "../confirm-dialog/confirm-dialog.component";
 import { FileService } from "../../services/file.service";
 import { EntityTypeEnum } from "../../utils/enums/entity-type.enum";
 import { ApiResponseInterface } from "../../../shared/interfaces/api-response.interface";
-import { MatButtonModule } from "@angular/material/button";
-import { MatTableModule } from "@angular/material/table";
 import { SnackbarTypeEnum } from "../../../shared/utils/enums/snackbar-type.enum";
 import { Subject, takeUntil } from "rxjs";
-import { MatTooltipModule } from "@angular/material/tooltip";
 import { SnackbarService } from "../../services/snackbar.service";
 import { FileMetadataInterface } from "../../interfaces/file-metadata.interface";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardAttachmentImports } from "@/shared/components/attachment/attachment.imports";
+import { EmptyStateComponent } from "../empty-state/empty-state.component";
+import { lucideCircleX, lucideDownload, lucideEye, lucideFileText, lucideFileUp } from "@ng-icons/lucide";
 
 export interface AttachedFileEntityInterface {
   id: number;
@@ -27,24 +21,25 @@ export interface AttachedFileEntityInterface {
 }
 
 @Component({
+  viewProviders: [provideIcons({ lucideCircleX, lucideDownload, lucideEye, lucideFileText, lucideFileUp })],
   selector: "app-attached-file",
   templateUrl: "./attached-file.component.html",
   standalone: true,
   imports: [
-    IconsModule,
-    MatButtonModule,
-    MatTableModule,
-    MatTooltipModule
-],
+    NgIcon,
+    ...ZardAttachmentImports,
+    EmptyStateComponent,
+    ZardButtonComponent,
+  ],
 })
 export class AttachedFileComponent implements OnDestroy {
   private readonly fileService = inject(FileService);
+  private readonly dialog = inject(DialogService);
   private readonly snackbarService = inject(SnackbarService);
   private readonly _destroy$ = new Subject<void>();
   private _attachedFileEntity!: AttachedFileEntityInterface;
 
   filesMetadata = signal<FileMetadataInterface[]>([]);
-  viewMode = signal<"list" | "grid">("grid");
   /** Set to false when the host places its own button calling `triggerAttachedFileInput()`. */
   showUploadButton = input(true);
   @ViewChild("attachedFileInput")
@@ -90,7 +85,18 @@ export class AttachedFileComponent implements OnDestroy {
     }
   }
 
-  deleteFile(fileId: number): void {
+  /** Asks for confirmation before deleting the file. */
+  deleteFile(fileId: number, fileName: string): void {
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        width: "400px",
+        data: { message: `¿Eliminar el archivo "${fileName}"? Esta acción no se puede deshacer.`, confirmText: "Eliminar" },
+      })
+      .afterClosed()
+      .subscribe((confirmed: boolean) => confirmed && this._deleteFile(fileId));
+  }
+
+  private _deleteFile(fileId: number): void {
     switch (this._attachedFileEntity.entity) {
       case EntityTypeEnum.PATIENT:
         this.fileService
@@ -250,10 +256,6 @@ export class AttachedFileComponent implements OnDestroy {
   }
 
   getFileExtension(fileName: string): string {
-    return fileName.split(".").pop() || "";
-  }
-
-  toggleViewMode(): void {
-    this.viewMode.set(this.viewMode() === "list" ? "grid" : "list");
+    return (fileName.split(".").pop() || "").toUpperCase();
   }
 }

@@ -1,38 +1,19 @@
-import {
-  Component,
-  inject,
-  effect,
-  DestroyRef,
-  AfterViewInit,
-  ViewChild,
-  OnInit,
-  signal,
-  ChangeDetectionStrategy,
-} from "@angular/core";
+import { EmptyStateComponent } from "../../../../../shared/components/empty-state/empty-state.component";
+import { Component, inject, effect, DestroyRef, AfterViewInit, ViewChild, OnInit, signal, ChangeDetectionStrategy } from "@angular/core";
 
-import { MatCardModule } from "@angular/material/card";
-import { MatChipsModule } from "@angular/material/chips";
-import { MatFormFieldModule } from "@angular/material/form-field";
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
-import { MatInputModule } from "@angular/material/input";
-import { MatButtonToggleModule } from "@angular/material/button-toggle";
-import { MatTooltipModule } from "@angular/material/tooltip";
 import { Router } from "@angular/router";
 import { takeUntilDestroyed, toSignal } from "@angular/core/rxjs-interop";
 import { computed } from "@angular/core";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
-import { MatToolbarModule } from "@angular/material/toolbar";
 import { PageToolbarComponent } from "../../../../../shared/components/page-toolbar/page-toolbar.component";
-import {
-  ActionsEnum,
-  PermissionsEnum,
-} from "../../../../../shared/utils/enums/permissions.enum";
+import { ActionsEnum, PermissionsEnum } from "../../../../../shared/utils/enums/permissions.enum";
 import { AccessControlService } from "../../../../../core/services/access-control.service";
 import { PatientDto } from "../../../data/dtos/patient.dto";
 import { PatientListStore } from "../../../data/store/patient-list.store";
 import { PatientsTableComponent } from "../../components/patients-table/patients-table.component";
 import { PatientsCardsComponent } from "../../components/patients-cards/patients-cards.component";
-import { MatSort, MatSortModule } from "@angular/material/sort";
+import { AppSort } from "@/shared/components/app-table";
+import { ZardCardImports } from "@/shared/components/card/card.imports";
 
 @Component({
   selector: "app-patients-list",
@@ -40,20 +21,13 @@ import { MatSort, MatSortModule } from "@angular/material/sort";
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    IconsModule,
-    MatToolbarModule,
+    EmptyStateComponent,
     PageToolbarComponent,
-    MatCardModule,
-    MatChipsModule,
-    MatFormFieldModule,
     ReactiveFormsModule,
-    MatInputModule,
-    MatButtonToggleModule,
-    MatTooltipModule,
-    MatSortModule,
     PatientsTableComponent,
-    PatientsCardsComponent
-],
+    PatientsCardsComponent,
+    ...ZardCardImports,
+  ],
 })
 export class PatientsListComponent implements OnInit, AfterViewInit {
   private readonly router = inject(Router);
@@ -86,7 +60,7 @@ export class PatientsListComponent implements OnInit, AfterViewInit {
     (localStorage.getItem("patientsViewMode") as "table" | "cards") || "table",
   );
 
-  @ViewChild(MatSort) patientsSort!: MatSort;
+  @ViewChild(AppSort) patientsSort!: AppSort;
 
   canCreate = false;
   canRead = false;

@@ -1,51 +1,49 @@
 <div class="p-8 background-odontogram-container">
   @if (showDateSelector) {
     <div class="background-odontogram-utilities">
-      <mat-form-field appearance="outline" class="p-2 !-mb-5">
-        <mat-label>Seleccionar fecha</mat-label>
-        <mat-select
+      <z-field class="p-2">
+        <label z-field-label>Seleccionar fecha</label>
+        <z-select
           [(ngModel)]="selectedDate"
-          (selectionChange)="onDateChange($event.value)"
+          (zSelectionChange)="onDateChange($event)"
         >
           @for (date of odontogramDates; track date.date) {
-            <mat-option [value]="date">
+            <z-select-item [zValue]="date">
               {{ date.date | date: "dd/MM/yyyy" }}
-            </mat-option>
+            </z-select-item>
           }
-        </mat-select>
-      </mat-form-field>
+        </z-select>
+      </z-field>
     </div>
   }
 
   <div class="flex items-center gap-3 mt-4">
-    <mat-button-toggle-group [value]="view()" (change)="view.set($event.value)" hideSingleSelectionIndicator aria-label="Vista">
-      <mat-button-toggle value="permanent">Permanente</mat-button-toggle>
-      <mat-button-toggle value="temporary">Temporal</mat-button-toggle>
-      <mat-button-toggle value="mixed">Mixta</mat-button-toggle>
-    </mat-button-toggle-group>
+    <z-tab-group class="shrink-0 [&_nav]:bg-card [&_nav]:border [&_[data-active]]:bg-primary [&_[data-active]]:text-primary-foreground" [zSelectedIndex]="viewIndex()" (zSelectedIndexChange)="view.set(viewItems[$event].value)">
+      @for (v of viewItems; track v.value) {
+        <z-tab [label]="v.label" />
+      }
+    </z-tab-group>
 
-    <mat-form-field appearance="outline" class="flex-1 !-mb-5 chips-scroll">
-      <mat-label>Selección</mat-label>
-      <mat-chip-grid #selectionGrid aria-label="Piezas y caras seleccionadas">
+    <div class="bg-card flex h-9 min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-lg border px-2" aria-label="Piezas y caras seleccionadas">
+      @if (!selection().length) {
+        <span class="text-muted-foreground text-sm">Selección</span>
+      }
         @for (item of selection(); track selectionLabel(item)) {
-          <mat-chip-row (removed)="removeFromSelection(item)">
-            <i-tabler matChipAvatar [name]="item.face ? 'square' : 'dental'" class="scale-75"></i-tabler>
+          <z-badge zType="secondary" class="shrink-0 gap-1">
+            <i-tabler [name]="item.face ? 'square' : 'dental'" class="scale-75"></i-tabler>
             {{ selectionLabel(item) }}
-            <button matChipRemove aria-label="Quitar"><mat-icon>cancel</mat-icon></button>
-          </mat-chip-row>
+            <button type="button" aria-label="Quitar" class="ml-1 inline-flex" (click)="removeFromSelection(item)"><ng-icon name="lucideX" class="size-3" /></button>
+          </z-badge>
         }
-        <input readonly [matChipInputFor]="selectionGrid" />
-      </mat-chip-grid>
-    </mat-form-field>
-    <button matButton [disabled]="!selection().length" (click)="selection.set([])">Limpiar</button>
-    <button matButton="filled" [disabled]="!selection().length" (click)="confirmSelection()">Confirmar</button>
+    </div>
+    <button z-button zType="ghost" [disabled]="!selection().length" (click)="selection.set([])">Limpiar</button>
+    <button z-button [disabled]="!selection().length" (click)="confirmSelection()">Confirmar</button>
   </div>
 
   @if (showPermanent()) {
   <div class="flex flex-col relative">
     <svg
-      class="absolute inset-0 w-full h-full pointer-events-none"
-      style="z-index: 10"
+      class="absolute inset-0 z-10 w-full h-full pointer-events-none"
     >
       <!-- Puentes superiores -->
       @for (bridge of bridgeConnections; track bridge.startTooth) {
@@ -145,7 +143,7 @@
           ></app-tooth>
         }
       </div>
-      <mat-divider vertical="true"></mat-divider>
+      <z-separator zOrientation="vertical"  />
       <div class="flex ml-2">
         @for (tooth of odontogram.upperTeethRight; track $index) {
           <app-tooth
@@ -157,7 +155,7 @@
         }
       </div>
     </div>
-    <mat-divider></mat-divider>
+    <z-separator />
     <div class="flex justify-center">
       <div class="flex mr-2">
         @for (tooth of odontogram.lowerTeethLeft; track $index) {
@@ -169,7 +167,7 @@
           ></app-tooth>
         }
       </div>
-      <mat-divider vertical="true"></mat-divider>
+      <z-separator zOrientation="vertical"  />
       <div class="flex ml-2">
         @for (tooth of odontogram.lowerTeethRight; track $index) {
           <app-tooth
@@ -197,7 +195,7 @@
             ></app-tooth>
           }
         </div>
-        <mat-divider vertical="true"></mat-divider>
+        <z-separator zOrientation="vertical"  />
         <div class="flex ml-2">
           @for (tooth of odontogram.temporaryUpperRight; track $index) {
             <app-tooth
@@ -209,7 +207,7 @@
           }
         </div>
       </div>
-      <mat-divider></mat-divider>
+      <z-separator />
       <div class="flex justify-center">
         <div class="flex mr-2">
           @for (tooth of odontogram.temporaryLowerLeft; track $index) {
@@ -221,7 +219,7 @@
             ></app-tooth>
           }
         </div>
-        <mat-divider vertical="true"></mat-divider>
+        <z-separator zOrientation="vertical"  />
         <div class="flex ml-2">
           @for (tooth of odontogram.temporaryLowerRight; track $index) {
             <app-tooth
@@ -238,7 +236,7 @@
 
   <div class="flex flex-wrap justify-center gap-2 mt-4">
     @for (group of quickGroups(); track group.label) {
-      <button [matButton]="isGroupSelected(group.teeth) ? 'filled' : 'outlined'" (click)="toggleGroup(group.teeth)">
+      <button z-button [zType]="isGroupSelected(group.teeth) ? 'default' : 'outline'" (click)="toggleGroup(group.teeth)">
         <div class="flex items-center gap-2">
           <i-tabler [name]="group.icon"></i-tabler>
           <span>{{ group.label }}</span>

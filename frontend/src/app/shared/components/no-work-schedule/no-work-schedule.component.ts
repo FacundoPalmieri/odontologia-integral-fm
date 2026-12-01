@@ -1,11 +1,15 @@
 import { Component, input } from "@angular/core";
 
-import { IconsModule } from "../../../core/modules/tabler-icons.module";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { lucideCalendarOff } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideCalendarOff })],
   selector: "app-no-work-schedule",
   standalone: true,
-  imports: [IconsModule],
+  imports: [
+    NgIcon,
+  ],
   templateUrl: "./no-work-schedule.component.html",
 })
 export class NoWorkScheduleComponent {

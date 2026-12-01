@@ -1,43 +1,34 @@
 import { Component, inject, OnInit } from "@angular/core";
-import {
-  MAT_DIALOG_DATA,
-  MatDialogModule,
-  MatDialogRef,
-} from "@angular/material/dialog";
-import {
-  FormArray,
-  FormBuilder,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from "@angular/forms";
-import { MatIconModule } from "@angular/material/icon";
-import { IconsModule } from "../../../../../../core/modules/tabler-icons.module";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatSelectModule } from "@angular/material/select";
+import { FormArray, FormBuilder, FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 import { PersonDataService } from "../../../../../../shared/services/person-data.service";
-import { MatInputModule } from "@angular/material/input";
-import { MatButtonModule } from "@angular/material/button";
 import { Subject, takeUntil } from "rxjs";
 import { SnackbarTypeEnum } from "../../../../../../shared/utils/enums/snackbar-type.enum";
 import { SnackbarService } from "../../../../../../shared/services/snackbar.service";
 import { PatientService } from "../../../../services/patient.service";
 import { MedicalHistoryRiskInterface } from "../../../../data/interfaces/medical-history.interface";
+import { DIALOG_DATA } from "@/shared/services/dialog.service";
+import { ZardDialogRef } from "@/shared/components/dialog/dialog-ref";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { DialogCloseDirective } from "@/shared/directives/dialog-close.directive";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardSelectImports } from "@/shared/components/select/select.imports";
+import { ZardTextareaComponent } from "@/shared/components/textarea/textarea.component";
+import { lucidePlus, lucideStethoscope, lucideTrash2 } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucidePlus, lucideStethoscope, lucideTrash2 })],
   selector: "app-add-medical-risk-dialog",
   templateUrl: "./add-medical-risk-dialog.component.html",
   standalone: true,
   imports: [
-    MatIconModule,
-    IconsModule,
-    MatFormFieldModule,
-    MatInputModule,
     ReactiveFormsModule,
-    MatSelectModule,
-    MatButtonModule,
-    MatDialogModule,
+    DialogCloseDirective,
+    ...ZardSelectImports,
+    NgIcon,
+    ZardTextareaComponent,
+    ...ZardFieldImports,
+    ZardButtonComponent,
   ],
 })
 export class AddMedicalRiskDialogComponent implements OnInit {
@@ -45,8 +36,8 @@ export class AddMedicalRiskDialogComponent implements OnInit {
   private readonly snackbarService = inject(SnackbarService);
   private readonly patientService = inject(PatientService);
 
-  dialogRef = inject(MatDialogRef<AddMedicalRiskDialogComponent>);
-  data = inject(MAT_DIALOG_DATA);
+  dialogRef = inject(ZardDialogRef<AddMedicalRiskDialogComponent>);
+  data = inject(DIALOG_DATA);
   personDataService = inject(PersonDataService);
   medicalRisksForm: FormGroup;
 

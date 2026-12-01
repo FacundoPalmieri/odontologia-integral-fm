@@ -7,126 +7,111 @@
     (action)="createInsumo()"
   ></app-page-toolbar>
 
-  <div class="overflow-y-auto mt-4 rounded-[var(--mat-sys-corner-medium)]">
-    <mat-card appearance="outlined">
-      <mat-card-header>
+  <div class="overflow-y-auto mt-4 rounded-lg">
+    <z-card>
+      <z-card-header>
         @if (permissionsReady() && canRead()) {
           <div class="w-1/2 flex">
-            <mat-form-field appearance="outline" class="w-full">
-              <mat-label>Buscar insumo</mat-label>
-              <input type="text" matInput [formControl]="insumoFilter" />
-              <i-tabler matSuffix name="search" class="mx-4"></i-tabler>
-            </mat-form-field>
+            <z-field class="w-full">
+              <label z-field-label>Buscar insumo</label>
+              <div class="relative">
+                <input z-input type="text" class="pr-10" [formControl]="insumoFilter" />
+                <ng-icon name="lucideSearch" class="text-muted-foreground pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
+              </div>
+            </z-field>
           </div>
         }
-      </mat-card-header>
-      <mat-card-content>
+      </z-card-header>
+      <z-card-content>
         @if (!permissionsReady()) {
           <div class="flex items-center justify-center py-8">
-            <mat-chip>Cargando permisos...</mat-chip>
+            <z-badge zType="secondary">Cargando permisos...</z-badge>
           </div>
         } @else if (canRead()) {
           <div class="overflow-x-auto">
-            @if (insumosDataSource.data.length === 0) {
+            @if (isLoading()) {
+              <app-table-skeleton [columns]='["w-8","w-36","w-52","w-24","w-24","w-12"]' />
+            } @else if (insumosDataSource.data.length === 0) {
               <div class="flex flex-col items-center justify-center py-8">
-                <mat-chip>No se encontraron insumos</mat-chip>
+                <z-badge zType="secondary">No se encontraron insumos</z-badge>
               </div>
             } @else {
-              <table
-                mat-table
+              <table cdk-table
+                
                 [dataSource]="insumosDataSource"
-                matSort
-                #insumosSort="matSort"
+                appSort
+                #insumosSort="appSort"
               >
-                <ng-container matColumnDef="id">
-                  <th mat-header-cell *matHeaderCellDef mat-sort-header>ID</th>
-                  <td mat-cell *matCellDef="let element">{{ element.id }}</td>
+                <ng-container cdkColumnDef="id">
+                  <th cdk-header-cell   *cdkHeaderCellDef appSortHeader>ID</th>
+                  <td cdk-cell   *cdkCellDef="let element">{{ element.id }}</td>
                 </ng-container>
 
-                <ng-container matColumnDef="nombre">
-                  <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                <ng-container cdkColumnDef="nombre">
+                  <th cdk-header-cell   *cdkHeaderCellDef appSortHeader>
                     Nombre
                   </th>
-                  <td mat-cell *matCellDef="let element">
+                  <td cdk-cell   *cdkCellDef="let element">
                     {{ element.nombre }}
                   </td>
                 </ng-container>
 
-                <ng-container matColumnDef="descripcion">
-                  <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                <ng-container cdkColumnDef="descripcion">
+                  <th cdk-header-cell   *cdkHeaderCellDef appSortHeader>
                     Descripción
                   </th>
-                  <td mat-cell *matCellDef="let element">
+                  <td cdk-cell   *cdkCellDef="let element">
                     {{ element.descripcion }}
                   </td>
                 </ng-container>
 
-                <ng-container matColumnDef="fechaIngreso">
-                  <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                <ng-container cdkColumnDef="fechaIngreso">
+                  <th cdk-header-cell   *cdkHeaderCellDef appSortHeader>
                     Fecha Ingreso
                   </th>
-                  <td mat-cell *matCellDef="let element">
+                  <td cdk-cell   *cdkCellDef="let element">
                     {{ formatDate(element.fechaIngreso) }}
                   </td>
                 </ng-container>
 
-                <ng-container matColumnDef="fechaVencimiento">
-                  <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                <ng-container cdkColumnDef="fechaVencimiento">
+                  <th cdk-header-cell   *cdkHeaderCellDef appSortHeader>
                     Fecha Vencimiento
                   </th>
-                  <td mat-cell *matCellDef="let element">
+                  <td cdk-cell   *cdkCellDef="let element">
                     {{ formatDate(element.fechaVencimiento) }}
                   </td>
                 </ng-container>
 
-                <ng-container matColumnDef="cantidad">
-                  <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                <ng-container cdkColumnDef="cantidad">
+                  <th cdk-header-cell   *cdkHeaderCellDef appSortHeader>
                     Cantidad
                   </th>
-                  <td mat-cell *matCellDef="let element">
+                  <td cdk-cell   *cdkCellDef="let element">
                     {{ element.cantidad }}
                   </td>
                 </ng-container>
 
-                @if (canUpdate()) {
-                  <ng-container matColumnDef="action">
-                    <th mat-header-cell *matHeaderCellDef>Acción</th>
-                    <td mat-cell *matCellDef="let element">
-                      <button
-                        matIconButton
-                        matTooltip="Editar"
-                        matTooltipPosition="right"
-                        (click)="editInsumo(element)"
-                      >
-                        <i-tabler name="edit"></i-tabler>
-                      </button>
-                    </td>
-                  </ng-container>
-                }
-
-                <tr
-                  mat-header-row
-                  *matHeaderRowDef="insumoDisplayedColumns"
+                <tr cdk-header-row 
+                  
+                  *cdkHeaderRowDef="insumoDisplayedColumns"
                 ></tr>
-                <tr
-                  mat-row
-                  *matRowDef="let row; columns: insumoDisplayedColumns"
-                ></tr>
+                <tr cdk-row *cdkRowDef="let row; columns: insumoDisplayedColumns" class="cursor-pointer" (click)="canUpdate() && editInsumo(row)"></tr>
               </table>
-              <mat-paginator
+              <app-paginator
                 #insumosPaginator
                 [pageSizeOptions]="[5, 10]"
-                showFirstLastButtons="true"
+                [showFirstLastButtons]="true"
                 aria-label="Seleccionar página de insumos"
-              ></mat-paginator>
+              ></app-paginator>
             }
           </div>
         } @else {
           <div class="flex items-center justify-center">
-            <mat-chip>No tienes permisos para acceder a este recurso.</mat-chip>
+            <z-badge zType="secondary">No tienes permisos para acceder a este recurso.</z-badge>
           </div>
         }
-      </mat-card-content>
-    </mat-card>
+      </z-card-content>
+    </z-card>
   </div>
 </div>

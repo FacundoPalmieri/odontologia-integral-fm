@@ -1,68 +1,49 @@
-import {
-  Component,
-  ElementRef,
-  inject,
-  OnDestroy,
-  OnInit,
-  signal,
-  ViewChild,
-} from "@angular/core";
+import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
+import { Component, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild } from "@angular/core";
 import { PageToolbarComponent } from "../../../../../shared/components/page-toolbar/page-toolbar.component";
 import { Router } from "@angular/router";
-import { MatCardModule } from "@angular/material/card";
-import {
-  FormArray,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from "@angular/forms";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
+import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
-import { MatButtonModule } from "@angular/material/button";
-import { MatSelectModule } from "@angular/material/select";
 import { Subject, takeUntil } from "rxjs";
 import { PersonDataService } from "../../../../../shared/services/person-data.service";
 import { ApiResponseInterface } from "../../../../../shared/interfaces/api-response.interface";
-import { MatDatepickerModule } from "@angular/material/datepicker";
-import { MatIconModule } from "@angular/material/icon";
-import {
-  CountryInterface,
-  DniTypeInterface,
-  GenderInterface,
-  HealthPlanInterface,
-  LocalityInterface,
-  NationalityInterface,
-  PhoneTypeInterface,
-  ProvinceInterface,
-} from "../../../../../shared/interfaces/person-data.interface";
-import { MatTooltipModule } from "@angular/material/tooltip";
+import { CountryInterface, DniTypeInterface, GenderInterface, HealthPlanInterface, LocalityInterface, NationalityInterface, PhoneTypeInterface, ProvinceInterface } from "../../../../../shared/interfaces/person-data.interface";
 import { CardIconTitleComponent } from "../../../../../shared/components/card-icon-title/card-icon-title.component";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
 import { PatientService } from "../../../services/patient.service";
 import { MedicalHistoryRiskInterface } from "../../../data/interfaces/medical-history.interface";
 import { PatientInterface } from "../../../data/interfaces/patient.interface";
 import { PatientDto } from "../../../data/dtos/patient.dto";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardCardImports } from "@/shared/components/card/card.imports";
+import { ZardDatePickerComponent } from "@/shared/components/date-picker/date-picker.component";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardInputComponent } from "@/shared/components/input/input.component";
+import { ZardSelectImports } from "@/shared/components/select/select.imports";
+import { ZardTextareaComponent } from "@/shared/components/textarea/textarea.component";
+import { ZardTooltipImports } from "@/shared/components/tooltip/tooltip.imports";
+import { lucideBuilding, lucideCircleUser, lucideCircleX, lucideCross, lucideIdCard, lucideMail, lucideMap, lucideMapPin, lucidePencil, lucidePhone, lucidePlus, lucideStethoscope, lucideUserRound, lucideVenusAndMars } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideBuilding, lucideCircleUser, lucideCircleX, lucideCross, lucideIdCard, lucideMail, lucideMap, lucideMapPin, lucidePencil, lucidePhone, lucidePlus, lucideStethoscope, lucideUserRound, lucideVenusAndMars })],
   selector: "app-patient-create-page",
   templateUrl: "./patient-create-page.component.html",
   standalone: true,
   imports: [
+    ZardAvatarComponent,
     PageToolbarComponent,
-    MatCardModule,
     ReactiveFormsModule,
-    IconsModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatButtonModule,
-    MatSelectModule,
-    MatDatepickerModule,
-    MatIconModule,
-    MatTooltipModule,
     CardIconTitleComponent,
+    ...ZardCardImports,
+    ...ZardSelectImports,
+    NgIcon,
+    ...ZardTooltipImports,
+    ZardTextareaComponent,
+    ZardInputComponent,
+    ZardDatePickerComponent,
+    ...ZardFieldImports,
+    ZardButtonComponent,
   ],
 })
 export class PatientCreatePageComponent implements OnInit, OnDestroy {

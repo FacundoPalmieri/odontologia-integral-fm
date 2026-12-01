@@ -1,29 +1,12 @@
-import {
-  Component,
-  effect,
-  ElementRef,
-  inject,
-  OnDestroy,
-  OnInit,
-  signal,
-  ViewChild,
-} from "@angular/core";
+import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
+import { Component, effect, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild } from "@angular/core";
 import { CommonModule } from "@angular/common";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
-import { MatToolbarModule } from "@angular/material/toolbar";
-import { MatCardModule } from "@angular/material/card";
 import { Subject, takeUntil } from "rxjs";
 import { PersonInterface } from "../../../../../shared/interfaces/person.interface";
 import { ApiResponseInterface } from "../../../../../shared/interfaces/api-response.interface";
-import { MatChipsModule } from "@angular/material/chips";
 import { Router } from "@angular/router";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
-import { MatTabsModule } from "@angular/material/tabs";
 import { PersonDataService } from "../../../../../shared/services/person-data.service";
-import { MatButtonModule } from "@angular/material/button";
-import { MatExpansionModule } from "@angular/material/expansion";
-import { MatTooltipModule } from "@angular/material/tooltip";
-import { MatDialog, MatDialogModule } from "@angular/material/dialog";
 import { EntityTypeEnum } from "../../../../../shared/utils/enums/entity-type.enum";
 import { CardIconTitleComponent } from "../../../../../shared/components/card-icon-title/card-icon-title.component";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
@@ -33,25 +16,28 @@ import { AttachedFileComponent } from "../../../../../shared/components/attached
 import { UserService } from "../../../services/user.service";
 import { UserInterface } from "../../../data/interfaces/user.interface";
 import { LocalStorageService } from "../../../../../shared/services/local-storage.service";
+import { DialogService } from "@/shared/services/dialog.service";
+import { ZardBadgeComponent } from "@/shared/components/badge/badge.component";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardCardImports } from "@/shared/components/card/card.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { lucideCalendarClock, lucideFileUp, lucideLockOpen, lucidePencil, lucideTrash2 } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideCalendarClock, lucideFileUp, lucideLockOpen, lucidePencil, lucideTrash2 })],
   selector: "app-user-profile",
   templateUrl: "./user-profile.component.html",
   styleUrls: ["./user-profile.component.scss"],
   standalone: true,
   imports: [
+    ZardAvatarComponent,
     CommonModule,
-    IconsModule,
-    MatToolbarModule,
-    MatCardModule,
-    MatChipsModule,
-    MatTabsModule,
-    MatButtonModule,
-    MatExpansionModule,
-    MatTooltipModule,
     AttachedFileComponent,
-    MatDialogModule,
     CardIconTitleComponent,
+    ...ZardCardImports,
+    ZardBadgeComponent,
+    NgIcon,
+    ZardButtonComponent,
   ],
 })
 export class UserProfileComponent implements OnInit, OnDestroy {
@@ -61,7 +47,7 @@ export class UserProfileComponent implements OnInit, OnDestroy {
   private readonly snackbarService = inject(SnackbarService);
   private readonly router = inject(Router);
   private readonly personDataService = inject(PersonDataService);
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(DialogService);
   private readonly localStorageService = inject(LocalStorageService);
 
   @ViewChild("inputAvatar") inputAvatar!: ElementRef<HTMLInputElement>;
@@ -200,7 +186,7 @@ export class UserProfileComponent implements OnInit, OnDestroy {
       data: {
         personData: this.user()?.person,
       },
-      width: "800px",
+      width: "920px",
       maxHeight: "90vh",
     });
 

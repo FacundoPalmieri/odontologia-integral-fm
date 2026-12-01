@@ -1,71 +1,61 @@
-import {
-  Component,
-  input,
-  output,
-  ViewChild,
-  AfterViewInit,
-  ChangeDetectionStrategy,
-  effect,
-} from "@angular/core";
-
-import { MatTableModule, MatTableDataSource } from "@angular/material/table";
-import { MatPaginator, MatPaginatorModule } from "@angular/material/paginator";
-import { MatSort, MatSortModule } from "@angular/material/sort";
-import { MatCardModule } from "@angular/material/card";
-import { MatButtonModule } from "@angular/material/button";
-import { MatTooltipModule } from "@angular/material/tooltip";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
-import { PatientDto } from "../../../data/dtos/patient.dto";
+import { CdkTableModule } from "@angular/cdk/table";
+import { ChangeDetectionStrategy, Component, effect, input, output, ViewChild } from "@angular/core";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { lucideEllipsis, lucideFileSearch, lucideMail, lucidePhone } from "@ng-icons/lucide";
+import { AppPaginator, AppSort, AppSortHeader, AppTableDataSource } from "@/shared/components/app-table";
+import { APP_TABLE_STYLE } from "@/shared/components/app-table/app-table-style";
+import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
+import { ZardBadgeComponent } from "@/shared/components/badge/badge.component";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardDropdownImports } from "@/shared/components/dropdown/dropdown.imports";
 import { EmptyStateComponent } from "../../../../../shared/components/empty-state/empty-state.component";
+import { PatientDto } from "../../../data/dtos/patient.dto";
+
+/** Patients as a data table: identity (avatar, name, age), insurance, contact and a row menu. Rows open the record. */
+import { AppTableSkeletonComponent } from "@/shared/components/app-table/app-table-skeleton.component";
 
 @Component({
   selector: "app-patients-table",
   templateUrl: "./patients-table.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
+  viewProviders: [provideIcons({ lucideEllipsis, lucideFileSearch, lucideMail, lucidePhone })],
   imports: [
-    MatTableModule,
-    MatPaginatorModule,
-    MatSortModule,
-    MatCardModule,
-    MatButtonModule,
-    MatTooltipModule,
-    IconsModule,
-    EmptyStateComponent
-],
+    AppTableSkeletonComponent,
+    CdkTableModule,
+    NgIcon,
+    AppPaginator,
+    AppSort,
+    AppSortHeader,
+    EmptyStateComponent,
+    ZardAvatarComponent,
+    ZardBadgeComponent,
+    ZardButtonComponent,
+    ...ZardDropdownImports,
+    ...APP_TABLE_STYLE,
+  ],
 })
-export class PatientsTableComponent implements AfterViewInit {
+export class PatientsTableComponent {
   readonly patients = input.required<PatientDto[]>();
-  readonly isLoading = input<boolean>(false);
-  readonly skeletonRows = input<PatientDto[]>(Array(5).fill({}) as PatientDto[]);
-
+  readonly isLoading = input(false);
   readonly viewProfile = output<PatientDto>();
 
-  @ViewChild(MatPaginator) set paginator(paginator: MatPaginator) {
-    this.dataSource.paginator = paginator;
+  @ViewChild(AppPaginator) set paginator(value: AppPaginator) {
+    this.dataSource.paginator = value;
   }
-  @ViewChild(MatSort) set sort(sort: MatSort) {
-    this.dataSource.sort = sort;
+  @ViewChild(AppSort) set sort(value: AppSort) {
+    this.dataSource.sort = value;
   }
 
-  readonly dataSource = new MatTableDataSource<PatientDto>();
-  readonly displayedColumns = [
-    "avatar",
-    "person.firstName",
-    "person.lastName",
-    "person.contactEmails",
-    "person.dni",
-    "person.contactPhone",
-  ];
+  readonly columns = ["patient", "dni", "coverage", "contact", "actions"];
+  readonly dataSource = new AppTableDataSource<PatientDto>();
 
   constructor() {
-    effect(() => {
-      this.dataSource.data = this.patients();
-    });
+    this.dataSource.sortingDataAccessor = (p, column) =>
+      ({ patient: `${p.person?.lastName} ${p.person?.firstName}`.toLowerCase(), dni: p.person?.dni ?? "", coverage: (p.healthPlans ?? "").toLowerCase() })[column] ?? "";
+    effect(() => (this.dataSource.data = this.patients()));
   }
 
-  ngAfterViewInit() {}
-
-  get isTableEmpty(): boolean {
-    return !this.isLoading() && this.dataSource.filteredData.length === 0;
+  initials(p: PatientDto): string {
+    return `${p.person?.firstName?.[0] ?? ""}${p.person?.lastName?.[0] ?? ""}`.toUpperCase();
   }
 }

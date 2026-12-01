@@ -1,71 +1,45 @@
-<h2 mat-dialog-title>
-  <b>Antecedentes clínicos</b>
-</h2>
-<mat-dialog-content>
-  <div
-    class="p-4"
-    style="
-      background: var(--mat-sys-content-toolbar-container-color);
-      border-radius: var(--mat-sys-corner-large);
-    "
-  >
-    <form [formGroup]="medicalRisksForm" class="w-full">
-      <div formArrayName="medicalRisks">
-        @for (medicalRisk of medicalRisks.controls; track $index) {
-          <div [formGroupName]="$index" class="flex flex-col md:flex-row gap-4">
-            <mat-form-field appearance="outline" class="w-full !mb-0">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="stethoscope"></i-tabler>
-                <span class="font-bold">Antecedente</span>
-              </mat-label>
-              <mat-select
-                name="medicalRiskSelect"
-                formControlName="selectedRisk"
-                [compareWith]="compare"
-              >
-                @for (
-                  medicalRisk of personDataService.medicalHistoryRisks();
-                  track $index
-                ) {
-                  <mat-option [value]="medicalRisk">{{
-                    medicalRisk.name
-                  }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
+<div class="flex flex-col gap-1 px-2">
+  <h2 class="flex items-center gap-2 text-lg font-semibold">
+    <ng-icon name="lucideStethoscope" class="text-primary" />
+    <span>Antecedentes clínicos</span>
+  </h2>
+  <p class="text-muted-foreground text-sm">Registrá las condiciones o alergias relevantes del paciente.</p>
+</div>
 
-            <mat-form-field appearance="outline" class="w-full !mb-0">
-              <mat-label class="items-center flex gap-1">
-                <i-tabler name="medical-cross"></i-tabler>
-                <span class="font-bold">Observaciones</span>
-              </mat-label>
-              <textarea
-                matInput
-                formControlName="observation"
-                maxlength="500"
-              ></textarea>
-            </mat-form-field>
+<form [formGroup]="medicalRisksForm" class="flex max-h-[60vh] flex-col gap-3 overflow-y-auto px-2">
+  <div formArrayName="medicalRisks" class="flex flex-col gap-3">
+    @for (medicalRisk of medicalRisks.controls; track medicalRisk) {
+      <div [formGroupName]="$index" class="bg-card grid grid-cols-[1fr_auto] items-start gap-x-3 gap-y-3 rounded-lg border p-3 sm:grid-cols-[1fr_1.4fr_auto]">
+        <z-field>
+          <label z-field-label>Antecedente</label>
+          <z-select [zCompareWith]="compare" name="medicalRiskSelect" formControlName="selectedRisk">
+            @for (risk of personDataService.medicalHistoryRisks(); track $index) {
+              <z-select-item [zValue]="risk">{{ risk.name }}</z-select-item>
+            }
+          </z-select>
+        </z-field>
 
-            <button
-              matIconButton
-              aria-label="Eliminar antecedente"
-              (click)="removeMedicalRisk($index)"
-              class="mt-1"
-              matTooltip="Eliminar"
-            >
-              <i-tabler class="text-[#ef4444] mb-1" name="xbox-x"></i-tabler>
-            </button>
-          </div>
-        }
-
-        <button matButton type="button" (click)="addMedicalRisk()">
-          <mat-icon>add</mat-icon> Agregar antecedente
+        <button type="button" z-button zType="ghost" zSize="icon-sm" aria-label="Eliminar antecedente" class="order-2 sm:order-3" (click)="removeMedicalRisk($index)">
+          <ng-icon name="lucideTrash2" class="text-destructive" />
         </button>
+
+        <z-field class="order-3 col-span-2 sm:order-2 sm:col-span-1">
+          <label z-field-label>Observaciones</label>
+          <textarea z-textarea rows="2" formControlName="observation" maxlength="500" placeholder="Opcional"></textarea>
+          <p z-field-description class="text-right tabular-nums">{{ medicalRisk.get("observation")?.value?.length ?? 0 }}/500</p>
+        </z-field>
       </div>
-    </form>
+    } @empty {
+      <p class="text-muted-foreground rounded-lg border border-dashed p-6 text-center text-sm">Aún no hay antecedentes cargados.</p>
+    }
   </div>
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button matButton mat-dialog-close>Cancelar</button>
-  <button matButton="filled" type="button" (click)="submit()">Confirmar</button>
-</mat-dialog-actions>
+
+  <button z-button zType="outline" type="button" class="self-start" (click)="addMedicalRisk()">
+    <ng-icon name="lucidePlus" /> Agregar antecedente
+  </button>
+</form>
+
+<div class="dialog-footer">
+  <button z-button zType="ghost" appDialogClose>Cancelar</button>
+  <button z-button type="button" [disabled]="medicalRisksForm.invalid" (click)="submit()">Confirmar</button>
+</div>

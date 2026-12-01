@@ -1,32 +1,31 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  input,
-  output,
-} from "@angular/core";
+import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
+import { ChangeDetectionStrategy, Component, input, output } from "@angular/core";
 import { UserDto } from "../../../data/dtos/user.dto";
-import { MatCardModule } from "@angular/material/card";
-import { MatDividerModule } from "@angular/material/divider";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
-import { MatButtonModule } from "@angular/material/button";
-import { MatMenuModule } from "@angular/material/menu";
-import { MatTooltipModule } from "@angular/material/tooltip";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardCardImports } from "@/shared/components/card/card.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardSeparatorComponent } from "@/shared/components/separator/separator.component";
+import { ZardTooltipImports } from "@/shared/components/tooltip/tooltip.imports";
+import { lucideCircleCheck, lucideCircleX, lucideIdCard, lucideMail, lucidePencil } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideCircleCheck, lucideCircleX, lucideIdCard, lucideMail, lucidePencil })],
   selector: "app-user-card",
   standalone: true,
   imports: [
-    MatCardModule,
-    MatDividerModule,
-    IconsModule,
-    MatButtonModule,
-    MatMenuModule,
-    MatTooltipModule,
+    ZardAvatarComponent,
+    ...ZardCardImports,
+    NgIcon,
+    ...ZardTooltipImports,
+    ZardSeparatorComponent,
+    ZardButtonComponent,
   ],
   templateUrl: "./user-card.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UserCardComponent {
+  initials = () => ((this.user().person.firstName?.[0] ?? "") + (this.user().person.lastName?.[0] ?? "")).toUpperCase();
+
   readonly user = input.required<UserDto>();
   readonly editUser = output<UserDto>();
 }

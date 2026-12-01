@@ -1,30 +1,11 @@
-import {
-  Component,
-  ChangeDetectionStrategy,
-  signal,
-  computed,
-  inject,
-  OnInit,
-} from "@angular/core";
+import { Component, ChangeDetectionStrategy, signal, computed, inject, OnInit } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { forkJoin } from "rxjs";
-import { MatExpansionModule } from "@angular/material/expansion";
-import { MatCardModule } from "@angular/material/card";
-import { MatDialog, MatDialogModule } from "@angular/material/dialog";
-import { MatButtonModule } from "@angular/material/button";
-import { MatTooltipModule } from "@angular/material/tooltip";
 import { OdontogramComponent } from "../../../../odontogram/presentation/pages/odontogram/odontogram.component";
-import {
-  ConsultationPatientHeaderComponent,
-  MockConsultation,
-} from "../../components/consultation-patient-header/consultation-patient-header.component";
-import {
-  PrestationRow,
-  PrestationTableComponent,
-} from "../../components/prestation-table/prestation-table.component";
+import { ConsultationPatientHeaderComponent, MockConsultation } from "../../components/consultation-patient-header/consultation-patient-header.component";
+import { PrestationRow, PrestationTableComponent } from "../../components/prestation-table/prestation-table.component";
 import { AddPrestationDialogComponent } from "../../components/add-prestation-dialog/add-prestation-dialog.component";
 import { ConsultationSummaryPanelComponent } from "../../components/consultation-summary-panel/consultation-summary-panel.component";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { CardIconTitleComponent } from "../../../../../shared/components/card-icon-title/card-icon-title.component";
 import { PatientService } from "../../../services/patient.service";
 import { PersonDataService } from "../../../../../shared/services/person-data.service";
@@ -49,17 +30,19 @@ import { PrestationInstanceItem } from "../../../data/interfaces/consultation-in
 import { ConsultationInstanceService } from "../../../services/consultation-instance.service";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
+import { DialogService } from "@/shared/services/dialog.service";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardCollapsibleImports } from "@/shared/components/collapsible/collapsible.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardTooltipImports } from "@/shared/components/tooltip/tooltip.imports";
+import { lucideChevronDown, lucideCircleCheck, lucideMaximize } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideChevronDown, lucideCircleCheck, lucideMaximize })],
   selector: "app-consultation-page",
   templateUrl: "./consultation-page.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    MatExpansionModule,
-    MatCardModule,
-    MatDialogModule,
-    MatButtonModule,
-    MatTooltipModule,
     OdontogramComponent,
     ConsultationPatientHeaderComponent,
     PrestationTableComponent,
@@ -67,8 +50,11 @@ import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-typ
     ConsultationObservationsPanelComponent,
     ClinicalContextPanelComponent,
     TreatmentsTableComponent,
-    IconsModule,
     CardIconTitleComponent,
+    NgIcon,
+    ...ZardTooltipImports,
+    ZardButtonComponent,
+    ...ZardCollapsibleImports,
   ],
 })
 export class ConsultationPageComponent implements OnInit {
@@ -77,7 +63,7 @@ export class ConsultationPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly patientService = inject(PatientService);
   private readonly personDataService = inject(PersonDataService);
-  private readonly dialog = inject(MatDialog);
+  private readonly dialog = inject(DialogService);
   private readonly catalog = inject(CatalogTreeStore);
   private readonly consultationInstanceService = inject(ConsultationInstanceService);
   private readonly snackbarService = inject(SnackbarService);

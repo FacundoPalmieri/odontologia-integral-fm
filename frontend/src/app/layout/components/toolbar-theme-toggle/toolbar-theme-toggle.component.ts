@@ -1,31 +1,25 @@
-import { Component, ChangeDetectionStrategy, computed, inject } from "@angular/core";
-import { MatMenuModule } from "@angular/material/menu";
-import { MatButtonModule } from "@angular/material/button";
-import { MatDividerModule } from "@angular/material/divider";
-import { MatTooltipModule } from "@angular/material/tooltip";
-import { IconsModule } from "../../../core/modules/tabler-icons.module";
-import { ThemeService } from "../../../core/services/theme.service";
+import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { lucideCheck, lucideMonitor, lucideMoon, lucideSun } from "@ng-icons/lucide";
+import { ZardButtonComponent } from "@/shared/components/button";
+import { ZardDropdownImports } from "@/shared/components/dropdown/dropdown.imports";
+import { EDarkModes, ZardDarkMode } from "@/shared/services/dark-mode";
 
+/** Light / dark / system through Zard's dark-mode service (the `dark` class on <html>). */
 @Component({
   selector: "app-toolbar-theme-toggle",
   templateUrl: "./toolbar-theme-toggle.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatMenuModule, MatButtonModule, MatDividerModule, MatTooltipModule, IconsModule],
+  viewProviders: [provideIcons({ lucideCheck, lucideMonitor, lucideMoon, lucideSun })],
+  imports: [...ZardDropdownImports, ZardButtonComponent, NgIcon],
 })
 export class ToolbarThemeToggleComponent {
-  private readonly themeService = inject(ThemeService);
+  readonly darkMode = inject(ZardDarkMode);
 
-  currentTheme = computed(() => this.themeService.currentTheme());
+  readonly options = [
+    { mode: EDarkModes.LIGHT, label: "Claro", icon: "lucideSun" },
+    { mode: EDarkModes.DARK, label: "Oscuro", icon: "lucideMoon" },
+    { mode: EDarkModes.SYSTEM, label: "Sistema", icon: "lucideMonitor" },
+  ];
 
-  getAvailableThemes() {
-    return this.themeService.getThemes();
-  }
-
-  setTheme(themeId: string) {
-    this.themeService.setTheme(themeId);
-  }
-
-  isCurrentTheme(themeId: string): boolean {
-    return this.currentTheme().id === themeId;
-  }
 }

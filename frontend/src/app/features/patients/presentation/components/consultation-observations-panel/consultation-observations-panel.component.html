@@ -1,24 +1,22 @@
-<mat-card appearance="outlined" class="w-full">
-  <mat-card-header>
+<z-card class="w-full">
+  <z-card-header>
     <app-card-icon-title
       [title]="'Observaciones'"
       [icon]="'notes'"
       [backgroundColor]="'gray'"
     ></app-card-icon-title>
-  </mat-card-header>
+  </z-card-header>
 
-  <mat-card-content>
-    <mat-form-field
-      appearance="outline"
+  <z-card-content>
+    <z-field
       class="w-full"
-      subscriptSizing="dynamic"
     >
-      <textarea
-        matInput
+      <textarea z-textarea
+        
         [formControl]="control()"
         placeholder="Ingrese notas clínicas, recomendaciones post-tratamiento o hallazgos de esta sesión..."
-        style="height: 140px; resize: vertical;"
+        class="h-35 resize-y"
       ></textarea>
-    </mat-form-field>
-  </mat-card-content>
-</mat-card>
+    </z-field>
+  </z-card-content>
+</z-card>

@@ -1,8 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatCardModule } from "@angular/material/card";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatSelectModule } from "@angular/material/select";
 import { CardIconTitleComponent } from "../../../../../shared/components/card-icon-title/card-icon-title.component";
 import { EmptyStateComponent } from "../../../../../shared/components/empty-state/empty-state.component";
 import { ClinicalContextResponse, StepContext } from "../../../data/interfaces/clinical-context.interface";
@@ -10,6 +6,10 @@ import { PrestationInstanceItem, StepItem } from "../../../data/interfaces/consu
 import { StepStatusEnum } from "../../../utils/enums/consultation-instance.enum";
 import { scopeLabel } from "../../../utils/scope-label";
 import { STEP_STATUS_LABEL, isResolved } from "../../../utils/step-status";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardCardImports } from "@/shared/components/card/card.imports";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { ZardSelectImports } from "@/shared/components/select/select.imports";
 
 /** Statuses a step can reach from its current one (a required step cannot be omitted). */
 const nextOptions = (step: StepContext): StepStatusEnum[] =>
@@ -25,7 +25,14 @@ const nextOptions = (step: StepContext): StepStatusEnum[] =>
   selector: "app-clinical-context-panel",
   templateUrl: "./clinical-context-panel.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatCardModule, MatFormFieldModule, MatSelectModule, CardIconTitleComponent, EmptyStateComponent],
+  imports: [
+    CardIconTitleComponent,
+    EmptyStateComponent,
+    ...ZardSelectImports,
+    ...ZardCardImports,
+    ...ZardFieldImports,
+    ZardButtonComponent,
+  ],
 })
 export class ClinicalContextPanelComponent {
   readonly context = input<ClinicalContextResponse | null>(null);

@@ -1,82 +1,82 @@
-<h2 mat-dialog-title>Añadir prestación</h2>
-<mat-dialog-content class="w-full">
-  <div class="flex flex-col gap-4 p-4" style="background: var(--mat-sys-content-toolbar-container-color); border-radius: var(--mat-sys-corner-large)">
-    <mat-form-field appearance="outline">
-      <mat-label>Prestación</mat-label>
-      <mat-select [value]="prestation()" (valueChange)="onPrestation($event)">
+<h2 class="dialog-title">Añadir prestación</h2>
+<div class="dialog-body w-full">
+  <div class="flex flex-col gap-4">
+    <z-field>
+      <label z-field-label>Prestación</label>
+      <z-select [zValue]="prestation()" (zValueChange)="onPrestation($event)">
         @for (p of prestations(); track p.id) {
-          <mat-option [value]="p" [disabled]="!isAvailable(p)">
+          <z-select-item [zValue]="p" [zDisabled]="!isAvailable(p)">
             {{ p.label }}@if (!isAvailable(p)) { (requiere prótesis de origen) }
-          </mat-option>
+          </z-select-item>
         }
-      </mat-select>
-    </mat-form-field>
+      </z-select>
+    </z-field>
 
     @if (prestation(); as p) {
       @if (p.allowedScopes.length > 1) {
-        <mat-form-field appearance="outline">
-          <mat-label>Ubicación</mat-label>
-          <mat-select [value]="level()" (valueChange)="level.set($event)">
+        <z-field>
+          <label z-field-label>Ubicación</label>
+          <z-select [zValue]="level()" (zValueChange)="level.set($event)">
             @for (l of p.allowedScopes; track l) {
-              <mat-option [value]="l">{{ levelLabel[l] }}</mat-option>
+              <z-select-item [zValue]="l">{{ levelLabel[l] }}</z-select-item>
             }
-          </mat-select>
-        </mat-form-field>
+          </z-select>
+        </z-field>
       }
 
       @switch (level()) {
         @case (Level.TOOTH) {
-          <mat-form-field appearance="outline">
-            <mat-label>Dientes{{ p.maxTooth ? " (máx. " + p.maxTooth + ")" : "" }}</mat-label>
-            <mat-select multiple [value]="teeth()" (valueChange)="teeth.set($event)">
+          <z-field>
+            <label z-field-label>Dientes{{ p.maxTooth ? " (máx. " + p.maxTooth + ")" : "" }}</label>
+            <z-select zMultiple [zValue]="teeth()" (zValueChange)="teeth.set($event)">
               @for (t of teethOptions; track t) {
-                <mat-option [value]="t">{{ t }}</mat-option>
+                <z-select-item [zValue]="t">{{ t }}</z-select-item>
               }
-            </mat-select>
-          </mat-form-field>
+            </z-select>
+          </z-field>
           @if (teethError(); as error) {
-            <p class="text-sm text-[var(--mat-sys-error)] -mt-3">{{ error }}</p>
+            <p class="text-sm text-destructive -mt-3">{{ error }}</p>
           }
         }
         @case (Level.TOOTH_FACE) {
           <div class="flex gap-4">
-            <mat-form-field appearance="outline" class="flex-1">
-              <mat-label>Diente</mat-label>
-              <mat-select [value]="tooth()" (valueChange)="onTooth($event)">
+            <z-field class="flex-1">
+              <label z-field-label>Diente</label>
+              <z-select [zValue]="tooth()" (zValueChange)="onTooth($event)">
                 @for (t of teethOptions; track t) {
-                  <mat-option [value]="t">{{ t }}</mat-option>
+                  <z-select-item [zValue]="t">{{ t }}</z-select-item>
                 }
-              </mat-select>
-            </mat-form-field>
-            <mat-form-field appearance="outline" class="flex-1">
-              <mat-label>Cara</mat-label>
-              <mat-select [value]="face()" (valueChange)="face.set($event)" [disabled]="!tooth()">
+              </z-select>
+            </z-field>
+            <z-field class="flex-1">
+              <label z-field-label>Cara</label>
+              <z-select [zValue]="face()" (zValueChange)="face.set($event)" [zDisabled]="!tooth()">
                 @for (f of faces(); track f.face) {
-                  <mat-option [value]="f.face">{{ f.label }}</mat-option>
+                  <z-select-item [zValue]="f.face">{{ f.label }}</z-select-item>
                 }
-              </mat-select>
-            </mat-form-field>
+              </z-select>
+            </z-field>
           </div>
         }
         @case (Level.QUADRANT) {
-          <mat-form-field appearance="outline">
-            <mat-label>Cuadrante</mat-label>
-            <mat-select [value]="quadrant()" (valueChange)="quadrant.set($event)">
+          <z-field>
+            <label z-field-label>Cuadrante</label>
+            <z-select [zValue]="quadrant()" (zValueChange)="quadrant.set($event)">
               @for (q of quadrants; track q) {
-                <mat-option [value]="q">{{ label({ quadrant: q }) }}</mat-option>
+                <z-select-item [zValue]="q">{{ label({ quadrant: q }) }}</z-select-item>
               }
-            </mat-select>
-          </mat-form-field>
+            </z-select>
+          </z-field>
         }
         @case (Level.MAXILLARY) {
-          <mat-form-field appearance="outline">
-            <mat-label>Maxilar</mat-label>
-            <mat-select [value]="maxillary()" (valueChange)="maxillary.set($event)">
+          <z-field>
+            <label z-field-label>Maxilar</label>
+            <z-select [zValue]="maxillary()" (zValueChange)="maxillary.set($event)">
               @for (m of maxillaries; track m) {
-                <mat-option [value]="m">{{ label({ maxillary: m }) }}</mat-option>
+                <z-select-item [zValue]="m">{{ label({ maxillary: m }) }}</z-select-item>
               }
-            </mat-select>
-          </mat-form-field>
+            </z-select>
+          </z-field>
         }
       }
 
@@ -86,8 +86,8 @@
       </div>
     }
   </div>
-</mat-dialog-content>
-<mat-dialog-actions align="end">
-  <button matButton mat-dialog-close>Cancelar</button>
-  <button matButton="filled" [disabled]="!valid()" (click)="confirm()">Confirmar</button>
-</mat-dialog-actions>
+</div>
+<div class="dialog-footer">
+  <button z-button zType="ghost" appDialogClose>Cancelar</button>
+  <button z-button [disabled]="!valid()" (click)="confirm()">Confirmar</button>
+</div>

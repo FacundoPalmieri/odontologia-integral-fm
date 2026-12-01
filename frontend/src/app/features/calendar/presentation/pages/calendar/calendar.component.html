@@ -1,5 +1,5 @@
 <!-- Google Calendar Layout -->
-<mat-card appearance="outlined" class="p-4">
+<div class="flex flex-col gap-4">
   @if (
     (localStorageService.isDentist() && hasAvailability() === false) ||
     (localStorageService.isSecretary() &&
@@ -10,17 +10,17 @@
       <!-- Barra dentista seleccionado -->
       <div class="dentist-selection-bar">
         <button
-          matButton
+          z-button zType="ghost"
           (click)="backToDentistSelection()"
           class="back-to-selection-btn"
           >
           <div class="flex items-center gap-2">
-            <i-tabler name="arrow-left"></i-tabler>
+            <ng-icon name="lucideArrowLeft" />
             <span>Cambiar profesional</span>
           </div>
         </button>
         <div class="selected-dentist-info">
-          <i-tabler name="user-check" class="dentist-icon"></i-tabler>
+          <ng-icon name="lucideUserCheck" class="dentist-icon" />
           <span class="dentist-name">{{
             getDentistFullName(selectedDentist()!)
           }}</span>
@@ -34,16 +34,16 @@
     } @else {
       <app-no-work-schedule>
         @if (localStorageService.isAdministrator() && !isViewingOwnCalendar()) {
-          <button matButton="outlined" (click)="onMyCalendarSelect()">
+          <button z-button zType="outline" (click)="onMyCalendarSelect()">
             <div class="flex items-center gap-2">
-              <i-tabler name="arrow-left"></i-tabler>
+              <ng-icon name="lucideArrowLeft" />
               <span>Volver a mi calendario</span>
             </div>
           </button>
         }
-        <button matButton="filled" (click)="goToAvailability()">
+        <button z-button (click)="goToAvailability()">
           <div class="flex items-center gap-2">
-            <i-tabler name="settings"></i-tabler>
+            <ng-icon name="lucideSettings" />
             <span>Configurar disponibilidad</span>
           </div>
         </button>
@@ -59,45 +59,43 @@
           localStorageService.isDentist()
           ) {
           <button
-            matFab
-            extended
+            z-button zSize="lg"
             class="!w-full !mb-4"
-            [matMenuTriggerFor]="createEventMenu"
+            z-dropdown [zDropdownMenu]="createEventMenu"
             >
             <div class="flex items-center gap-2">
-              <i-tabler name="plus"></i-tabler>
+              <ng-icon name="lucidePlus" />
               @if (!sidebarCollapsed) {
                 <span>Crear evento</span>
               }
             </div>
           </button>
 
-          <mat-menu #createEventMenu="matMenu">
-            <button mat-menu-item (click)="createAppointment()">
+          <z-dropdown-menu-content #createEventMenu="zDropdownMenuContent">
+            <button z-dropdown-menu-item (click)="createAppointment()">
               <div class="flex items-center gap-2">
-                <i-tabler name="calendar-plus"></i-tabler>
+                <ng-icon name="lucideCalendarPlus" />
                 <span>Turno</span>
               </div>
             </button>
-            <button mat-menu-item (click)="createCalendarLock()">
+            <button z-dropdown-menu-item (click)="createCalendarLock()">
               <div class="flex items-center gap-2">
-                <i-tabler name="cancel"></i-tabler>
+                <ng-icon name="lucideBan" />
                 <span>Bloqueo de Agenda</span>
               </div>
             </button>
-          </mat-menu>
+          </z-dropdown-menu-content>
         }
 
         <!-- Botón simple para Secretario -->
         @if (localStorageService.isSecretary()) {
           <button
-            mat-fab
-            extended
+            z-button zSize="lg"
             class="!w-full !mb-4"
             (click)="createAppointment()"
             >
             <div class="flex items-center gap-2">
-              <i-tabler name="calendar-plus"></i-tabler>
+              <ng-icon name="lucideCalendarPlus" />
               @if (!sidebarCollapsed) {
                 <span>Crear turno</span>
               }
@@ -113,125 +111,55 @@
           @if (hasConflicts()) {
             <div class="flex justify-center !mb-4">
               <button
-                matButton="outlined"
+                z-button zType="outline"
                 class="!w-[90%]"
                 (click)="viewConflicts()"
-                [matBadge]="getConflictCount()"
-                matBadgeColor="warn"
-                matBadgeOverlap="true"
                 >
                 <div class="flex items-center gap-2">
-                  <i-tabler name="alert-triangle"></i-tabler>
+                  <ng-icon name="lucideTriangleAlert" />
                   <span>Conflictos de turnos</span>
                 </div>
-              </button>
+              <z-badge zType="destructive" class="ml-1 min-w-5 justify-center">{{ getConflictCount() }}</z-badge></button>
             </div>
           }
         }
         @if (!sidebarCollapsed) {
           <!-- Mini Calendar -->
-          <div class="mini-calendar mb-4">
-            <div class="mini-calendar-header">
-              <button matIconButton (click)="navigateDate('prev')">
-                <div class="flex items-center">
-                  <i-tabler class="scale-80" name="chevron-left"></i-tabler>
-                </div>
-              </button>
-              <span class="month-year"
-                >{{ months[selectedDate.getMonth()] }}
-                {{ selectedDate.getFullYear() }}</span
-                >
-                <button matIconButton (click)="navigateDate('next')">
-                  <div class="flex items-center">
-                    <i-tabler class="scale-80" name="chevron-right"></i-tabler>
-                  </div>
-                </button>
-              </div>
-
-              <div class="mini-calendar-body">
-                <div class="weekdays">
-                  @for (day of weekDays; track day) {
-                    <span class="weekday">{{
-                      day.charAt(0)
-                    }}</span>
-                  }
-                </div>
-                <div class="days">
-                  @for (date of getMonthDates().slice(0, 35); track date.getTime()) {
-                    <div
-                      class="day"
-                      [class.today]="isToday(date)"
-                  [class.selected]="
-                    date.toDateString() === selectedDate.toDateString()
-                  "
-                      [class.other-month]="!isCurrentMonth(date)"
-                      (click)="selectDate(date)"
-                      >
-                      {{ date.getDate() }}
-                    </div>
-                  }
-                </div>
-              </div>
-            </div>
+          <z-calendar class="mb-4 w-full rounded-lg border" [value]="selectedDate" zLocale="es" (valueChange)="onMiniCalendarSelect($event)" />
 
             <!-- My Calendars - Para Administradores y Secretarios -->
             @if (
               localStorageService.isAdministrator() ||
               localStorageService.isSecretary()
               ) {
-              <div class="calendars-section">
-                <div class="section-header" (click)="toggleMyCalendars()">
-                  <span>Mis calendarios</span>
-                  <mat-icon>{{
-                    myCalendarsExpanded
-                    ? "keyboard_arrow_up"
-                    : "keyboard_arrow_down"
-                  }}</mat-icon>
-                </div>
-                @if (myCalendarsExpanded) {
-                  <div class="calendar-list">
+              <div z-collapsible class="table-card" [zOpen]="myCalendarsExpanded" (zOpenChange)="myCalendarsExpanded = $event">
+                <button type="button" z-collapsible-trigger class="group flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-sm font-medium">
+                  Mis calendarios
+                  <ng-icon name="lucideChevronDown" class="text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </button>
+                <z-collapsible-content>
+                  <div class="flex flex-col gap-1 px-2 pb-2" role="radiogroup" aria-label="Mis calendarios">
                     @for (dentist of sidebarDentists(); track dentist.person.id) {
-                      <div
-                        class="radio-container"
+                      <button
+                        type="button"
+                        role="radio"
+                        class="hover:bg-muted data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground flex w-full items-center gap-3 rounded-md px-2 py-1.5 text-left text-sm transition-colors"
+                        [attr.data-selected]="isSidebarDentistSelected(dentist.person.id)"
+                        [attr.aria-checked]="isSidebarDentistSelected(dentist.person.id)"
                         (click)="onSidebarDentistSelect(dentist)"
-                      [class.selected]="
-                        isSidebarDentistSelected(dentist.person.id)
-                      "
-                        >
-                        <mat-radio-button
-                          [checked]="isSidebarDentistSelected(dentist.person.id)"
-                          [disableRipple]="true"
-                          class="radio-item"
-                          >
-                          <span class="calendar-name">{{
-                            getDentistFullName(dentist)
-                          }}</span>
-                        </mat-radio-button>
-                      </div>
+                      >
+                        <z-avatar zSize="sm" [zAlt]="getDentistFullName(dentist)" [zFallback]="initials(getDentistFullName(dentist))" />
+                        <span class="flex-1 truncate">{{ getDentistFullName(dentist) }}</span>
+                        @if (isSidebarDentistSelected(dentist.person.id)) {
+                          <ng-icon name="lucideCheck" class="size-4 shrink-0" />
+                        }
+                      </button>
                     }
                   </div>
-                }
+                </z-collapsible-content>
               </div>
             }
 
-            <!-- Other Calendars -->
-            <!-- <div class="calendars-section">
-            <div class="section-header" (click)="toggleOtherCalendars()">
-              <span>Otros calendarios</span>
-              <mat-icon>{{
-                otherCalendarsExpanded ? "keyboard_arrow_up" : "keyboard_arrow_down"
-              }}</mat-icon>
-            </div>
-            @if (otherCalendarsExpanded) {
-              <div class="calendar-list">
-                <div class="calendar-item">
-                  <mat-checkbox class="checkbox-item" [disableRipple]="true">
-                    <span class="calendar-name">Festivos en Argentina</span>
-                  </mat-checkbox>
-                </div>
-              </div>
-            }
-          </div> -->
         }
       </aside>
 
@@ -241,17 +169,17 @@
         @if (localStorageService.isSecretary() && selectedDentist()) {
           <div class="dentist-selection-bar">
             <button
-              matButton
+              z-button zType="ghost"
               (click)="backToDentistSelection()"
               class="back-to-selection-btn"
               >
               <div class="flex items-center gap-2">
-                <i-tabler name="arrow-left"></i-tabler>
+                <ng-icon name="lucideArrowLeft" />
                 <span>Cambiar profesional</span>
               </div>
             </button>
             <div class="selected-dentist-info">
-              <i-tabler name="user-check" class="dentist-icon"></i-tabler>
+              <ng-icon name="lucideUserCheck" class="dentist-icon" />
               <span class="dentist-name">{{
                 getDentistFullName(selectedDentist()!)
               }}</span>
@@ -266,27 +194,20 @@
             <div class="header-left">
               <!-- Toggle Button (always visible) -->
               <button
-                matIconButton
+                z-button zType="ghost" zSize="icon"
                 (click)="toggleSidebar()"
-                [matTooltip]="
+                [zTooltip]="
                   sidebarCollapsed ? 'Expandir panel' : 'Minimizar panel'
                 "
                 >
-                <i-tabler
-                  class="mb-1"
-                  [name]="
-                    sidebarCollapsed
-                      ? 'layout-sidebar-left-expand'
-                      : 'layout-sidebar-left-collapse'
-                  "
-                ></i-tabler>
+                <ng-icon [name]="sidebarCollapsed ? 'lucidePanelLeftOpen' : 'lucidePanelLeftClose'" />
               </button>
 
               <!-- Botón Crear cita para secretarios (visible siempre cuando sidebar está colapsado) -->
               @if (sidebarCollapsed && localStorageService.isSecretary()) {
-                <button mat-fab extended (click)="createAppointment()">
+                <button z-button zSize="lg" (click)="createAppointment()">
                   <div class="flex items-center gap-2">
-                    <i-tabler name="calendar-plus"></i-tabler>
+                    <ng-icon name="lucideCalendarPlus" />
                     <span>Crear turno</span>
                   </div>
                 </button>
@@ -304,79 +225,75 @@
                     localStorageService.isDentist()
                     ) {
                     <button
-                      mat-fab
-                      extended
-                      [matMenuTriggerFor]="createEventMenuHeader"
+                      z-button zSize="lg"
+                      z-dropdown [zDropdownMenu]="createEventMenuHeader"
                       >
                       <div class="flex items-center gap-2">
-                        <i-tabler name="plus"></i-tabler>
+                        <ng-icon name="lucidePlus" />
                         <span>Crear evento</span>
                       </div>
                     </button>
 
-                    <mat-menu #createEventMenuHeader="matMenu">
-                      <button mat-menu-item (click)="createAppointment()">
+                    <z-dropdown-menu-content #createEventMenuHeader="zDropdownMenuContent">
+                      <button z-dropdown-menu-item (click)="createAppointment()">
                         <div class="flex items-center gap-2">
-                          <i-tabler name="calendar-plus"></i-tabler>
+                          <ng-icon name="lucideCalendarPlus" />
                           <span>Turno</span>
                         </div>
                       </button>
-                      <button mat-menu-item (click)="createCalendarLock()">
+                      <button z-dropdown-menu-item (click)="createCalendarLock()">
                         <div class="flex items-center gap-2">
-                          <i-tabler name="cancel"></i-tabler>
+                          <ng-icon name="lucideBan" />
                           <span>Bloqueo de Agenda</span>
                         </div>
                       </button>
-                    </mat-menu>
+                    </z-dropdown-menu-content>
                   }
                   @if (
                     localStorageService.isAdministrator() ||
                     localStorageService.isDentist()
                     ) {
                     <button
-                      matIconButton
+                      z-button zType="ghost" zSize="icon"
                       class="mr-2"
-                      matTooltip="Disponibilidad laboral"
+                      zTooltip="Disponibilidad laboral"
                       (click)="goToAvailability()"
                       >
-                      <i-tabler name="settings" class="mb-1"></i-tabler>
+                      <ng-icon name="lucideSettings" class="mb-1" />
                     </button>
                     @if (hasConflicts()) {
                       <button
-                        matIconButton
+                        z-button zType="ghost" zSize="icon"
                         class="mr-2"
-                        matTooltip="Ver conflictos"
+                        zTooltip="Ver conflictos"
                         (click)="viewConflicts()"
-                        [matBadge]="getConflictCount()"
-                        matBadgeColor="warn"
-                        matBadgeOverlap="true"
                         >
-                        <i-tabler name="alert-triangle" class="mb-1"></i-tabler>
-                      </button>
+                        <ng-icon name="lucideTriangleAlert" class="mb-1" />
+                      <z-badge zType="destructive" class="ml-1 min-w-5 justify-center">{{ getConflictCount() }}</z-badge></button>
                     }
                   }
                 }
 
                 <button
-                  matIconButton
+                  z-button zType="ghost" zSize="icon"
                   (click)="navigateDate('prev')"
-                  matTooltip="Anterior"
+                  zTooltip="Anterior"
                   >
                   <div class="flex items-center gap-2">
-                    <i-tabler name="chevron-left"></i-tabler>
+                    <ng-icon name="lucideChevronLeft" />
                   </div>
                 </button>
                 <button
-                  matIconButton
+                  z-button zType="ghost" zSize="icon"
                   (click)="navigateDate('next')"
-                  matTooltip="Siguiente"
+                  zTooltip="Siguiente"
                   >
                   <div class="flex items-center gap-2">
-                    <i-tabler name="chevron-right"></i-tabler>
+                    <ng-icon name="lucideChevronRight" />
                   </div>
                 </button>
-                <button matButton (click)="goToToday()" class="today-btn">
-                  <mat-icon>today</mat-icon>
+                <button z-button zType="ghost" (click)="goToToday()" class="today-btn">
+                  <ng-icon name="lucideCalendarCheck" />
                   Hoy
                 </button>
               }
@@ -436,30 +353,30 @@
               <!-- Right side -->
               <div class="header-right">
                 <button
-                  matButton
+                  z-button zType="ghost"
                   [class.active]="currentView === 'day'"
                   (click)="setView('day')"
                   class="view-btn"
                   >
-                  <mat-icon>view_day</mat-icon>
+                  <ng-icon name="lucideSquare" />
                   Día
                 </button>
                 <button
-                  matButton
+                  z-button zType="ghost"
                   [class.active]="currentView === 'week'"
                   (click)="setView('week')"
                   class="view-btn"
                   >
-                  <mat-icon>view_week</mat-icon>
+                  <ng-icon name="lucideColumns3" />
                   Semana
                 </button>
                 <button
-                  matButton
+                  z-button zType="ghost"
                   [class.active]="currentView === 'month'"
                   (click)="setView('month')"
                   class="view-btn"
                   >
-                  <mat-icon>view_module</mat-icon>
+                  <ng-icon name="lucideLayoutGrid" />
                   Mes
                 </button>
               </div>
@@ -474,18 +391,22 @@
             <div class="dentist-selection-view">
               @if (isLoadingDentists()) {
                 <!-- Loading Spinner -->
-                <div class="loading-container">
-                  <mat-spinner diameter="50"></mat-spinner>
-                  <p class="loading-text">Cargando dentistas...</p>
+                <div class="flex flex-col gap-2">
+                  @for (_ of [1, 2, 3, 4]; track $index) {
+                    <div class="flex items-center gap-3 rounded-lg border p-3">
+                      <z-skeleton class="size-10 rounded-full" />
+                      <div class="flex flex-1 flex-col gap-2">
+                        <z-skeleton class="h-4 w-36" />
+                        <z-skeleton class="h-3 w-24" />
+                      </div>
+                    </div>
+                  }
                 </div>
               } @else {
                 <div class="dentist-selection-container">
                   <div class="selection-header">
                     <h2 class="selection-title">
-                      <i-tabler
-                        name="user-check"
-                        class="title-icon scale-150"
-                      ></i-tabler>
+                      <ng-icon name="lucideUserCheck" class="title-icon scale-150" />
                       Seleccionar Profesional
                     </h2>
                     <p class="selection-subtitle">
@@ -496,10 +417,7 @@
 
                   @if (specialtyGroups().length === 0) {
                     <div class="no-dentists-message">
-                      <i-tabler
-                        name="user-off"
-                        class="no-dentists-icon"
-                      ></i-tabler>
+                      <ng-icon name="lucideUserX" class="no-dentists-icon" />
                       <p>No hay profesionales disponibles</p>
                     </div>
                   } @else {
@@ -509,10 +427,7 @@
                       ) {
                       <div class="specialty-section">
                         <h3 class="specialty-title">
-                          <i-tabler
-                            name="stethoscope"
-                            class="specialty-icon"
-                          ></i-tabler>
+                          <ng-icon name="lucideStethoscope" class="specialty-icon" />
                           {{ group.specialtyName }}
                         </h3>
 
@@ -524,15 +439,9 @@
                             <button
                               class="dentist-card"
                               (click)="onDentistSelect(dentist)"
-                              mat-ripple
                               >
                               <div class="dentist-card-content">
-                                <div class="dentist-avatar">
-                                  <i-tabler
-                                    name="user-circle"
-                                    class="avatar-icon"
-                                  ></i-tabler>
-                                </div>
+                                <z-avatar zSize="lg" [zAlt]="getDentistFullName(dentist)" [zFallback]="initials(getDentistFullName(dentist))" />
                                 <div class="dentist-info">
                                   <h4 class="dentist-name">
                                     {{ getDentistFullName(dentist) }}
@@ -541,10 +450,7 @@
                                     {{ group.specialtyName }}
                                   </p>
                                 </div>
-                                <i-tabler
-                                  name="chevron-right"
-                                  class="card-arrow"
-                                ></i-tabler>
+                                <ng-icon name="lucideChevronRight" class="card-arrow" />
                               </div>
                             </button>
                           }
@@ -565,9 +471,10 @@
                 <div class="day-view">
                   @if (isLoadingCalendar()) {
                     <!-- Loading Spinner -->
-                    <div class="loading-container">
-                      <mat-spinner diameter="50"></mat-spinner>
-                      <p class="loading-text">Cargando calendario...</p>
+                    <div class="flex flex-col gap-2 p-4">
+                      @for (_ of [1, 2, 3, 4, 5, 6, 7, 8]; track $index) {
+                        <z-skeleton class="h-10 w-full" />
+                      }
                     </div>
                   } @else {
                     <div class="day-view-container">
@@ -590,10 +497,9 @@
                             <div class="header-badges">
                               @if (isDayViewHoliday()) {
                                 <span
-                                  class="day-holiday-badge"
+                                  class="day-holiday-badge cursor-pointer"
                                   [style.background]="getDayViewHolidayColor()"
                                   (click)="openHolidayDetailDayView($event)"
-                                  style="cursor: pointer"
                                   >
                                   <span class="badge-icon">🎉</span>
                                   <span class="badge-text">{{
@@ -639,30 +545,24 @@
                                   canCancelDayViewAppointments()
                                   ) {
                                   <button
-                                    matIconButton
-                                    [matMenuTriggerFor]="dayActionsMenu"
-                                    matTooltip="Acciones del día"
+                                    z-button zType="ghost" zSize="icon"
+                                    z-dropdown [zDropdownMenu]="dayActionsMenu"
+                                    zTooltip="Acciones del día"
                                     class="ml-2"
                                     >
-                                    <i-tabler
-                                      class="mb-1"
-                                      name="dots-vertical"
-                                    ></i-tabler>
+                                    <ng-icon class="mb-1" name="lucideEllipsisVertical" />
                                   </button>
-                                  <mat-menu #dayActionsMenu="matMenu">
+                                  <z-dropdown-menu-content #dayActionsMenu="zDropdownMenuContent">
                                     <button
-                                      mat-menu-item
+                                      z-dropdown-menu-item
                                       (click)="cancelAllAppointments(selectedDate)"
                                       >
                                       <div class="flex items-center gap-2">
-                                        <i-tabler
-                                          name="calendar-cancel"
-                                          class="text-red-500"
-                                        ></i-tabler>
+                                        <ng-icon name="lucideCalendarX" class="text-error" />
                                         <span>Cancelar todos los turnos</span>
                                       </div>
                                     </button>
-                                  </mat-menu>
+                                  </z-dropdown-menu-content>
                                 }
                               </div>
                             </div>
@@ -676,7 +576,7 @@
                               <!-- Slots dinámicos de la API posicionados absolutamente -->
                               @for (slot of getDayViewSlots(); track slot) {
                                 <div
-                                  class="api-slot"
+                                  class="api-slot cursor-pointer"
                                   [style.top.px]="getSlotPosition(slot.startTime)"
                             [style.height.px]="
                               getSlotHeight(slot.startTime, slot.endTime)
@@ -688,7 +588,6 @@
                               slot.status === 'NOT_AVAILABLE'
                             "
                                   (click)="openSlotDetail(slot)"
-                                  style="cursor: pointer"
                                   >
                                   <div class="slot-content">
                                     @if (
@@ -761,9 +660,10 @@
                   <div class="week-view">
                     @if (isLoadingCalendar()) {
                       <!-- Loading Spinner -->
-                      <div class="loading-container">
-                        <mat-spinner diameter="50"></mat-spinner>
-                        <p class="loading-text">Cargando calendario...</p>
+                      <div class="flex flex-col gap-2 p-4">
+                        @for (_ of [1, 2, 3, 4, 5, 6, 7, 8]; track $index) {
+                          <z-skeleton class="h-10 w-full" />
+                        }
                       </div>
                     } @else {
                       <div class="week-table-container">
@@ -793,38 +693,32 @@
                                         )
                                         ) {
                                         <button
-                                          matIconButton
-                                          [matMenuTriggerFor]="weekDayActionsMenu"
-                                          matTooltip="Acciones del día"
+                                          z-button zType="ghost" zSize="icon"
+                                          z-dropdown [zDropdownMenu]="weekDayActionsMenu"
+                                          zTooltip="Acciones del día"
                                           class="week-day-actions-btn-inline"
                                           >
-                                          <i-tabler
-                                            name="dots-vertical"
-                                            class="scale-75"
-                                          ></i-tabler>
+                                          <ng-icon name="lucideEllipsisVertical" class="scale-75" />
                                         </button>
-                                        <mat-menu #weekDayActionsMenu="matMenu">
+                                        <z-dropdown-menu-content #weekDayActionsMenu="zDropdownMenuContent">
                                           <button
-                                            mat-menu-item
+                                            z-dropdown-menu-item
                                       (click)="
                                         cancelAllAppointments(getWeekDates()[i])
                                       "
                                             >
                                             <div class="flex items-center gap-2">
-                                              <i-tabler
-                                                name="calendar-cancel"
-                                                class="text-red-500"
-                                              ></i-tabler>
+                                              <ng-icon name="lucideCalendarX" class="text-error" />
                                               <span>Cancelar todos los turnos</span>
                                             </div>
                                           </button>
-                                        </mat-menu>
+                                        </z-dropdown-menu-content>
                                       }
                                     </div>
                                     <!-- Badge para día feriado -->
                                     @if (isWeekDayHoliday(getWeekDates()[i])) {
                                       <div
-                                        class="week-day-holiday-badge"
+                                        class="week-day-holiday-badge cursor-pointer"
                                   [style.background]="
                                     getWeekDayHolidayColor(getWeekDates()[i])
                                   "
@@ -834,7 +728,6 @@
                                       $event
                                     )
                                   "
-                                        style="cursor: pointer"
                                         >
                                         <span class="badge-icon">🎉</span>
                                         <span class="badge-text">{{
@@ -960,7 +853,7 @@
                                         <!-- Slots dinámicos de la API -->
                                         @for (slot of getWeekViewSlots(date); track slot) {
                                           <div
-                                            class="api-slot"
+                                            class="api-slot cursor-pointer"
                                 [style.top.px]="
                                   getSlotPositionWeek(slot.startTime)
                                 "
@@ -974,7 +867,6 @@
                                   slot.status === 'NOT_AVAILABLE'
                                 "
                                             (click)="openSlotDetail(slot)"
-                                            style="cursor: pointer"
                                             >
                                             <div class="slot-content">
                                               @if (
@@ -1054,9 +946,10 @@
                     <div class="month-view">
                       @if (isLoadingCalendar()) {
                         <!-- Loading Spinner -->
-                        <div class="loading-container">
-                          <mat-spinner diameter="50"></mat-spinner>
-                          <p class="loading-text">Cargando calendario...</p>
+                        <div class="grid grid-cols-7 gap-2 p-4">
+                          @for (_ of monthSkeleton; track $index) {
+                            <z-skeleton class="h-20 w-full" />
+                          }
                         </div>
                       } @else {
                         <!-- Month Grid -->
@@ -1160,9 +1053,9 @@
                     message="El profesional no tiene una jornada laboral configurada. No se pueden visualizar los calendarios hasta que se establezca una disponibilidad."
                     >
                     @if (canConfigureAvailability()) {
-                      <button matButton="filled" (click)="goToAvailability()">
+                      <button z-button (click)="goToAvailability()">
                         <div class="flex items-center gap-2">
-                          <i-tabler name="settings"></i-tabler>
+                          <ng-icon name="lucideSettings" />
                           <span>Configurar disponibilidad</span>
                         </div>
                       </button>
@@ -1171,18 +1064,19 @@
                       localStorageService.isAdministrator() &&
                       !isViewingOwnCalendar()
                       ) {
-                      <button matButton="outlined" (click)="onMyCalendarSelect()">
+                      <button z-button zType="outline" (click)="onMyCalendarSelect()">
                         <div class="flex items-center gap-2">
-                          <i-tabler name="arrow-back-up"></i-tabler>
+                          <ng-icon name="lucideUndo2" />
                           <span>Volver a mi calendario</span>
                         </div>
                       </button>
                     }
                   </app-no-work-schedule>
                 } @else {
-                  <div class="loading-container">
-                    <mat-spinner diameter="50"></mat-spinner>
-                    <p class="loading-text">Cargando...</p>
+                  <div class="flex flex-col gap-2 p-4">
+                    @for (_ of [1, 2, 3, 4, 5, 6]; track $index) {
+                      <z-skeleton class="h-10 w-full" />
+                    }
                   </div>
                 }
               }
@@ -1190,4 +1084,4 @@
           </main>
         </div>
       }
-    </mat-card>
+    </div>

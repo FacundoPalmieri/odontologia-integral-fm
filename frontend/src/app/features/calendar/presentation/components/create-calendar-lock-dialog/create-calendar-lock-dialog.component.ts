@@ -1,76 +1,53 @@
 import { Component, inject, OnDestroy, signal, ViewChild } from "@angular/core";
-import { MatDatepicker } from "@angular/material/datepicker";
-import {
-  MatDialogModule,
-  MatDialogRef,
-  MAT_DIALOG_DATA,
-  MatDialog,
-} from "@angular/material/dialog";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import { MatInputModule } from "@angular/material/input";
-import { MatSelectModule } from "@angular/material/select";
-import { MatDatepickerModule } from "@angular/material/datepicker";
-import { MatNativeDateModule } from "@angular/material/core";
-import { MatButtonModule } from "@angular/material/button";
-import { MatCheckboxModule } from "@angular/material/checkbox";
-import { MatIconModule } from "@angular/material/icon";
-import { MatChipsModule } from "@angular/material/chips";
-import { MatAutocompleteModule } from "@angular/material/autocomplete";
-import {
-  FormControl,
-  FormGroup,
-  FormsModule,
-  ReactiveFormsModule,
-  Validators,
-} from "@angular/forms";
+import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from "@angular/forms";
 import { Subject, takeUntil } from "rxjs";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { CalendarLockService } from "../../../services/calendar-lock.service";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
 import { LockTypeModeEnum } from "../../../utils/enums/lock-type-mode.enum";
 import { RecurrenceEnum } from "../../../../../shared/utils/enums/recurrence.enum";
-import {
-  CalendarLockInterface,
-  CalendarLockTypeInterface,
-  CalendarLockTypeModeInterface,
-} from "../../../data/interfaces/calendar-lock.interface";
+import { CalendarLockInterface, CalendarLockTypeInterface, CalendarLockTypeModeInterface } from "../../../data/interfaces/calendar-lock.interface";
 import { DayEnum } from "../../../../../shared/utils/enums/day.enum";
 import { ApiResponseInterface } from "../../../../../shared/interfaces/api-response.interface";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
 import { AppointmentConflictInterface } from "../../../../appointments/data/interfaces/appointment.inteface";
 import { AppointmentsConflictDialogComponent } from "../../../../../shared/components/appointments-conflict-dialog/appointments-conflict-dialog.component";
+import { ZardDialogRef } from "@/shared/components/dialog/dialog-ref";
+import { DIALOG_DATA, DialogService } from "@/shared/services/dialog.service";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardCheckboxComponent } from "@/shared/components/checkbox/checkbox.component";
+import { ZardDatePickerComponent } from "@/shared/components/date-picker/date-picker.component";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardInputComponent } from "@/shared/components/input/input.component";
+import { ZardSelectImports } from "@/shared/components/select/select.imports";
+import { ZardTextareaComponent } from "@/shared/components/textarea/textarea.component";
+import { lucideBan, lucideCalendar, lucideCalendarDays, lucideClock, lucideFileText, lucideRepeat, lucideSettings } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideBan, lucideCalendar, lucideCalendarDays, lucideClock, lucideFileText, lucideRepeat, lucideSettings })],
   selector: "app-create-calendar-lock-dialog",
   templateUrl: "./create-calendar-lock-dialog.component.html",
   standalone: true,
   imports: [
-    MatDialogModule,
-    MatFormFieldModule,
-    MatInputModule,
-    MatSelectModule,
-    MatDatepickerModule,
-    MatNativeDateModule,
-    MatButtonModule,
-    MatCheckboxModule,
-    MatIconModule,
-    MatChipsModule,
-    MatAutocompleteModule,
     FormsModule,
     ReactiveFormsModule,
-    IconsModule,
+    NgIcon,
+    ...ZardSelectImports,
+    ZardCheckboxComponent,
+    ZardTextareaComponent,
+    ZardInputComponent,
+    ZardDatePickerComponent,
+    ...ZardFieldImports,
+    ZardButtonComponent,
   ],
 })
 export class CreateCalendarLockDialogComponent implements OnDestroy {
   private readonly _destroy$ = new Subject<void>();
   private readonly calendarLockService = inject(CalendarLockService);
   private readonly snackbarService = inject(SnackbarService);
-  private readonly dialog = inject(MatDialog);
-  dialogRef = inject(MatDialogRef<CreateCalendarLockDialogComponent>);
-  data = inject<{ personId: number }>(MAT_DIALOG_DATA, { optional: false });
-
-  @ViewChild("startPicker") startPicker!: MatDatepicker<Date>;
-  @ViewChild("endPicker") endPicker!: MatDatepicker<Date>;
+  private readonly dialog = inject(DialogService);
+  dialogRef = inject(ZardDialogRef<CreateCalendarLockDialogComponent>);
+  data = inject<{ personId: number }>(DIALOG_DATA, { optional: false });
 
   LockTypeModeEnum = LockTypeModeEnum;
   RecurrenceEnum = RecurrenceEnum;
@@ -546,16 +523,6 @@ export class CreateCalendarLockDialogComponent implements OnDestroy {
   private getDaysDifference(start: Date, end: Date): number {
     const diffTime = Math.abs(end.getTime() - start.getTime());
     return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  }
-
-  openStartDatePicker(): void {
-    this.startPicker.open();
-  }
-
-  openEndDatePicker(): void {
-    if (!this.shouldDisableEndDate) {
-      this.endPicker.open();
-    }
   }
 
   getEndDateFilter = (date: Date | null): boolean => {

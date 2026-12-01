@@ -1,46 +1,36 @@
 import { Component, inject, signal } from "@angular/core";
-import { MatButtonModule } from "@angular/material/button";
-import {
-  MAT_DIALOG_DATA,
-  MatDialogModule,
-  MatDialogRef,
-} from "@angular/material/dialog";
-import { MatFormFieldModule } from "@angular/material/form-field";
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from "@angular/forms";
-import { MatInputModule } from "@angular/material/input";
-import { MatSelectModule } from "@angular/material/select";
-import { MatIconModule } from "@angular/material/icon";
-import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
-import { MatDatepickerModule } from "@angular/material/datepicker";
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
 import { HolidayTypeFactory } from "../../../../../features/holidays/utils/factories/holiday-type.factory";
-import {
-  HolidayInterface,
-  HolidayTypeInterface,
-} from "../../../data/interfaces/holiday.interface";
+import { HolidayInterface, HolidayTypeInterface } from "../../../data/interfaces/holiday.interface";
+import { DIALOG_DATA } from "@/shared/services/dialog.service";
+import { ZardDialogRef } from "@/shared/components/dialog/dialog-ref";
+import { ZardButtonComponent } from "@/shared/components/button/button.component";
+import { ZardDatePickerComponent } from "@/shared/components/date-picker/date-picker.component";
+import { DialogCloseDirective } from "@/shared/directives/dialog-close.directive";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { NgIcon, provideIcons } from "@ng-icons/core";
+import { ZardInputComponent } from "@/shared/components/input/input.component";
+import { ZardSelectImports } from "@/shared/components/select/select.imports";
+import { lucideCalendarX } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideCalendarX })],
   selector: "app-holiday-edit-dialog",
   templateUrl: "./holiday-edit-dialog.component.html",
   standalone: true,
   imports: [
-    MatDialogModule,
-    MatButtonModule,
-    MatFormFieldModule,
     ReactiveFormsModule,
-    MatInputModule,
-    MatSelectModule,
-    IconsModule,
-    MatIconModule,
-    MatDatepickerModule,
+    DialogCloseDirective,
+    ...ZardSelectImports,
+    NgIcon,
+    ZardInputComponent,
+    ZardDatePickerComponent,
+    ...ZardFieldImports,
+    ZardButtonComponent,
   ],
 })
 export class HolidayEditDialogComponent {
-  private readonly dialogRef = inject(MatDialogRef<HolidayEditDialogComponent>);
+  private readonly dialogRef = inject(ZardDialogRef<HolidayEditDialogComponent>);
 
   holidayForm: FormGroup = new FormGroup({});
   data: { holiday: HolidayInterface };
@@ -49,7 +39,7 @@ export class HolidayEditDialogComponent {
   );
 
   constructor() {
-    this.data = inject(MAT_DIALOG_DATA);
+    this.data = inject(DIALOG_DATA);
     this._loadForm();
   }
 
@@ -65,16 +55,14 @@ export class HolidayEditDialogComponent {
       type: new FormControl<HolidayTypeInterface>(this.data.holiday.type, [
         Validators.required,
       ]),
-      name: new FormControl<string>(this.data.holiday.name, [
-        Validators.required,
-      ]),
+      name: new FormControl<string>({ value: this.data.holiday.name, disabled: true }),
     });
   }
 
   save() {
     const holiday: HolidayInterface = {
       id: this.holidayForm.value.id,
-      name: this.holidayForm.value.name,
+      name: this.holidayForm.getRawValue().name,
       date: this.holidayForm.value.date,
       type: this.holidayForm.value.type,
     };

@@ -1,50 +1,28 @@
-<h2 mat-dialog-title class="!p-4 !flex items-center gap-2">
-  <i-tabler
-    name="calendar-cancel"
-    class="text-[var(--mat-sys-primary)]"
-  ></i-tabler>
+<h2 class="dialog-title">
+  <ng-icon name="lucideCalendarX" class="text-primary" />
   <span>Crear feriado</span>
 </h2>
-<mat-dialog-content>
-  <div
-    class="p-4 bg-[var(--mat-sys-content-toolbar-container-color)] rounded-[var(--mat-sys-corner-large)]"
-  >
-    <form [formGroup]="holidayForm" class="flex flex-col">
-      <mat-form-field appearance="outline" class="w-full">
-        <mat-label>Nombre</mat-label>
-        <input matInput formControlName="name" />
-      </mat-form-field>
+<form [formGroup]="holidayForm" class="form-grid lg:grid-cols-2 px-2 pb-2">
+  <z-field class="sm:col-span-2">
+    <label z-field-label>Nombre</label>
+    <input z-input formControlName="name" />
+  </z-field>
 
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label><span>Fecha</span></mat-label>
-        <input matInput [matDatepicker]="picker" formControlName="date" />
-        <mat-datepicker-toggle
-          matIconSuffix
-          [for]="picker"
-        ></mat-datepicker-toggle>
-        <mat-datepicker #picker></mat-datepicker>
-      </mat-form-field>
+  <z-field>
+    <label z-field-label>Fecha</label>
+    <z-date-picker zFormat="dd/MM/yyyy" zLocale="es" formControlName="date" />
+  </z-field>
 
-      <mat-form-field appearance="outline" class="w-full !mb-0">
-        <mat-label><span>Tipo</span></mat-label>
-        <mat-select formControlName="type" [compareWith]="compareHolidayTypes">
-          @for (type of holidaysTypes(); track $index) {
-            <mat-option [value]="type">{{ type.label }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
-    </form>
-  </div>
-</mat-dialog-content>
-<mat-dialog-actions align="end" class="flex flex-col md:flex-row gap-2">
-  <button matButton mat-dialog-close class="w-full md:w-auto">Cancelar</button>
-  <button
-    matButton="filled"
-    (click)="save()"
-    [disabled]="!holidayForm.valid"
-    cdkFocusInitial
-    class="w-full md:w-auto"
-  >
-    Crear
-  </button>
-</mat-dialog-actions>
+  <z-field>
+    <label z-field-label>Tipo</label>
+    <z-select [zCompareWith]="compareHolidayTypes" formControlName="type">
+      @for (type of holidaysTypes(); track $index) {
+        <z-select-item [zValue]="type">{{ type.label }}</z-select-item>
+      }
+    </z-select>
+  </z-field>
+</form>
+<div class="dialog-footer">
+  <button z-button zType="ghost" appDialogClose>Cancelar</button>
+  <button z-button (click)="save()" [disabled]="!holidayForm.valid" cdkFocusInitial>Crear</button>
+</div>

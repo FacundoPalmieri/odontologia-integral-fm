@@ -1,0 +1,264 @@
+@layer ng-icon, theme, base, components, utilities;
+@import 'tailwindcss';
+@import './app/shared/core/css/zard';
+@import './utilities.css';
+@plugin "tailwindcss-animate";
+
+@custom-variant dark (&:is(.dark *));
+
+/* zard:theme:start */
+/* Brand: plum #583848 + coral #c86858 (from the logo). Everything else is a warm neutral; color only guides the action. */
+:root {
+  --radius: 0.5rem;
+  --background: #faf8f8;
+  --foreground: #1f1a1d;
+  --card: #ffffff;
+  --card-foreground: #1f1a1d;
+  --popover: #ffffff;
+  --popover-foreground: #1f1a1d;
+  --primary: #583848;
+  --primary-foreground: #fdf6f3;
+  --secondary: #f3eef0;
+  --secondary-foreground: #3d2b35;
+  --muted: #f3eef0;
+  --muted-foreground: #6e6368;
+  --accent: #f9e9e4;
+  --accent-foreground: #583848;
+  --destructive: #b91c1c;
+  --destructive-foreground: #ffffff;
+  --success: #15803d;
+  --warning: #b45309;
+  --info: #0369a1;
+  --success-foreground: #ffffff;
+  --warning-foreground: #ffffff;
+  --info-foreground: #ffffff;
+  --border: #e8e1e4;
+  --input: #ddd4d8;
+  --ring: #c86858;
+  --chart-1: #583848;
+  --chart-2: #c86858;
+  --chart-3: #8a6a7c;
+  --chart-4: #e88878;
+  --chart-5: #3d2b35;
+  --sidebar: #f5f1f2;
+  --sidebar-foreground: #1f1a1d;
+  --sidebar-primary: #583848;
+  --sidebar-primary-foreground: #fdf6f3;
+  --sidebar-accent: #ebe3e6;
+  --sidebar-accent-foreground: #3d2b35;
+  --sidebar-border: #e8e1e4;
+  --sidebar-ring: #c86858;
+}
+
+.dark {
+  --background: #151113;
+  --foreground: #f3edef;
+  --card: #1c1719;
+  --card-foreground: #f3edef;
+  --popover: #1c1719;
+  --popover-foreground: #f3edef;
+  --primary: #e88878;
+  --primary-foreground: #2a1520;
+  --secondary: #272024;
+  --secondary-foreground: #f3edef;
+  --muted: #272024;
+  --muted-foreground: #a99fa4;
+  --accent: #33262d;
+  --accent-foreground: #f6c4b8;
+  --destructive: #f87171;
+  --destructive-foreground: #2a0a0a;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --info: #38bdf8;
+  --success-foreground: #052e16;
+  --warning-foreground: #2a1a00;
+  --info-foreground: #00212f;
+  --border: rgb(255 255 255 / 10%);
+  --input: rgb(255 255 255 / 14%);
+  --ring: #e88878;
+  --chart-1: #e88878;
+  --chart-2: #c9a3b8;
+  --chart-3: #8a6a7c;
+  --chart-4: #f6c4b8;
+  --chart-5: #b98aa3;
+  --sidebar: #1a1517;
+  --sidebar-foreground: #f3edef;
+  --sidebar-primary: #e88878;
+  --sidebar-primary-foreground: #2a1520;
+  --sidebar-accent: #2a2125;
+  --sidebar-accent-foreground: #f3edef;
+  --sidebar-border: rgb(255 255 255 / 10%);
+  --sidebar-ring: #e88878;
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+
+/* zard:theme:end */
+
+/* Tinted containers of the semantic colors, derived from the tokens above so they follow light/dark. */
+:root {
+  --error-container: color-mix(in srgb, var(--destructive) 14%, var(--background));
+  --success-container: color-mix(in srgb, var(--success) 16%, var(--background));
+  --warning-container: color-mix(in srgb, var(--warning) 18%, var(--background));
+  --info-container: color-mix(in srgb, var(--info) 16%, var(--background));
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+}
+
+/* Sortable table headers (appSortHeader): the arrow follows data-sort. */
+th[data-sort]::after {
+  content: "↕";
+  margin-left: 0.375rem;
+  opacity: 0.35;
+}
+th[data-sort="asc"]::after {
+  content: "↑";
+  opacity: 1;
+}
+th[data-sort="desc"]::after {
+  content: "↓";
+  opacity: 1;
+}
+
+/* Thin scrollbars in the brand color. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--primary) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--primary);
+  border-radius: 10px;
+}
+
+/* Appointment status colors: one definition for every place a status is shown.
+   A `.status-*` class sets the color pair; `.status-badge` (tonal pill) reads it. */
+.status-scheduled { --status: var(--info); --on-status: var(--info-foreground); --status-container: var(--info-container); --on-status-container: var(--info); }
+.status-waiting { --status: var(--warning); --on-status: var(--warning-foreground); --status-container: var(--warning-container); --on-status-container: var(--warning); }
+.status-in-consultation { --status: var(--primary); --on-status: var(--primary-foreground); --status-container: var(--secondary); --on-status-container: var(--secondary-foreground); }
+.status-payment-pending { --status: var(--chart-3); --on-status: var(--primary-foreground); --status-container: var(--accent); --on-status-container: var(--accent-foreground); }
+.status-finished { --status: var(--success); --on-status: var(--success-foreground); --status-container: var(--success-container); --on-status-container: var(--success); }
+.status-canceled { --status: var(--destructive); --on-status: var(--destructive-foreground); --status-container: var(--error-container); --on-status-container: var(--destructive); }
+
+.status-badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: var(--radius-md);
+  background: var(--status-container);
+  color: var(--on-status-container);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Odontogram: tooth number or face picked in the multi-selection. */
+.odontogram-selected {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-radius: var(--radius-sm);
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   App layout utilities: one definition for the patterns repeated across screens (documented in DESIGN.md).
+   --------------------------------------------------------------------------------------------------------------- */
+
+/* Dialog opened with DialogService: title / scrollable body / footer share the same horizontal inset. */
+@utility dialog-title {
+  @apply flex items-center gap-2 px-2 text-lg font-semibold;
+}
+@utility dialog-body {
+  @apply flex-1 overflow-y-auto px-2;
+}
+@utility dialog-footer {
+  @apply flex justify-end gap-2 border-t px-2 pt-4;
+}
+
+/* Forms: responsive field grid (4 columns on large screens, `form-grid-3` for 3) and its section headings. */
+@utility form-grid {
+  @apply grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-4;
+}
+@utility form-grid-3 {
+  @apply grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3;
+}
+@utility form-section-title {
+  @apply border-t pt-4 text-sm font-semibold;
+}
+
+/* Bordered surface that wraps a table, list or panel. */
+@utility table-card {
+  @apply bg-card overflow-hidden rounded-lg border;
+}
+
+/* Small uppercase caption that titles a block of read-only details. */
+@utility section-label {
+  @apply text-muted-foreground flex items-center gap-2 text-xs tracking-wide uppercase;
+}

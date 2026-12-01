@@ -1,51 +1,30 @@
-import {
-  Component,
-  inject,
-  Input,
-  OnInit,
-  OnDestroy,
-  signal,
-  Output,
-  EventEmitter,
-} from "@angular/core";
+import { Component, inject, Input, OnInit, OnDestroy, signal, Output, EventEmitter } from "@angular/core";
 
-import { IconsModule } from "../../../core/modules/tabler-icons.module";
-import {
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-} from "@angular/forms";
-import {
-  CountryInterface,
-  DniTypeInterface,
-  GenderInterface,
-  LocalityInterface,
-  NationalityInterface,
-  PhoneTypeInterface,
-  ProvinceInterface,
-} from "../../interfaces/person-data.interface";
-import { MatFormFieldModule } from "@angular/material/form-field";
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
+import { CountryInterface, DniTypeInterface, GenderInterface, LocalityInterface, NationalityInterface, PhoneTypeInterface, ProvinceInterface } from "../../interfaces/person-data.interface";
 import { PersonInterface } from "../../interfaces/person.interface";
-import { MatSelectModule } from "@angular/material/select";
 import { PersonDataService } from "../../services/person-data.service";
-import { MatInputModule } from "@angular/material/input";
-import { MatDatepickerModule } from "@angular/material/datepicker";
 import { Subject, takeUntil } from "rxjs";
 import { ApiResponseInterface } from "../../interfaces/api-response.interface";
+import { ZardDatePickerComponent } from "@/shared/components/date-picker/date-picker.component";
+import { ZardFieldImports } from "@/shared/components/field/field.imports";
+import { provideIcons } from "@ng-icons/core";
+import { ZardInputComponent } from "@/shared/components/input/input.component";
+import { ZardSelectImports } from "@/shared/components/select/select.imports";
+import { lucideBuilding, lucideCircleUser, lucideIdCard, lucideMail, lucideMap, lucideMapPin, lucidePhone, lucideUserRound, lucideVenusAndMars } from "@ng-icons/lucide";
 
 @Component({
+  viewProviders: [provideIcons({ lucideBuilding, lucideCircleUser, lucideIdCard, lucideMail, lucideMap, lucideMapPin, lucidePhone, lucideUserRound, lucideVenusAndMars })],
   selector: "app-person-form",
   templateUrl: "./person-form.component.html",
   standalone: true,
   imports: [
-    IconsModule,
     ReactiveFormsModule,
-    MatFormFieldModule,
-    MatSelectModule,
-    MatInputModule,
-    MatDatepickerModule
-],
+    ...ZardSelectImports,
+    ZardInputComponent,
+    ZardDatePickerComponent,
+    ...ZardFieldImports,
+  ],
 })
 export class PersonFormComponent implements OnInit, OnDestroy {
   private readonly _destroy$ = new Subject<void>();
