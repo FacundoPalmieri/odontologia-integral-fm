@@ -159,6 +159,11 @@ export class ToothComponent implements OnChanges {
     return this.selection().some((s) => sameItem(s, item));
   }
 
+  /** Some face of this tooth (not the whole tooth) is in the selection. */
+  hasSelectedFace(): boolean {
+    return this.selection().some((s) => s.tooth === this.toothNumber && !!s.face);
+  }
+
   toggle(face?: ToothFaceLocationEnum) {
     this.select.emit(this._item(face));
   }

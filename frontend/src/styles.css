@@ -220,11 +220,29 @@ th[data-sort="desc"]::after {
   white-space: nowrap;
 }
 
-/* Odontogram: tooth number or face picked in the multi-selection. */
+/* Odontogram selection: the whole tooth = filled number badge + ring inside its box (neighbors never overlap); some of
+   its faces = outlined number, and each selected face gets a bigger, heavier icon in the primary color. */
 .odontogram-selected {
   background: var(--primary);
   color: var(--primary-foreground);
   border-radius: var(--radius-sm);
+}
+.odontogram-partial {
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+  color: var(--primary);
+  border-radius: var(--radius-sm);
+}
+.odontogram-face-selected {
+  color: var(--primary);
+  scale: 1.1;
+}
+.odontogram-face-selected svg {
+  stroke-width: 2.5;
+}
+.odontogram-tooth-selected {
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+  box-shadow: inset 0 0 0 2px var(--primary);
+  border-radius: var(--radius-lg);
 }
 
 /* ---------------------------------------------------------------------------------------------------------------
