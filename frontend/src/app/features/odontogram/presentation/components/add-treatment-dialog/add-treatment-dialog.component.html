@@ -2,13 +2,7 @@
   Nuevo tratamiento en <b>{{ title }}</b>
 </h2>
 <div class="dialog-body w-full">
-  <div
-    class="w-full p-4"
-    style="
-      background: var(--card);
-      border-radius: var(--radius-xl);
-    "
-  >
+  <div class="w-full">
     <form [formGroup]="treatmentForm" class="flex flex-col gap-4 w-full">
       <div class="flex flex-row gap-4 w-full">
         <div class="flex flex-col gap-2 w-full">
@@ -54,7 +48,7 @@
           <z-select zMultiple [zValue]="selectedPrestations()" (zValueChange)="onPrestations($event)">
             @for (p of treatmentPrestations(); track p.id) {
               <z-select-item [zValue]="p" [zDisabled]="!isAvailable(p)">
-                {{ p.label }}@if (!isAvailable(p)) { (requiere prótesis de origen) }
+                {{ p.label }}@if (!isAvailable(p)) { (se carga sin tratamiento) }
               </z-select-item>
             }
           </z-select>
@@ -62,11 +56,20 @@
         @for (p of selectedPrestations(); track p.id) {
           <div class="flex flex-col gap-2">
             <span class="font-medium">{{ p.label }}</span>
+            @if (p.requiresOriginTreatment) {
+              <app-origin-select
+                [drafts]="draftOrigins()"
+                [treatmentName]="selectedTreatment()?.name"
+                [value]="origins()[p.id] ?? null"
+                (valueChange)="setOrigin(p.id, $event)"
+              />
+            }
             <app-prestation-steps-editor
               [steps]="p.steps"
               [statuses]="statuses()[p.id]"
               (statusesChange)="setStatuses(p.id, $event)"
             />
+            <app-discount-select [value]="discounts()[p.id] ?? null" (valueChange)="setDiscount(p.id, $event)" />
           </div>
         }
       }
@@ -77,10 +80,8 @@
     </form>
     <div class="flex justify-center mt-2">
       <button z-button zType="ghost" (click)="addTreatment()">
-        <div class="flex items-center gap-2">
-          <i-tabler name="plus"></i-tabler>
-          <span>Agregar tratamiento</span>
-        </div>
+        <ng-icon name="lucidePlus" />
+        Agregar tratamiento
       </button>
     </div>
 

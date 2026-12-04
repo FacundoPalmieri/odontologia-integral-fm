@@ -15,6 +15,7 @@ import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
 import { ToothComponent } from "../../components/tooth/tooth.component";
 import { mockOdontogram1, mockOdontogram2, mockOdontogram3 } from "../../../../../shared/utils/mocks/odontogram.mock";
 import { TreatmentEnum } from "../../../utils/enums/treatment.enum";
+import { dropBrokenGroups, originsOf } from "../../../utils/odontogram-to-treatment-instances";
 import { DialogService } from "@/shared/services/dialog.service";
 import { ZardButtonComponent } from "@/shared/components/button/button.component";
 import { ZardFieldImports } from "@/shared/components/field/field.imports";
@@ -356,13 +357,14 @@ export class OdontogramComponent implements OnChanges {
     this._allTeeth.filter((t) => numbers.has(t.number)).forEach((t) => (treatments[t.number] = t.treatments ?? []));
 
     this.dialog
-      .open(AddTreatmentDialogComponent, { width: "800px", data: { selection, treatments } })
+      .open(AddTreatmentDialogComponent, { width: "800px", data: { selection, treatments, origins: originsOf(this._allTeeth) } })
       .afterClosed()
       .subscribe((result?: Record<number, TreatmentInterfaceOld[]>) => {
         if (!result) return;
         this._allTeeth.forEach((t) => {
           if (result[t.number]) t.treatments = [...result[t.number]];
         });
+        dropBrokenGroups(this._allTeeth);
         this.odontogram = Object.fromEntries(
           Object.entries(this.odontogram).map(([k, v]) => [k, [...v]]),
         ) as unknown as OdontogramInterface;

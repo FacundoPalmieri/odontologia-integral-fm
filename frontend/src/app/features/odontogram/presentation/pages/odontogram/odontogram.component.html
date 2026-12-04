@@ -1,4 +1,4 @@
-<div class="p-8 background-odontogram-container">
+<div class="p-8 pt-6 background-odontogram-container">
   @if (showDateSelector) {
     <div class="background-odontogram-utilities">
       <z-field class="p-2">
@@ -17,8 +17,8 @@
     </div>
   }
 
-  <div class="flex items-center gap-3 mt-4">
-    <z-tab-group class="shrink-0 [&_nav]:bg-card [&_nav]:border [&_[data-active]]:bg-primary [&_[data-active]]:text-primary-foreground" [zSelectedIndex]="viewIndex()" (zSelectedIndexChange)="view.set(viewItems[$event].value)">
+  <div class="flex items-center gap-3" [class.mt-4]="showDateSelector">
+    <z-tab-group class="segmented-tabs" [zSelectedIndex]="viewIndex()" (zSelectedIndexChange)="view.set(viewItems[$event].value)">
       @for (v of viewItems; track v.value) {
         <z-tab [label]="v.label" />
       }
@@ -237,10 +237,8 @@
   <div class="flex flex-wrap justify-center gap-2 mt-4">
     @for (group of quickGroups(); track group.label) {
       <button z-button [zType]="isGroupSelected(group.teeth) ? 'default' : 'outline'" (click)="toggleGroup(group.teeth)">
-        <div class="flex items-center gap-2">
-          <i-tabler [name]="group.icon"></i-tabler>
-          <span>{{ group.label }}</span>
-        </div>
+        <i-tabler [name]="group.icon" class="flex"></i-tabler>
+        {{ group.label }}
       </button>
     }
   </div>

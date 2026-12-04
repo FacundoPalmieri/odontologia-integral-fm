@@ -29,6 +29,9 @@
             <th cdk-header-cell   *cdkHeaderCellDef class="font-semibold">Nombre</th>
             <td cdk-cell   *cdkCellDef="let row">
               {{ row.label }}
+              @if (row.discountLabel) {
+                <z-badge zType="secondary" class="ml-2">{{ row.discountLabel }}</z-badge>
+              }
             </td>
           </ng-container>
 

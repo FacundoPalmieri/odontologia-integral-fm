@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from "@angular/core";
 import { CardIconTitleComponent } from "../../../../../shared/components/card-icon-title/card-icon-title.component";
 import { EmptyStateComponent } from "../../../../../shared/components/empty-state/empty-state.component";
-import { ClinicalContextResponse, StepContext } from "../../../data/interfaces/clinical-context.interface";
+import { ClinicalContextResponse, PrestationInstanceContext, StepContext } from "../../../data/interfaces/clinical-context.interface";
 import { PrestationInstanceItem, StepItem } from "../../../data/interfaces/consultation-instance.interface";
 import { StepStatusEnum } from "../../../utils/enums/consultation-instance.enum";
 import { scopeLabel } from "../../../utils/scope-label";
+import { canActOn } from "../../../utils/specialty";
 import { STEP_STATUS_LABEL, isResolved } from "../../../utils/step-status";
 import { ZardButtonComponent } from "@/shared/components/button/button.component";
 import { ZardCardImports } from "@/shared/components/card/card.imports";
@@ -36,6 +37,8 @@ const nextOptions = (step: StepContext): StepStatusEnum[] =>
 })
 export class ClinicalContextPanelComponent {
   readonly context = input<ClinicalContextResponse | null>(null);
+  /** Specialty of the logged dentist (name): the steps of a prestation of another specialty cannot be moved. */
+  readonly specialty = input<string | null>(null);
   readonly advances = output<PrestationInstanceItem[]>();
 
   /** prestation id → step index → chosen status. */
@@ -46,6 +49,7 @@ export class ClinicalContextPanelComponent {
   readonly prestations = computed(() => this.context()?.prestationInstances ?? []);
   readonly isEmpty = computed(() => !this.prestations().length);
 
+  readonly canAct = (p: PrestationInstanceContext) => canActOn(p.specialties, this.specialty());
   readonly scopeLabel = scopeLabel;
   readonly labels = STEP_STATUS_LABEL;
   readonly nextOptions = nextOptions;

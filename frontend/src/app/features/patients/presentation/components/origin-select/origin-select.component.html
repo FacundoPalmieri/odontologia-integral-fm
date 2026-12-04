@@ -1,0 +1,11 @@
+<z-field>
+  <label z-field-label>Prótesis de origen</label>
+  <z-select [zValue]="value()" (zValueChange)="value.set($event)" [zCompareWith]="compare" zPlaceholder="Elegí la prótesis">
+    @for (option of options(); track option.instanceId ?? option.draftId) {
+      <z-select-item [zValue]="option">{{ option.label }}</z-select-item>
+    }
+  </z-select>
+  @if (!options().length) {
+    <p z-field-description>El paciente no tiene prótesis. Cargá primero una en esta consulta (Prótesis removible).</p>
+  }
+</z-field>

@@ -111,6 +111,7 @@ export class AppointmentsConflictDialogComponent implements OnInit {
 
   rescheduleAppointment(conflict: AppointmentConflictInterface) {
     const dialogRef = this.dialog.open(CreateAppointmentDialogComponent, {
+      width: "800px",
       data: {
         idPatient: conflict.idPatient,
         appointmentId: conflict.appointmentId,

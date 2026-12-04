@@ -14,6 +14,8 @@ import { OdontogramInterface } from "../../../../odontogram/data/interfaces/odon
 import { FormControl } from "@angular/forms";
 import { ConsultationObservationsPanelComponent } from "../../components/consultation-observations-panel/consultation-observations-panel.component";
 import { CatalogTreeStore } from "../../../data/store/catalog-tree.store";
+import { ProsthesesStore } from "../../../data/store/prostheses.store";
+import { CurrentPromotionsStore } from "../../../data/store/current-promotions.store";
 import { buildConsultationInstanceRequest } from "../../../utils/build-consultation-instance-request";
 import { scopeLabel } from "../../../utils/scope-label";
 import { selectionLabel } from "../../../../odontogram/utils/odontogram-selection";
@@ -21,10 +23,13 @@ import { ToothFaceEnum } from "../../../../odontogram/utils/enums/tooth-face.enu
 import { ToothInterface } from "../../../../odontogram/data/interfaces/tooth.interface";
 import { StandalonePrestation } from "../../../data/interfaces/consultation-draft.interface";
 import { ClinicalContextPanelComponent } from "../../components/clinical-context-panel/clinical-context-panel.component";
-import { ClinicalContextResponse } from "../../../data/interfaces/clinical-context.interface";
+import { ClinicalContextResponse, TreatmentInstanceContext } from "../../../data/interfaces/clinical-context.interface";
 import { applyTreatmentInstances } from "../../../../odontogram/utils/clinical-context-to-odontogram";
+import { draftOrigins } from "../../../../odontogram/utils/odontogram-to-treatment-instances";
 import { TreatmentEnum } from "../../../../odontogram/utils/enums/treatment.enum";
-import { TreatmentsTableComponent } from "../../components/treatments-table/treatments-table.component";
+import { TreatmentClosure, TreatmentsTableComponent } from "../../components/treatments-table/treatments-table.component";
+import { DentistService } from "../../../../calendar/services/dentist.service";
+import { LocalStorageService } from "../../../../../shared/services/local-storage.service";
 import { OdontogramDialogComponent } from "../../components/odontogram-dialog/odontogram-dialog.component";
 import { PrestationInstanceItem } from "../../../data/interfaces/consultation-instance.interface";
 import { ConsultationInstanceService } from "../../../services/consultation-instance.service";
@@ -65,6 +70,10 @@ export class ConsultationPageComponent implements OnInit {
   private readonly personDataService = inject(PersonDataService);
   private readonly dialog = inject(DialogService);
   private readonly catalog = inject(CatalogTreeStore);
+  private readonly prostheses = inject(ProsthesesStore);
+  private readonly promotions = inject(CurrentPromotionsStore);
+  private readonly dentistService = inject(DentistService);
+  private readonly localStorageService = inject(LocalStorageService);
   private readonly consultationInstanceService = inject(ConsultationInstanceService);
   private readonly snackbarService = inject(SnackbarService);
 
@@ -138,6 +147,12 @@ export class ConsultationPageComponent implements OnInit {
 
   // New prestations of this consultation
   readonly standalone = signal<StandalonePrestation[]>([]);
+  /** Specialty (name) of the logged dentist: what belongs to another specialty cannot be advanced or closed. */
+  readonly mySpecialty = signal<string | null>(null);
+  /** REQUIRED treatments of the patient closed in this consultation, by id. */
+  readonly closures = signal<Record<number, TreatmentClosure>>({});
+  /** Saved treatments that got a new prestation in this consultation. */
+  readonly started = computed(() => new Set(this.standalone().flatMap((p) => (p.treatmentInstanceId ? [p.treatmentInstanceId] : []))));
   /** Steps advanced on prestations already in progress. */
   readonly advances = signal<PrestationInstanceItem[]>([]);
 
@@ -163,7 +178,9 @@ export class ConsultationPageComponent implements OnInit {
     ...this.attachedRows(),
     ...this.standalone().map((p, removeIndex) => ({
       label: p.label,
-      scopeLabel: scopeLabel(p.scope),
+      treatmentLabel: p.treatmentLabel,
+      discountLabel: p.discount?.label,
+      scopeLabel: p.scope ? scopeLabel(p.scope) : (p.locationLabel ?? p.origin?.label ?? ""),
       price: p.price,
       steps: p.steps,
       removeIndex,
@@ -174,6 +191,12 @@ export class ConsultationPageComponent implements OnInit {
     const id = Number(this.route.snapshot.params["id"]);
     if (!id) return;
 
+    this.prostheses.load(id).subscribe();
+    this.promotions.load().subscribe();
+    this.dentistService.getAll().subscribe((response) => {
+      const me = this.localStorageService.getUserData()?.person?.id;
+      this.mySpecialty.set(response.data?.find((d) => d.person.id === me)?.dentistSpecialty ?? null);
+    });
     forkJoin([this.catalog.load(), this.consultationInstanceService.getClinicalContext(id)]).subscribe(
       ([, context]) => {
         const nameByLabel = new Map(this.catalog.treatments().map((t) => [t.label, t.name as TreatmentEnum]));
@@ -211,11 +234,25 @@ export class ConsultationPageComponent implements OnInit {
 
   openAddPrestationDialog() {
     this.dialog
-      .open(AddPrestationDialogComponent, { width: "600px" })
+      .open(AddPrestationDialogComponent, { width: "600px", data: { drafts: draftOrigins(this.odontogram()) } })
       .afterClosed()
       .subscribe((result: StandalonePrestation | undefined) => {
         if (result) this.standalone.update((list) => [...list, result]);
       });
+  }
+
+  /** Starts a prestation on a treatment the patient already has. */
+  startPrestation(treatment: TreatmentInstanceContext) {
+    this.dialog
+      .open(AddPrestationDialogComponent, { width: "600px", data: { drafts: draftOrigins(this.odontogram()), treatment } })
+      .afterClosed()
+      .subscribe((result: StandalonePrestation | undefined) => {
+        if (result) this.standalone.update((list) => [...list, result]);
+      });
+  }
+
+  closeTreatment({ id, closure }: { id: number; closure: TreatmentClosure | null }) {
+    this.closures.update(({ [id]: _, ...rest }) => (closure ? { ...rest, [id]: closure } : rest));
   }
 
   removeStandalone(index: number) {
@@ -240,6 +277,7 @@ export class ConsultationPageComponent implements OnInit {
       treatmentIdByName: this.catalog.treatmentIdByName(),
       standalone: this.standalone(),
       advances: this.advances(),
+      closures: Object.entries(this.closures()).map(([id, treatmentCondition]) => ({ id: Number(id), treatmentCondition })),
     });
     if ("error" in result) {
       this.snackbarService.openSnackbar(result.error, 4000, "center", "bottom", SnackbarTypeEnum.Info);

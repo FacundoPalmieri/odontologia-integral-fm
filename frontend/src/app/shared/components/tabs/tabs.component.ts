@@ -6,6 +6,7 @@ import {
   Component,
   computed,
   contentChildren,
+  ElementRef,
   forwardRef,
   inject,
   InjectionToken,
@@ -17,6 +18,7 @@ import {
   viewChild,
   ViewEncapsulation,
   effect,
+  afterRenderEffect,
   model,
 } from '@angular/core';
 
@@ -64,11 +66,26 @@ export class ZardTabComponent {
   imports: [NgTemplateOutlet, NgIcon],
   template: `
     <nav
+      #nav
       [class]="navClasses()"
       role="tablist"
       [attr.aria-orientation]="zOrientation()"
       [attr.data-variant]="zVariant()"
     >
+      @if (zVariant() === 'default') {
+        <!-- Sliding marker of the active tab (the active button itself stays transparent). -->
+        <span
+          data-slot="tab-indicator"
+          aria-hidden="true"
+          class="bg-background dark:bg-input/30 pointer-events-none absolute rounded-md shadow-sm"
+          [class.transition-all]="indicatorReady()"
+          [class.duration-200]="indicatorReady()"
+          [style.left.px]="indicator().left"
+          [style.top.px]="indicator().top"
+          [style.width.px]="indicator().width"
+          [style.height.px]="indicator().height"
+        ></span>
+      }
       @for (tab of tabs(); track $index; let index = $index) {
         <button
           type="button"
@@ -135,8 +152,20 @@ export class ZardTabGroupComponent {
   /** Selected tab, two-way: `[(zSelectedIndex)]`. */
   readonly zSelectedIndex = model(0);
 
+  private readonly nav = viewChild<ElementRef<HTMLElement>>('nav');
+  protected readonly indicator = signal({ left: 0, top: 0, width: 0, height: 0 });
+  /** Animates the marker only after its first placement, so it does not grow from zero on load. */
+  protected readonly indicatorReady = signal(false);
+
   constructor() {
     effect(() => this.activeTabIndex.set(this.zSelectedIndex()));
+    afterRenderEffect(() => {
+      const button = this.nav()?.nativeElement.querySelectorAll<HTMLElement>(':scope > button')[this.activeTabIndex()];
+      this.tabs();
+      if (!button) return;
+      this.indicator.set({ left: button.offsetLeft, top: button.offsetTop, width: button.offsetWidth, height: button.offsetHeight });
+      setTimeout(() => this.indicatorReady.set(true));
+    });
   }
 
   protected tabId(index: number): string {

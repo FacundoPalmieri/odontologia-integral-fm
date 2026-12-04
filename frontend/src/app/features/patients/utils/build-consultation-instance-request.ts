@@ -1,8 +1,9 @@
+import { discountFields } from "./discount";
 import { ToothInterface } from "../../odontogram/data/interfaces/tooth.interface";
 import { OdontogramInterface } from "../../odontogram/data/interfaces/odontogram.interface";
 import { odontogramToTreatmentInstances } from "../../odontogram/utils/odontogram-to-treatment-instances";
 import { StandalonePrestation } from "../data/interfaces/consultation-draft.interface";
-import { ConsultationInstanceRequest, PrestationInstanceItem } from "../data/interfaces/consultation-instance.interface";
+import { ConsultationInstanceRequest, PrestationInstanceItem, TreatmentInstanceItem } from "../data/interfaces/consultation-instance.interface";
 
 interface Draft {
   consultationId: number;
@@ -12,6 +13,8 @@ interface Draft {
   standalone: StandalonePrestation[];
   /** Steps advanced on prestations already in progress (`id` + steps). */
   advances: PrestationInstanceItem[];
+  /** Saved REQUIRED treatments closed in this consultation. */
+  closures?: TreatmentInstanceItem[];
 }
 
 /**
@@ -20,11 +23,24 @@ interface Draft {
  * Returns the first problem as a user-facing message.
  */
 export function buildConsultationInstanceRequest(d: Draft): { request: ConsultationInstanceRequest } | { error: string } {
-  const { treatmentInstance, prestation: attached } = odontogramToTreatmentInstances(d.odontogram, d.treatmentIdByName);
+  const { treatmentInstance: created, prestation: attached, originRef, missingOrigin } = odontogramToTreatmentInstances(
+    d.odontogram,
+    d.treatmentIdByName,
+    d.standalone.map((p) => p.origin),
+  );
+  const missing = missingOrigin ?? d.standalone.find((p) => p.origin && !originRef(p.origin))?.origin;
+  if (missing) return { error: `El tratamiento de origen «${missing.label}» ya no está en la consulta.` };
+
+  const treatmentInstance = [...(d.closures ?? []), ...created];
+
+  // a repair without own location carries only its origin; the rest carries its location
   const standalone: PrestationInstanceItem[] = d.standalone.map((p) => ({
     prestationTypeId: p.prestationTypeId,
-    scope: p.scope,
+    ...(p.treatmentInstanceId && { treatmentInstanceRef: { id: p.treatmentInstanceId } }),
+    ...(p.scope && { scope: p.scope }),
+    ...(p.origin && { originTreatmentInstanceRef: originRef(p.origin) }),
     steps: p.steps.map((s) => ({ stepId: s.stepId, status: s.status })),
+    ...discountFields(p.discount),
   }));
   const prestation = [...attached, ...standalone, ...d.advances];
 

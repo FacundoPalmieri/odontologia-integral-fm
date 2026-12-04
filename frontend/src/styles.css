@@ -276,6 +276,11 @@ th[data-sort="desc"]::after {
   @apply bg-card overflow-hidden rounded-lg border;
 }
 
+/* Segmented view switcher: a `z-tab-group` with label-only tabs (odontogram views, calendar views). */
+@utility segmented-tabs {
+  @apply shrink-0 [&_nav]:bg-card [&_nav]:border [&_[data-slot=tab-indicator]]:bg-primary [&_[data-active]]:text-primary-foreground [&_[data-active]:hover]:text-primary-foreground;
+}
+
 /* Small uppercase caption that titles a block of read-only details. */
 @utility section-label {
   @apply text-muted-foreground flex items-center gap-2 text-xs tracking-wide uppercase;

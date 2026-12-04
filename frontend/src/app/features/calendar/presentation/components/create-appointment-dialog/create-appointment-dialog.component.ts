@@ -472,6 +472,19 @@ export class CreateAppointmentDialogComponent implements OnInit {
    * Verifica si se puede guardar (hay día, slot y paciente seleccionados)
    * Si es reprogramación, también valida que haya observación
    */
+  /** One-line summary shown next to the save button. */
+  summary(): string {
+    const p = this.selectedPatient()?.person;
+    const d = this.selectedDentist();
+    const s = this.selectedSlot();
+    return [
+      p && `${p.firstName} ${p.lastName}`,
+      d && this.getDentistFullName(d),
+      this.getSelectedDayLabel(),
+      s && `${this.formatTime(s.startTime)} - ${this.formatTime(s.endTime)}`,
+    ].filter(Boolean).join(" · ");
+  }
+
   canSave(): boolean {
     const basicValidation =
       this.selectedDay() !== null &&

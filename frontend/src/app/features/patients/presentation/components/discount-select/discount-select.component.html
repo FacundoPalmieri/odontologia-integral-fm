@@ -1,0 +1,31 @@
+<div class="flex flex-col gap-3">
+  <z-field>
+    <label z-field-label>Descuento</label>
+    <z-select [zValue]="choice()" (zValueChange)="onChoice($event)" zPlaceholder="Sin descuento">
+      <z-select-item [zValue]="null">Sin descuento</z-select-item>
+      @for (p of promotions(); track p.id) {
+        <z-select-item [zValue]="p">{{ promotionText(p) }}</z-select-item>
+      }
+      <z-select-item [zValue]="Manual">Descuento manual</z-select-item>
+    </z-select>
+  </z-field>
+
+  @if (choice() === Manual) {
+    <div class="flex gap-4">
+      <z-field class="flex-1">
+        <label z-field-label>Tipo</label>
+        <z-select [zValue]="type()" (zValueChange)="onType($event)">
+          <z-select-item [zValue]="Type.FIXED">Monto fijo ($)</z-select-item>
+          <z-select-item [zValue]="Type.PERCENTAGE">Porcentaje (%)</z-select-item>
+        </z-select>
+      </z-field>
+      <z-field class="flex-1">
+        <label z-field-label>Valor</label>
+        <input z-input type="number" min="0" step="any" [value]="amount() ?? ''" (input)="onAmount($any($event.target).value)" />
+        @if (amount() !== null && amount()! <= 0) {
+          <p z-field-description class="text-destructive">Tiene que ser mayor a 0.</p>
+        }
+      </z-field>
+    </div>
+  }
+</div>

@@ -91,6 +91,7 @@ export class AppointmentDetailDialogComponent {
     }
 
     const dialogRef = this.dialog.open(CreateAppointmentDialogComponent, {
+      width: "800px",
       data: {
         appointmentId: this.slot.appointment.id,
         idPatient: this.slot.appointment.idPatient,

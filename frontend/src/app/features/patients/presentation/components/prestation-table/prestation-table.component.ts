@@ -20,6 +20,8 @@ export interface PrestationRow {
   /** Treatment it hangs from, if any. */
   treatmentLabel?: string;
   scopeLabel: string;
+  /** Discount chosen for it, e.g. "-15%". */
+  discountLabel?: string;
   price: number;
   steps: DraftStep[];
   /** Index in the standalone list when the row can be removed from here; attached ones are removed from the odontogram. */

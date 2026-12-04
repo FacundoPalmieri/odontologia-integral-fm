@@ -352,33 +352,11 @@
 
               <!-- Right side -->
               <div class="header-right">
-                <button
-                  z-button zType="ghost"
-                  [class.active]="currentView === 'day'"
-                  (click)="setView('day')"
-                  class="view-btn"
-                  >
-                  <ng-icon name="lucideSquare" />
-                  Día
-                </button>
-                <button
-                  z-button zType="ghost"
-                  [class.active]="currentView === 'week'"
-                  (click)="setView('week')"
-                  class="view-btn"
-                  >
-                  <ng-icon name="lucideColumns3" />
-                  Semana
-                </button>
-                <button
-                  z-button zType="ghost"
-                  [class.active]="currentView === 'month'"
-                  (click)="setView('month')"
-                  class="view-btn"
-                  >
-                  <ng-icon name="lucideLayoutGrid" />
-                  Mes
-                </button>
+                <z-tab-group class="segmented-tabs" [zSelectedIndex]="viewIndex()" (zSelectedIndexChange)="setView(viewItems[$event].value)">
+                  @for (v of viewItems; track v.value) {
+                    <z-tab [label]="v.label" [zIcon]="v.icon" />
+                  }
+                </z-tab-group>
               </div>
             }
           </div>

@@ -13,6 +13,7 @@ import { ZardBadgeComponent } from "@/shared/components/badge";
 import { ZardButtonComponent } from "@/shared/components/button";
 import { ZardCardImports } from "@/shared/components/card/card.imports";
 import { ZardDropdownImports } from "@/shared/components/dropdown/dropdown.imports";
+import { ZardTabsImports } from "@/shared/components/tabs/tabs.imports";
 import { ZardTooltipImports } from "@/shared/components/tooltip/tooltip.imports";
 import { LoaderService } from "../../../../../core/services/loader.service";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
@@ -70,6 +71,7 @@ export interface SpecialtyGroup {
     NgIcon,
     ...ZardCardImports,
     ...ZardDropdownImports,
+    ...ZardTabsImports,
     ...ZardTooltipImports,
     ZardBadgeComponent,
     ZardButtonComponent,
@@ -120,6 +122,12 @@ export class CalendarComponent implements OnInit, AfterViewInit {
   currentDate = new Date();
   selectedDate = new Date();
   currentView: CalendarView = "month";
+  readonly viewItems = [
+    { value: "day", label: "Día", icon: "lucideSquare" },
+    { value: "week", label: "Semana", icon: "lucideColumns3" },
+    { value: "month", label: "Mes", icon: "lucideLayoutGrid" },
+  ] as const;
+  viewIndex = () => this.viewItems.findIndex((v) => v.value === this.currentView);
 
   myCalendarsExpanded = true;
   otherCalendarsExpanded = true;
@@ -329,30 +337,22 @@ export class CalendarComponent implements OnInit, AfterViewInit {
     this.selectedDate = newDate;
     this.updateSelectedDate();
 
-    if (this.hasAvailability() === true) {
-      if (this.currentView === "month") {
-        this.loadMonthView();
-      } else if (this.currentView === "week") {
-        this.loadWeekView();
-      } else if (this.currentView === "day") {
-        this.loadDayView();
-      }
-    }
+    this.loadCurrentView();
+  }
+
+  /** Loads the data of the visible view for `selectedDate` (month data is cached per month). */
+  private loadCurrentView() {
+    if (this.hasAvailability() !== true) return;
+    if (this.currentView === "month") this.loadMonthView();
+    else if (this.currentView === "week") this.loadWeekView();
+    else this.loadDayView();
   }
 
   goToToday() {
     this.selectedDate = new Date();
     this.updateSelectedDate();
 
-    if (this.hasAvailability() === true) {
-      if (this.currentView === "month") {
-        this.loadMonthView();
-      } else if (this.currentView === "week") {
-        this.loadWeekView();
-      } else if (this.currentView === "day") {
-        this.loadDayView();
-      }
-    }
+    this.loadCurrentView();
   }
 
   updateSelectedDate() {
@@ -438,6 +438,7 @@ export class CalendarComponent implements OnInit, AfterViewInit {
 
   selectDate(date: Date) {
     this.selectedDate = date;
+    this.loadCurrentView();
   }
 
   /**

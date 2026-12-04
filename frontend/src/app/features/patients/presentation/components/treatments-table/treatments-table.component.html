@@ -37,6 +37,36 @@
             </td>
           </ng-container>
 
+          <ng-container cdkColumnDef="actions">
+            <th cdk-header-cell *cdkHeaderCellDef class="w-56"><span class="sr-only">Acciones</span></th>
+            <td cdk-cell *cdkCellDef="let row" class="text-right">
+              @if (closures()[row.id]; as closure) {
+                <span class="text-muted-foreground mr-2 text-xs">
+                  {{ closure === Closure.CANCELED ? "Se cancelará" : "Se reemplazará: cargá lo que lo reemplaza" }}
+                </span>
+                <button type="button" z-button zType="ghost" zSize="sm" (click)="close.emit({ id: row.id, closure: null })">
+                  <ng-icon name="lucideUndo2" />Deshacer
+                </button>
+              } @else if (!canAct(row)) {
+                <span class="text-muted-foreground text-xs">Otra especialidad</span>
+              } @else {
+                @if (started().has(row.id)) {
+                  <span class="text-muted-foreground mr-2 text-xs">Con prestación nueva</span>
+                }
+                <button type="button" z-button zType="ghost" zSize="icon-sm" aria-label="Acciones" z-dropdown [zDropdownMenu]="menu">
+                  <ng-icon name="lucideEllipsis" />
+                </button>
+                <z-dropdown-menu-content #menu="zDropdownMenuContent" zAlign="end" class="w-56">
+                  <z-dropdown-menu-item (click)="startPrestation.emit(row)"><ng-icon name="lucideListPlus" />Iniciar prestación</z-dropdown-menu-item>
+                  @if (isRequired(row) && !started().has(row.id)) {
+                    <z-dropdown-menu-item (click)="close.emit({ id: row.id, closure: Closure.REPLACED })"><ng-icon name="lucideRepeat" />Reemplazar</z-dropdown-menu-item>
+                    <z-dropdown-menu-item (click)="close.emit({ id: row.id, closure: Closure.CANCELED })"><ng-icon name="lucideX" />Cancelar tratamiento</z-dropdown-menu-item>
+                  }
+                </z-dropdown-menu-content>
+              }
+            </td>
+          </ng-container>
+
           <tr cdk-header-row   *cdkHeaderRowDef="displayedColumns"></tr>
           <tr cdk-row   *cdkRowDef="let row; columns: displayedColumns"></tr>
         </table>

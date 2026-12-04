@@ -4,7 +4,7 @@ import { Observable } from "rxjs";
 import { environment } from "../../../environments/environment";
 import { ApiResponseInterface } from "../../../shared/interfaces/api-response.interface";
 import { CatalogTreeResponse } from "../data/interfaces/catalog-tree.interface";
-import { ClinicalContextResponse } from "../data/interfaces/clinical-context.interface";
+import { ClinicalContextResponse, ProsthesisResponse } from "../data/interfaces/clinical-context.interface";
 import { ConsultationInstanceRequest, ConsultationInstanceResponse } from "../data/interfaces/consultation-instance.interface";
 
 /**
@@ -65,6 +65,18 @@ export class ConsultationInstanceService {
     return this.http.get<ApiResponseInterface<CatalogTreeResponse>>(
       `${this.apiUrl}/consultation-instance/catalog-tree`,
       { params: consultationInstanceId ? { consultationInstanceId } : {} }
+    );
+  }
+
+  /**
+   * Retrieves the patient's current prostheses, the ones a repair (Compostura, Agregado, Rebasado, Refuerzo) can act on.
+   *
+   * @param patientId - The ID of the patient.
+   * @returns Observable with one item per prosthesis (empty when there is none).
+   */
+  getProstheses(patientId: number): Observable<ApiResponseInterface<ProsthesisResponse[]>> {
+    return this.http.get<ApiResponseInterface<ProsthesisResponse[]>>(
+      `${this.apiUrl}/consultation-instance/patient/${patientId}/prostheses`
     );
   }
 }

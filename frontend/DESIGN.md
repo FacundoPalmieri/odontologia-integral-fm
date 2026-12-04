@@ -35,6 +35,7 @@ Un solo lugar para los patrones que se repetían; usarlas en vez de repetir las 
 | `form-grid` / `form-grid-3` | Grilla responsive de campos (1 → 2 → 4 o 3 columnas). |
 | `form-section-title` | Título de sección de un formulario (línea arriba). Dentro de una grilla sumar `col-span-full`; fuera, `mb-3`. |
 | `table-card` | Superficie con borde que envuelve una tabla/lista/panel. |
+| `segmented-tabs` | `z-tab-group` de solo etiquetas como selector de vista (odontograma, calendario). |
 | `section-label` | Rótulo chico en mayúsculas de un bloque de detalles. |
 | `.status-*` + `.status-badge` | Color de estado de un turno (una definición para todos los lugares). |
 | `.odontogram-selected` | Pieza o cara elegida en la selección múltiple del odontograma. |

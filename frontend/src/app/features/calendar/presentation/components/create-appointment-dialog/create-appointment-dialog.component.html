@@ -123,37 +123,6 @@
             </div>
           }
         </div>
-
-        @if (selectedSlot()) {
-          <div class="appointment-summary">
-            <h4 class="summary-title">
-              <ng-icon name="lucideReceipt" />
-              Resumen del turno
-            </h4>
-            <div class="summary-content">
-              @if (selectedPatient()) {
-                <div class="summary-item">
-                  <ng-icon name="lucideUser" />
-                  <span>
-                    {{ selectedPatient()!.person.firstName }}
-                    {{ selectedPatient()!.person.lastName }}
-                  </span>
-                </div>
-              }
-              <div class="summary-item">
-                <ng-icon name="lucideCalendar" />
-                <span>{{ getSelectedDayLabel() }}</span>
-              </div>
-              <div class="summary-item">
-                <ng-icon name="lucideClock" />
-                <span>
-                  {{ formatTime(selectedSlot()!.startTime) }} -
-                  {{ formatTime(selectedSlot()!.endTime) }}
-                </span>
-              </div>
-            </div>
-          </div>
-        }
       }
     </div>
   }
@@ -197,7 +166,7 @@
         </z-field>
       }
 
-      <div class="specialty-selector-container p-4 mb-4">
+      <div class="specialty-selector-container mb-4">
         <h3 class="section-title mb-2">
           <ng-icon name="lucideStethoscope" />
           Seleccionar especialidad
@@ -272,7 +241,7 @@
         </div>
 
         @if (selectedDay()) {
-          <div class="dentists-container p-4 mb-4">
+          <div class="dentists-container mb-4">
             <div class="section-title mb-2">
               <ng-icon name="lucideUserCheck" />
               <span class="font-medium">Profesionales disponibles</span>
@@ -324,41 +293,6 @@
                 </div>
               }
             </div>
-
-            @if (selectedSlot()) {
-              <div class="appointment-summary">
-                <h4 class="summary-title">
-                  <ng-icon name="lucideReceipt" />
-                  Resumen del turno
-                </h4>
-                <div class="summary-content">
-                  @if (selectedPatient()) {
-                    <div class="summary-item">
-                      <ng-icon name="lucideUser" />
-                      <span>
-                        {{ selectedPatient()!.person.firstName }}
-                        {{ selectedPatient()!.person.lastName }}
-                      </span>
-                    </div>
-                  }
-                  <div class="summary-item">
-                    <ng-icon name="lucideUserCheck" />
-                    <span>{{ getDentistFullName(selectedDentist()!) }}</span>
-                  </div>
-                  <div class="summary-item">
-                    <ng-icon name="lucideCalendar" />
-                    <span>{{ getSelectedDayLabel() }}</span>
-                  </div>
-                  <div class="summary-item">
-                    <ng-icon name="lucideClock" />
-                    <span>
-                      {{ formatTime(selectedSlot()!.startTime) }} -
-                      {{ formatTime(selectedSlot()!.endTime) }}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            }
           }
         }
       }
@@ -367,6 +301,12 @@
 </div>
 
 <div class="dialog-footer bg-popover sticky -bottom-4 pb-4">
+  @if (selectedSlot()) {
+    <span class="mr-auto flex items-center gap-2 text-sm text-muted-foreground">
+      <ng-icon name="lucideReceipt" />
+      {{ summary() }}
+    </span>
+  }
   <button z-button zType="ghost" (click)="onCancel()" [disabled]="isSaving()">
     Cancelar
   </button>

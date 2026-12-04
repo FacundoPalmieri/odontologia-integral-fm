@@ -62,3 +62,9 @@ export interface ConsultationHistoryItem {
     dentistName: string;
     consultationStatus: string;
 }
+
+/** Item of GET /api/consultation-instance/patient/{id}/prostheses: `scopes[0]` is the origin, the rest are finished repairs with teeth. */
+export interface ProsthesisResponse {
+    originTreatmentInstanceId: number;
+    scopes: ClinicalScope[];
+}

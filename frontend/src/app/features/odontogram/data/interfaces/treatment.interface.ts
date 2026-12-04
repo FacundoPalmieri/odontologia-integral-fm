@@ -15,6 +15,10 @@ export interface TreatmentInterfaceOld {
   instanceId?: number;
   /** New prestations hanging from this treatment; when present the treatment goes without condition. */
   prestations?: DraftPrestation[];
+  /** Identity of a treatment added in this consultation (becomes its `tempId`); shared by every tooth of a grouped treatment. */
+  draftId?: string;
+  /** Teeth of a grouped treatment (e.g. a prosthesis over several teeth): one instance in the request. */
+  teeth?: number[];
 }
 
 export interface ShowTreatmentInterface {

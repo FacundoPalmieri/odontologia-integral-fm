@@ -1,3 +1,4 @@
+import { NgIcon } from "@ng-icons/core";
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from "@angular/core";
 import { FormControl, FormGroup, ReactiveFormsModule } from "@angular/forms";
 import { IconsModule } from "../../../../../core/modules/tabler-icons.module";
@@ -8,7 +9,11 @@ import { SnackbarService } from "../../../../../shared/services/snackbar.service
 import { SelectionItem, selectionLabel } from "../../../utils/odontogram-selection";
 import { CatalogTreeStore } from "../../../../patients/data/store/catalog-tree.store";
 import { PrestationTypeWithSteps } from "../../../../patients/data/interfaces/catalog-tree.interface";
-import { DraftPrestation } from "../../../../patients/data/interfaces/consultation-draft.interface";
+import { DraftPrestation, OriginRef } from "../../../../patients/data/interfaces/consultation-draft.interface";
+import { OriginSelectComponent } from "../../../../patients/presentation/components/origin-select/origin-select.component";
+import { DiscountSelectComponent } from "../../../../patients/presentation/components/discount-select/discount-select.component";
+import { DraftDiscount } from "../../../../patients/data/interfaces/discount.interface";
+import { originsOf } from "../../../utils/odontogram-to-treatment-instances";
 import { StepStatusEnum } from "../../../../patients/utils/enums/consultation-instance.enum";
 import { defaultStatuses, isResolved, toDraftSteps } from "../../../../patients/utils/step-status";
 import { PrestationStepsEditorComponent } from "../../../../patients/presentation/components/prestation-steps-editor/prestation-steps-editor.component";
@@ -28,11 +33,16 @@ interface AddTreatmentDialogData {
   selection: SelectionItem[];
   /** Treatments already loaded in each selected tooth. */
   treatments: Record<number, TreatmentInterfaceOld[]>;
+  /** New treatments of the whole odontogram (possible prostheses of origin). */
+  origins: OriginRef[];
 }
 
 /** A new treatment without prestation can only be saved as one of these. */
 const NEW_CONDITIONS = [TreatmentConditionEnum.REQUIRED, TreatmentConditionEnum.PREEXISTING];
 const FACE_TREATMENTS: string[] = [TreatmentEnum.CARIES, TreatmentEnum.OBTURACION_COMPOSITE];
+/** Treatments that cover the selected teeth as one object (a prosthesis), not one instance per tooth. */
+const GROUPED_TREATMENTS: string[] = [TreatmentEnum.PROTESIS_REMOVIBLES];
+const uid = () => crypto.randomUUID();
 
 @Component({
   selector: "app-add-treatment-dialog",
@@ -42,7 +52,10 @@ const FACE_TREATMENTS: string[] = [TreatmentEnum.CARIES, TreatmentEnum.OBTURACIO
   imports: [
     ReactiveFormsModule,
     IconsModule,
+    NgIcon,
     PrestationStepsEditorComponent,
+    OriginSelectComponent,
+    DiscountSelectComponent,
     DialogCloseDirective,
     ...ZardSelectImports,
     ...ZardTooltipImports,
@@ -68,8 +81,14 @@ export class AddTreatmentDialogComponent implements OnInit {
   );
   selectedPrestations = signal<PrestationTypeWithSteps[]>([]);
   statuses = signal<Record<number, (StepStatusEnum | null)[]>>({});
-  /** Types that need a prosthesis of origin are not available yet. */
-  readonly isAvailable = (p: PrestationTypeWithSteps) => !p.requiresOriginTreatment && p.allowedScopes.length > 0;
+  /** A type without own location acts only on a prosthesis, so it is not offered under a treatment. */
+  readonly isAvailable = (p: PrestationTypeWithSteps) => p.requiresOriginTreatment || p.allowedScopes.length > 0;
+  /** Prosthesis of origin chosen for each prestation that needs one (by prestation type id). */
+  readonly origins = signal<Record<number, OriginRef | null>>({});
+  readonly setOrigin = (id: number, origin: OriginRef | null) => this.origins.update((all) => ({ ...all, [id]: origin }));
+  /** Discount chosen for each selected prestation (by prestation type id). */
+  readonly discounts = signal<Record<number, DraftDiscount | null>>({});
+  readonly setDiscount = (id: number, discount: DraftDiscount | null) => this.discounts.update((all) => ({ ...all, [id]: discount }));
   selectedConditionId = signal<TreatmentConditionEnum | null>(null);
   conditionLabel = conditionLabel;
   conditionColor = conditionColor;
@@ -90,6 +109,11 @@ export class AddTreatmentDialogComponent implements OnInit {
     ),
   );
   displayedColumns: string[] = ["tooth", "treatment", "observations", "treatmentType", "actions"];
+  /** New treatments already in the odontogram or added in this dialog: the possible prostheses of origin. */
+  readonly draftOrigins = computed(() => {
+    const own = originsOf(Object.entries(this.working()).map(([tooth, treatments]) => ({ number: Number(tooth), treatments })));
+    return [...own, ...this.data.origins.filter((o) => !own.some((x) => x.draftId === o.draftId))];
+  });
 
   constructor() {
     this._loadForm();
@@ -199,6 +223,11 @@ export class AddTreatmentDialogComponent implements OnInit {
       this._info("Cada prestación necesita al menos un paso.");
       return;
     }
+    const withoutOrigin = this.selectedPrestations().find((p) => p.requiresOriginTreatment && !this.origins()[p.id]);
+    if (withoutOrigin) {
+      this._info(`Elegí la prótesis de origen de «${withoutOrigin.label}».`);
+      return;
+    }
 
     const base: TreatmentInterfaceOld = {
       name: formValue.treatment,
@@ -214,13 +243,16 @@ export class AddTreatmentDialogComponent implements OnInit {
     if (base.name === TreatmentEnum.PUENTE) {
       const [start, end] = this._teeth;
       if (!this.validateBridgeTeeth(start, end)) return;
-      additions.push([start, { ...base, bridgeStart: start, bridgeEnd: end }]);
+      additions.push([start, { ...base, draftId: uid(), bridgeStart: start, bridgeEnd: end }]);
     } else if (FACE_TREATMENTS.includes(base.name)) {
       [...new Set(this._faces.map((f) => f.tooth))].forEach((tooth) =>
-        additions.push([tooth, { ...base, faces: this._faces.filter((f) => f.tooth === tooth).map((f) => f.face!) }]),
+        additions.push([tooth, { ...base, draftId: uid(), faces: this._faces.filter((f) => f.tooth === tooth).map((f) => f.face!) }]),
       );
+    } else if (GROUPED_TREATMENTS.includes(base.name)) {
+      const grouped = { ...base, draftId: uid(), teeth: this._teeth };
+      this._teeth.forEach((tooth) => additions.push([tooth, grouped]));
     } else {
-      this._teeth.forEach((tooth) => additions.push([tooth, base]));
+      this._teeth.forEach((tooth) => additions.push([tooth, { ...base, draftId: uid() }]));
     }
 
     this.working.update((w) => {
@@ -233,6 +265,8 @@ export class AddTreatmentDialogComponent implements OnInit {
     this.selectedTreatment.set(null);
     this.availableConditions.set([]);
     this.selectedPrestations.set([]);
+    this.origins.set({});
+    this.discounts.set({});
   }
 
   onPrestations(list: PrestationTypeWithSteps[]) {
@@ -251,6 +285,8 @@ export class AddTreatmentDialogComponent implements OnInit {
       price: p.price,
       isUnique: p.isUnique,
       steps: toDraftSteps(p.steps, this.statuses()[p.id] ?? []),
+      ...(p.requiresOriginTreatment && { origin: this.origins()[p.id]! }),
+      ...(this.discounts()[p.id] && { discount: this.discounts()[p.id]! }),
     }));
   }
 

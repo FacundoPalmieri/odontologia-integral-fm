@@ -51,10 +51,17 @@
   </div>
 
   <!-- Treatments the patient has open -->
-  <app-treatments-table [treatments]="clinicalContext()?.treatmentInstances ?? []" />
+  <app-treatments-table
+    [treatments]="clinicalContext()?.treatmentInstances ?? []"
+    [specialty]="mySpecialty()"
+    [closures]="closures()"
+    [started]="started()"
+    (startPrestation)="startPrestation($event)"
+    (close)="closeTreatment($event)"
+  />
 
   <!-- Open prestations with their steps (temporary, until the prestations table is built) -->
-  <app-clinical-context-panel [context]="clinicalContext()" (advances)="advances.set($event)" />
+  <app-clinical-context-panel [context]="clinicalContext()" [specialty]="mySpecialty()" (advances)="advances.set($event)" />
 
   <!-- Treatments Table -->
   <app-prestation-table
