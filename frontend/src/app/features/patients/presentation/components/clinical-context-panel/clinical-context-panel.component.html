@@ -2,7 +2,7 @@
   <z-card-header>
     <app-card-icon-title
       [title]="'Prestaciones en curso'"
-      [subtitle]="'Avanzá los pasos o cancelá lo que falta'"
+      [subtitle]="readonly() ? 'Estado de los pasos' : 'Avanzá los pasos o cancelá lo que falta'"
       [icon]="'report-search'"
       [backgroundColor]="'purple'"
     />
@@ -14,41 +14,45 @@
         <app-empty-state [message]="'El paciente no tiene prestaciones en curso.'" />
       } @else {
         @for (p of prestations(); track p.id) {
-          <div class="flex flex-col gap-2">
-            <div class="flex items-center justify-between gap-4">
-              <div class="flex flex-col">
-                <span class="font-medium">{{ p.label }}</span>
-                <span class="text-sm text-muted-foreground">
-                  {{ scopeLabel(p.scope) || (p.originScopes.length ? 'Sobre prótesis existente' : '') }}
-                </span>
-              </div>
-              @if (canAct(p)) {
-                <button z-button zType="ghost" (click)="toggleCancel(p.id)">
+          <div class="flex flex-col gap-1">
+            <div class="flex flex-wrap items-center gap-x-3">
+              <span class="font-medium">{{ p.label }}</span>
+              <span class="text-sm text-muted-foreground">
+                {{ scopeLabel(p.scope) || (p.originScopes.length ? 'Sobre prótesis existente' : '') }}
+              </span>
+              @if (readonly()) {
+                <!-- read only -->
+              } @else if (canAct(p)) {
+                <button z-button zType="ghost" zSize="sm" (click)="toggleCancel(p.id)">
                   {{ isCanceled(p.id) ? "Deshacer cancelación" : "Cancelar prestación" }}
                 </button>
               } @else {
-                <span class="text-muted-foreground text-xs">Otra especialidad: solo lectura</span>
+                <span class="text-muted-foreground text-xs">El avance de esta prestación corresponde a otra especialidad</span>
               }
             </div>
 
-            @for (s of p.steps; track $index; let i = $index) {
-              <div class="flex items-center justify-between gap-4">
-                <span class="text-sm">
-                  {{ i + 1 }}. {{ s.label }}@if (!s.required) { <span class="opacity-60"> (opcional)</span> }
-                  · {{ isCanceled(p.id) && (s.status === null || s.status === 'IN_PROGRESS') ? "Se cancelará" : stepStatus(s.status) }}
-                </span>
-                @if (canAct(p) && canMove(p.id, p.steps, i)) {
-                  <z-field class="w-44">
-                    <z-select [zValue]="chosen(p.id, i)" (zValueChange)="set(p.id, p.steps, i, $event)" zPlaceholder="Sin cambios">
-                      <z-select-item [zValue]="null">Sin cambios</z-select-item>
-                      @for (status of nextOptions(s); track status) {
-                        <z-select-item [zValue]="status">{{ labels[status] }}</z-select-item>
-                      }
-                    </z-select>
-                  </z-field>
-                }
-              </div>
-            }
+            <!-- Steps as a tree: indented under the prestation, guided by a vertical line -->
+            <div class="tree-children">
+              @for (s of p.steps; track $index; let i = $index) {
+                <div class="flex min-h-10 flex-wrap items-center gap-x-3 text-sm">
+                  <span class="size-2 shrink-0 rounded-full" [class]="stepDot(p.id, s.status)"></span>
+                  <span>{{ i + 1 }}. <span class="inline-block first-letter:uppercase">{{ s.label }}</span>@if (!s.required) { <span class="opacity-60"> (opcional)</span> }</span>
+                  <span class="text-muted-foreground">
+                    {{ isCanceled(p.id) && (s.status === null || s.status === 'IN_PROGRESS') ? "Se cancelará" : stepStatus(s.status) }}
+                  </span>
+                  @if (!readonly() && canAct(p) && canMove(p.id, p.steps, i)) {
+                    <z-field class="w-44">
+                      <z-select [zValue]="chosen(p.id, i)" (zValueChange)="set(p.id, p.steps, i, $event)" zPlaceholder="Sin cambios">
+                        <z-select-item [zValue]="null">Sin cambios</z-select-item>
+                        @for (status of nextOptions(s); track status) {
+                          <z-select-item [zValue]="status">{{ labels[status] }}</z-select-item>
+                        }
+                      </z-select>
+                    </z-field>
+                  }
+                </div>
+              }
+            </div>
           </div>
         }
       }

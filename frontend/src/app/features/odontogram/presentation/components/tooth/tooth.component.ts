@@ -13,6 +13,7 @@ import { ToothFaceEnum, ToothFaceLocationEnum } from "../../../utils/enums/tooth
   selector: "app-tooth",
   templateUrl: "./tooth.component.html",
   standalone: true,
+  host: { "[class.pointer-events-none]": "disabled()", "[class.opacity-40]": "disabled()", "[class.grayscale]": "disabled()" },
   imports: [
     CommonModule,
     IconsModule,
@@ -24,6 +25,8 @@ export class ToothComponent implements OnChanges {
   @Input() treatments: TreatmentInterfaceOld[] = [];
   readonly selection = input<SelectionItem[]>([]);
   readonly select = output<SelectionItem>();
+  /** Greyed out and not clickable (e.g. the picker reached its limit). */
+  readonly disabled = input(false);
 
   toothFaceTypeEnum = ToothFaceLocationEnum;
   TreatmentEnum = TreatmentEnum;
@@ -143,6 +146,21 @@ export class ToothComponent implements OnChanges {
       (t) => t.name === treatment.name,
     );
     return showTreatment?.icons || [];
+  }
+
+  /** Zigzag of a removable prosthesis, drawn on the outer side of the arch (above upper teeth, below lower ones). */
+  readonly prosthesisZigzag = Array.from({ length: 9 }, (_, i) => `${i * 8},${i % 2 ? 2 : 8}`).join(" ");
+
+  get isUpper(): boolean {
+    return [1, 2, 5, 6].includes(Math.floor(this.toothNumber / 10));
+  }
+
+  /** Pixels the zigzag grows toward the midline when the prosthesis crosses it, to bridge the gap between both halves. */
+  prosthesisExtension(treatment: TreatmentInterfaceOld): { left: number; right: number } {
+    const quadrant = Math.floor(this.toothNumber / 10);
+    const neighbor = ({ 1: 2, 2: 1, 3: 4, 4: 3, 5: 6, 6: 5, 7: 8, 8: 7 } as Record<number, number>)[quadrant] * 10 + 1;
+    const extend = this.toothNumber % 10 === 1 && !!treatment.teeth?.includes(neighbor) ? 8 : 0;
+    return [1, 4, 5, 8].includes(quadrant) ? { left: 0, right: extend } : { left: extend, right: 0 };
   }
 
   calculateMargin(index: number, totalIcons: number): string {

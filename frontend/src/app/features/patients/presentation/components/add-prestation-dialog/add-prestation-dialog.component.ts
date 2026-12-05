@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from "@angular/core";
-import { ToothFaceFactory } from "../../../../odontogram/utils/factories/tooth-face.factory";
+import { OdontogramComponent } from "../../../../odontogram/presentation/pages/odontogram/odontogram.component";
+import { SelectionItem } from "../../../../odontogram/utils/odontogram-selection";
+import { emptyOdontogram } from "../../../utils/empty-odontogram";
 import { ToothFaceMapper } from "../../../../odontogram/utils/tooth-face.mapper";
 import { PrestationTypeWithSteps } from "../../../data/interfaces/catalog-tree.interface";
 import { OriginRef, StandalonePrestation } from "../../../data/interfaces/consultation-draft.interface";
@@ -7,7 +9,7 @@ import { TreatmentInstanceContext } from "../../../data/interfaces/clinical-cont
 import { Scope } from "../../../data/interfaces/consultation-instance.interface";
 import { CatalogTreeStore } from "../../../data/store/catalog-tree.store";
 import { MaxillaryZoneEnum, PrestationScopeEnum, QuadrantEnum, StepStatusEnum } from "../../../utils/enums/consultation-instance.enum";
-import { ALL_TEETH, SCOPE_LEVEL_LABEL, toApiTooth, validateTeeth } from "../../../utils/scope-rules";
+import { SCOPE_LEVEL_LABEL, toApiTooth, validateTeeth } from "../../../utils/scope-rules";
 import { scopeLabel } from "../../../utils/scope-label";
 import { defaultStatuses, toDraftSteps } from "../../../utils/step-status";
 import { DiscountSelectComponent } from "../discount-select/discount-select.component";
@@ -27,6 +29,7 @@ import { ZardSelectImports } from "@/shared/components/select/select.imports";
   templateUrl: "./add-prestation-dialog.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    OdontogramComponent,
     DiscountSelectComponent,
     OriginSelectComponent,
     PrestationStepsEditorComponent,
@@ -46,7 +49,8 @@ export class AddPrestationDialogComponent {
   /** New treatments of the consultation that can be the prosthesis of origin. */
   readonly drafts: OriginRef[] = this.data?.drafts ?? [];
 
-  readonly teethOptions = ALL_TEETH;
+  /** Teeth are picked on an empty odontogram. */
+  readonly odontogram = emptyOdontogram();
   readonly quadrants = Object.values(QuadrantEnum);
   readonly maxillaries = Object.values(MaxillaryZoneEnum);
   readonly levelLabel = SCOPE_LEVEL_LABEL;
@@ -62,18 +66,16 @@ export class AddPrestationDialogComponent {
 
   readonly prestation = signal<PrestationTypeWithSteps | null>(null);
   readonly level = signal<PrestationScopeEnum | null>(null);
-  readonly teeth = signal<number[]>([]);
-  readonly tooth = signal<number | null>(null);
-  readonly face = signal<string | null>(null);
+  /** Teeth (or the one face) picked in the odontogram. */
+  readonly selection = signal<SelectionItem[]>([]);
+  readonly teeth = computed(() => this.selection().map((s) => s.tooth));
   readonly quadrant = signal<QuadrantEnum | null>(null);
   readonly maxillary = signal<MaxillaryZoneEnum | null>(null);
   readonly statuses = signal<(StepStatusEnum | null)[]>([]);
 
-  readonly faces = computed(() => (this.tooth() ? ToothFaceFactory.createToothFaces(this.tooth()!) : []));
-
   /** Location as the request wants it, or null while incomplete. */
   readonly scope = computed<Scope | null>(() => {
-    const [tooth, face] = [this.tooth(), this.face()];
+    const { tooth, face } = this.selection()[0] ?? {};
     switch (this.level()) {
       case PrestationScopeEnum.FULL_MOUTH: return { fullMouth: true };
       case PrestationScopeEnum.MAXILLARY: return this.maxillary() ? { maxillary: this.maxillary()! } : null;
@@ -101,22 +103,36 @@ export class AddPrestationDialogComponent {
       toDraftSteps(this.prestation()!.steps, this.statuses()).length > 0,
   );
 
+  /** Set when the user presses Confirm with required data missing: the empty fields turn red. */
+  readonly submitted = signal(false);
+  readonly noPrestation = computed(() => this.submitted() && !this.prestation());
+  readonly noLevel = computed(() => this.submitted() && this.needsScope() && !this.level());
+  readonly noOrigin = computed(() => this.submitted() && this.needsOrigin() && !this.origin());
+  readonly noSteps = computed(() => this.submitted() && !!this.prestation() && !toDraftSteps(this.prestation()!.steps, this.statuses()).length);
+  readonly noSelection = computed(() => this.submitted() && !this.selection().length);
+  readonly noQuadrant = computed(() => this.submitted() && !this.quadrant());
+  readonly noMaxillary = computed(() => this.submitted() && !this.maxillary());
+
   onPrestation(p: PrestationTypeWithSteps) {
     this.prestation.set(p);
     this.level.set(p.allowedScopes.length === 1 ? p.allowedScopes[0] : null);
     this.origin.set(null);
+    this.selection.set([]);
     this.discount.set(null);
     this.statuses.set(defaultStatuses(p.steps.length));
   }
 
-  onTooth(tooth: number) {
-    this.tooth.set(tooth);
-    this.face.set(null);
+  onLevel(level: PrestationScopeEnum) {
+    this.level.set(level);
+    this.selection.set([]);
   }
 
   confirm() {
     const [p, scope] = [this.prestation(), this.scope()];
-    if (!p || !this.valid()) return;
+    if (!p || !this.valid()) {
+      this.submitted.set(true);
+      return;
+    }
     this.dialogRef.close({
       prestationTypeId: p.id,
       label: p.label,

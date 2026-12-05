@@ -1,7 +1,7 @@
 import { CdkTableModule } from "@angular/cdk/table";
 import { ChangeDetectionStrategy, Component, effect, input, output, ViewChild } from "@angular/core";
 import { NgIcon, provideIcons } from "@ng-icons/core";
-import { lucideEllipsis, lucideFileSearch, lucideMail, lucidePhone } from "@ng-icons/lucide";
+import { lucideEllipsis, lucideFileSearch, lucideMail, lucidePhone, lucidePlus, lucideStethoscope } from "@ng-icons/lucide";
 import { AppPaginator, AppSort, AppSortHeader, AppTableDataSource } from "@/shared/components/app-table";
 import { APP_TABLE_STYLE } from "@/shared/components/app-table/app-table-style";
 import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
@@ -18,7 +18,7 @@ import { AppTableSkeletonComponent } from "@/shared/components/app-table/app-tab
   selector: "app-patients-table",
   templateUrl: "./patients-table.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  viewProviders: [provideIcons({ lucideEllipsis, lucideFileSearch, lucideMail, lucidePhone })],
+  viewProviders: [provideIcons({ lucideEllipsis, lucideFileSearch, lucideMail, lucidePhone, lucidePlus, lucideStethoscope })],
   imports: [
     AppTableSkeletonComponent,
     CdkTableModule,
@@ -38,6 +38,7 @@ export class PatientsTableComponent {
   readonly patients = input.required<PatientDto[]>();
   readonly isLoading = input(false);
   readonly viewProfile = output<PatientDto>();
+  readonly clinicalState = output<PatientDto>();
 
   @ViewChild(AppPaginator) set paginator(value: AppPaginator) {
     this.dataSource.paginator = value;

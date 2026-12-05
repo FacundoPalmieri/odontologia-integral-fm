@@ -19,7 +19,8 @@ import { defaultStatuses, isResolved, toDraftSteps } from "../../../../patients/
 import { PrestationStepsEditorComponent } from "../../../../patients/presentation/components/prestation-steps-editor/prestation-steps-editor.component";
 import { conditionColor, conditionLabel } from "../../../utils/treatment-condition";
 import { TreatmentDto } from "../../../data/dtos/treatment.dto";
-import { DIALOG_DATA } from "@/shared/services/dialog.service";
+import { DIALOG_DATA, DialogService } from "@/shared/services/dialog.service";
+import { ConfirmDialogComponent } from "@/shared/components/confirm-dialog/confirm-dialog.component";
 import { ZardDialogRef } from "@/shared/components/dialog/dialog-ref";
 import { ZardButtonComponent } from "@/shared/components/button/button.component";
 import { DialogCloseDirective } from "@/shared/directives/dialog-close.directive";
@@ -68,6 +69,7 @@ const uid = () => crypto.randomUUID();
 export class AddTreatmentDialogComponent implements OnInit {
   dialogRef = inject(ZardDialogRef<AddTreatmentDialogComponent>);
   snackbarService = inject(SnackbarService);
+  private readonly dialog = inject(DialogService);
   private readonly catalog = inject(CatalogTreeStore);
   treatmentForm: FormGroup = new FormGroup({});
   data: AddTreatmentDialogData = inject(DIALOG_DATA);
@@ -293,6 +295,23 @@ export class AddTreatmentDialogComponent implements OnInit {
   /** Every prestation has all its steps resolved. */
   private _allFinished(): boolean {
     return this.selectedPrestations().every((p) => (this.statuses()[p.id] ?? []).length === p.steps.length && (this.statuses()[p.id] ?? []).every(isResolved));
+  }
+
+  /** Closes with the treatments; warns first when a treatment (with condition or prestations) was filled in but never added. */
+  confirm() {
+    const pending = !!this.selectedTreatment() && (!!this.selectedConditionId() || !!this.selectedPrestations().length);
+    if (!pending) return this.dialogRef.close(this.working());
+    this.dialog
+      .open(ConfirmDialogComponent, {
+        width: "420px",
+        data: {
+          message: "Hay un tratamiento sin agregar. Si confirmás ahora, se va a descartar.",
+          confirmText: "Confirmar sin agregarlo",
+          cancelText: "Volver",
+        },
+      })
+      .afterClosed()
+      .subscribe((discard: boolean) => discard && this.dialogRef.close(this.working()));
   }
 
   removeTreatment(tooth: number, index: number) {

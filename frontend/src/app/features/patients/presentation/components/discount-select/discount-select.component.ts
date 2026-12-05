@@ -49,7 +49,7 @@ export class DiscountSelectComponent {
   private _emit() {
     const choice = this.choice();
     if (choice && choice !== MANUAL) {
-      this.value.set({ promotionId: choice.id, label: this.promotionText(choice) });
+      this.value.set({ promotionId: choice.id, discountType: choice.discountType, discountValue: choice.value, label: this.promotionText(choice) });
     } else if (choice === MANUAL && (this.amount() ?? 0) > 0) {
       this.value.set({ discountType: this.type(), discountValue: this.amount()!, label: amountLabel(this.type(), this.amount()!) });
     } else {

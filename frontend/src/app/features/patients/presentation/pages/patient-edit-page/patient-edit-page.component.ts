@@ -1,5 +1,5 @@
 import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
-import { Component, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild } from "@angular/core";
+import { Component, effect, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild } from "@angular/core";
 import { PageToolbarComponent } from "../../../../../shared/components/page-toolbar/page-toolbar.component";
 import { Router, ActivatedRoute } from "@angular/router";
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from "@angular/forms";
@@ -33,6 +33,7 @@ import { NgIcon, provideIcons } from "@ng-icons/core";
 import { ZardInputComponent } from "@/shared/components/input/input.component";
 import { ZardSelectImports } from "@/shared/components/select/select.imports";
 import { CdkTableModule } from "@angular/cdk/table";
+import { AppPaginator, AppTableDataSource } from "@/shared/components/app-table";
 import { APP_TABLE_STYLE } from "@/shared/components/app-table/app-table-style";
 import { ZardTabsImports } from "@/shared/components/tabs/tabs.imports";
 import { lucideBuilding, lucideCircleUser, lucideCircleX, lucideCross, lucideFileSearch, lucideFileUp, lucideIdCard, lucideMail, lucideMap, lucideMapPin, lucidePencil, lucidePhone, lucidePlus, lucideTrash2, lucideTriangleAlert, lucideUserRound, lucideVenusAndMars } from "@ng-icons/lucide";
@@ -59,6 +60,7 @@ const CONSULTATION_STATUS: Record<string, string> = {
     ...ZardSelectImports,
     NgIcon,
     CdkTableModule,
+    AppPaginator,
     ...APP_TABLE_STYLE,
     ZardInputComponent,
     ZardDatePickerComponent,
@@ -87,10 +89,21 @@ export class PatientEditPageComponent implements OnInit, OnDestroy {
   patientId: number | null = null;
   displayedColumns: string[] = ["dateTime", "dentistName", "consultationStatus"];
   consultations = signal<ConsultationHistoryItem[]>([]);
+  /** Consultations paged on the client, 10 per page. */
+  readonly consultationsDataSource = new AppTableDataSource<ConsultationHistoryItem>();
+  @ViewChild(AppPaginator) set paginator(paginator: AppPaginator) {
+    this.consultationsDataSource.paginator = paginator;
+  }
   readonly statusLabel = (s: string) => CONSULTATION_STATUS[s] ?? s;
   entityTypeEnum = EntityTypeEnum;
 
   avatarUrl = signal<string | null>(null);
+  /** Initials shown in the avatar while the patient has no photo. */
+  initials(): string {
+    const person = this.patientForm?.getRawValue?.().person ?? {};
+    return `${person.firstName?.[0] ?? ""}${person.lastName?.[0] ?? ""}`.toUpperCase();
+  }
+
   /** "DNI 30100200 · 25 años · OSDE" under the patient's name. */
   patientMeta(): string {
     const v = this.patientForm?.getRawValue?.() ?? {};
@@ -98,7 +111,6 @@ export class PatientEditPageComponent implements OnInit, OnDestroy {
     return [person.dni && `DNI ${person.dni}`, person.age && `${person.age} años`, v.healthPlan?.name].filter(Boolean).join(" · ");
   }
   canDeleteAvatar = signal<boolean>(false);
-  showAdditionalInfo = signal(false);
   patient = signal<PatientInterface>({} as PatientInterface);
   medicalRisks = signal<MedicalHistoryRiskInterface[]>([]);
   readonly riskColumns = ["name", "observation"];
@@ -108,6 +120,7 @@ export class PatientEditPageComponent implements OnInit, OnDestroy {
   canUpload = signal<boolean>(false);
 
   constructor() {
+    effect(() => (this.consultationsDataSource.data = this.consultations()));
     this._loadForm();
     this._getPatientIdFromRoute();
     this._loadPermissionsFlags();
@@ -156,10 +169,6 @@ export class PatientEditPageComponent implements OnInit, OnDestroy {
 
   goBack(): void {
     this.router.navigate(["/patients"]);
-  }
-
-  toggleAdditionalInfo(): void {
-    this.showAdditionalInfo.update((value) => !value);
   }
 
   triggerFileInput(): void {
@@ -243,19 +252,13 @@ export class PatientEditPageComponent implements OnInit, OnDestroy {
 
   removeAvatar(): void {
     this.personDataService.removeAvatar(this.patientId!).subscribe(() => {
-      const gender = this.patientForm.get("person.gender")?.value;
       this.personDataService
         .getAvatar(this.patientId!)
         .subscribe((avatar: string | null) => {
           if (avatar) {
             this.avatarUrl.set(avatar);
           } else {
-            const genderName = gender?.name?.toLowerCase();
-            this.avatarUrl.set(
-              genderName === "femenino"
-                ? "img/women-avatar.webp"
-                : "img/men-avatar.webp",
-            );
+            this.avatarUrl.set(null);
           }
         });
       this.canDeleteAvatar.set(false);
@@ -271,8 +274,7 @@ export class PatientEditPageComponent implements OnInit, OnDestroy {
 
   /** The clinical context is per patient; the page is reached through the latest consultation. */
   goToClinicalState() {
-    const last = this.consultations()[0];
-    if (last) this.router.navigate([`patients/${this.patientId}/consultation/${last.consultationId}`]);
+    this.router.navigate([`patients/${this.patientId}/clinical-state`]);
   }
 
   save() {
@@ -445,16 +447,11 @@ export class PatientEditPageComponent implements OnInit, OnDestroy {
           this.personDataService
             .getAvatar(response.data.person.id)
             .subscribe((avatar: string | null) => {
+              this.canDeleteAvatar.set(!!avatar);
               if (avatar) {
                 this.avatarUrl.set(avatar);
               } else {
-                const gender =
-                  response.data.person?.gender?.name?.toLowerCase();
-                this.avatarUrl.set(
-                  gender === "femenino"
-                    ? "img/women-avatar.webp"
-                    : "img/men-avatar.webp",
-                );
+                this.avatarUrl.set(null);
               }
             });
         }

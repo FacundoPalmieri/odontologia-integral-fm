@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from "@angular/core";
 import { CatalogPrestationStep } from "../../../data/interfaces/catalog-tree.interface";
 import { StepStatusEnum } from "../../../utils/enums/consultation-instance.enum";
-import { STEP_STATUS_LABEL, isResolved, sortSteps } from "../../../utils/step-status";
+import { STEP_STATUS_LABEL, isResolved, sortSteps, stepDotClass } from "../../../utils/step-status";
 import { ZardFieldImports } from "@/shared/components/field/field.imports";
 import { ZardSelectImports } from "@/shared/components/select/select.imports";
 
@@ -25,6 +25,7 @@ export class PrestationStepsEditorComponent {
 
   readonly ordered = computed(() => sortSteps(this.steps()));
   readonly labels = STEP_STATUS_LABEL;
+  readonly dot = stepDotClass;
 
   enabled(index: number): boolean {
     return this.statuses().slice(0, index).every(isResolved);

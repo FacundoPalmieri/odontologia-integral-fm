@@ -36,6 +36,7 @@ Un solo lugar para los patrones que se repetían; usarlas en vez de repetir las 
 | `form-section-title` | Título de sección de un formulario (línea arriba). Dentro de una grilla sumar `col-span-full`; fuera, `mb-3`. |
 | `table-card` | Superficie con borde que envuelve una tabla/lista/panel. |
 | `segmented-tabs` | `z-tab-group` de solo etiquetas como selector de vista (odontograma, calendario). |
+| `tree-children` | Hijos de una fila de árbol (steps de una prestación): sangría con línea guía vertical. |
 | `section-label` | Rótulo chico en mayúsculas de un bloque de detalles. |
 | `.status-*` + `.status-badge` | Color de estado de un turno (una definición para todos los lugares). |
 | `.odontogram-selected` | Pieza o cara elegida en la selección múltiple del odontograma. |

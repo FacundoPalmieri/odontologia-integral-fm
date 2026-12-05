@@ -14,7 +14,6 @@ import { SystemParameterService } from "../../../services/system-parameter.servi
 import { EmptyStateComponent } from "../../../../../shared/components/empty-state/empty-state.component";
 import { DialogService } from "@/shared/services/dialog.service";
 import { AppPaginator, AppSort, AppTableDataSource } from "@/shared/components/app-table";
-import { ZardCardImports } from "@/shared/components/card/card.imports";
 import { AppSortHeader } from "@/shared/components/app-table/app-sort";
 import { CdkTableModule } from "@angular/cdk/table";
 import { APP_TABLE_STYLE } from "@/shared/components/app-table/app-table-style";
@@ -28,7 +27,6 @@ import { APP_TABLE_STYLE } from "@/shared/components/app-table/app-table-style";
     PageToolbarComponent,
     ReactiveFormsModule,
     EmptyStateComponent,
-    ...ZardCardImports,
     AppPaginator,
     CdkTableModule,
     ...APP_TABLE_STYLE,
@@ -47,11 +45,7 @@ export class ParametersListComponent implements OnDestroy {
   systemParametersFilter = new FormControl("");
   systemParametersDataSource: AppTableDataSource<SystemParameterInterface> =
     new AppTableDataSource();
-  systemParametersDisplayedColumns: string[] = [
-    "id",
-    "description",
-    "value",
-  ];
+  systemParametersDisplayedColumns: string[] = ["description", "value"];
 
   @ViewChild("systemParametersPaginator") set paginator(
     paginator: AppPaginator,

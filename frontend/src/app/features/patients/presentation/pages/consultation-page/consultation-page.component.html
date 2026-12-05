@@ -1,3 +1,4 @@
+@if (!readOnly) {
 <div class="fixed bottom-8 right-8 z-[99]">
   <button
     z-button zSize="lg"
@@ -10,6 +11,7 @@
     </span>
   </button>
 </div>
+}
 
 <div class="flex flex-col gap-4 pb-16">
   <!-- Patient Header Card -->
@@ -45,6 +47,7 @@
           [odontogram]="odontogram()"
           (changed)="odontogram.set($event)"
           [showDateSelector]="false"
+          [readOnly]="readOnly"
         />
       </div>
     </z-collapsible-content>
@@ -56,13 +59,15 @@
     [specialty]="mySpecialty()"
     [closures]="closures()"
     [started]="started()"
+    [readonly]="readOnly"
     (startPrestation)="startPrestation($event)"
     (close)="closeTreatment($event)"
   />
 
   <!-- Open prestations with their steps (temporary, until the prestations table is built) -->
-  <app-clinical-context-panel [context]="clinicalContext()" [specialty]="mySpecialty()" (advances)="advances.set($event)" />
+  <app-clinical-context-panel [context]="clinicalContext()" [specialty]="mySpecialty()" [readonly]="readOnly" (advances)="advances.set($event)" />
 
+  @if (!readOnly) {
   <!-- Treatments Table -->
   <app-prestation-table
     [rows]="prestationRows()"
@@ -79,4 +84,5 @@
   <app-consultation-summary-panel
     [treatments]="prestationRows()"
   />
+  }
 </div>

@@ -22,3 +22,13 @@ export const defaultStatuses = (count: number): (StepStatusEnum | null)[] =>
 /** Steps the user set, as the draft that goes to the request. */
 export const toDraftSteps = (steps: CatalogPrestationStep[], statuses: (StepStatusEnum | null)[]): DraftStep[] =>
   sortSteps(steps).flatMap((s, i) => (statuses[i] ? [{ stepId: s.id, label: s.label, status: statuses[i]! }] : []));
+
+/** Classes of the colored dot that marks a step in a tree (null = pending). */
+export const stepDotClass = (status: StepStatusEnum | null): string =>
+  (
+    {
+      [StepStatusEnum.FINISHED]: "status-finished bg-(--status)",
+      [StepStatusEnum.IN_PROGRESS]: "status-waiting bg-(--status)",
+      [StepStatusEnum.CANCELED]: "status-canceled bg-(--status)",
+    } as Record<string, string>
+  )[status ?? ""] ?? "bg-muted-foreground/40";

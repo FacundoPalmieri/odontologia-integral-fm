@@ -10,7 +10,8 @@
     </button>
     <z-dropdown-menu-content #menu="zDropdownMenuContent" zAlign="end" class="w-44">
       <z-dropdown-menu-item (click)="viewProfile.emit(patient())"><ng-icon name="lucideFileSearch" />Ver ficha médica</z-dropdown-menu-item>
-      <z-dropdown-menu-item (click)="openConsultation.emit(patient())"><ng-icon name="lucideStethoscope" />Ver consultas</z-dropdown-menu-item>
+      <z-dropdown-menu-item (click)="clinicalState.emit(patient())"><ng-icon name="lucideStethoscope" />Estado clínico</z-dropdown-menu-item>
+      <z-dropdown-menu-item [zDisabled]="true"><ng-icon name="lucidePlus" />Crear consulta express</z-dropdown-menu-item>
     </z-dropdown-menu-content>
   </div>
   <div class="text-muted-foreground flex flex-col gap-1 border-t pt-3 text-xs">

@@ -34,7 +34,8 @@ export function applyTreatmentInstances(
     } else if (FACE_TREATMENTS.includes(name)) {
       teeth.forEach((n) => add(n, { ...base, faces: (i.scope.toothFace ? [i.scope.toothFace] : ALL_FACES).map((f) => ToothFaceMapper.toOdontogramFace(n, f)) }));
     } else {
-      teeth.forEach((n) => add(n, base));
+      // A prosthesis knows the teeth it covers, so each tooth can join its drawing with the neighbors.
+      teeth.forEach((n) => add(n, name === TreatmentEnum.PROTESIS_REMOVIBLES ? { ...base, teeth } : base));
     }
   }
 

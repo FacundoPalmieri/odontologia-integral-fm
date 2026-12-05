@@ -5,12 +5,26 @@
     [showBackButton]="true"
     (back)="goBack()"
   >
+    <div avatar class="relative group">
+      <z-avatar class="size-16" [zSrc]="avatarUrl() ?? ''" zAlt="Avatar" [zFallback]="initials()" />
+      <div class="absolute inset-0 flex items-center justify-center gap-1 rounded-full bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
+        <button z-button zType="secondary" zSize="icon-sm" aria-label="Cambiar foto" (click)="triggerFileInput()" [disabled]="!canUpdate()">
+          <ng-icon name="lucidePencil" />
+        </button>
+        @if (avatarUrl() && canDeleteAvatar()) {
+          <button z-button zType="secondary" zSize="icon-sm" aria-label="Quitar foto" (click)="removeAvatar()">
+            <ng-icon name="lucideTrash2" class="text-error" />
+          </button>
+        }
+      </div>
+      <input #fileInput type="file" class="hidden" accept="image/*" (change)="onFileSelected($event)" />
+    </div>
     <ng-container actions>
       <button z-button zType="outline">
         <ng-icon name="lucidePlus" />
         Crear consulta express
       </button>
-      <button z-button zType="outline" [zDisabled]="!consultations().length" (click)="goToClinicalState()">
+      <button z-button zType="outline" (click)="goToClinicalState()">
         <ng-icon name="lucideFileSearch" />
         Estado clínico
       </button>
@@ -30,7 +44,7 @@
           </z-card-header>
           <z-card-content>
             <div class="p-4">
-              <table cdk-table  [dataSource]="consultations()" class="w-full">
+              <table cdk-table [dataSource]="consultationsDataSource" class="w-full">
                 <ng-container cdkColumnDef="dateTime">
                   <th cdk-header-cell   *cdkHeaderCellDef>Fecha</th>
                   <td cdk-cell   *cdkCellDef="let element">
@@ -58,6 +72,8 @@
                 <div class="flex justify-center mt-4">
                   <span>Aún no tiene consultas registradas.</span>
                 </div>
+              } @else {
+                <app-paginator [pageSizeOptions]="[10, 25, 50]" aria-label="Seleccionar página de consultas" />
               }
             </div>
           </z-card-content>
@@ -72,35 +88,6 @@
               <div>
                 <div class="flex flex-col gap-5" [formGroupName]="'person'">
                   <div class="flex flex-col items-center gap-5 sm:flex-row sm:items-start">
-                    <div class="flex flex-col items-center justify-center">
-                      <div class="relative group">
-                        <z-avatar class="size-24" [zSrc]="avatarUrl() ?? ''" zAlt="Avatar" />
-                        <div
-                          class="absolute inset-0 bg-black/40 rounded-full opacity-0 group-hover:opacity-100 flex items-center justify-center gap-4 transition-opacity"
-                        >
-                          <button
-                            z-button zType="secondary" zSize="icon"
-                            (click)="triggerFileInput()"
-                            [disabled]="!canUpdate()"
-                          >
-                            <ng-icon name="lucidePencil" />
-                          </button>
-                          @if (avatarUrl() && canDeleteAvatar()) {
-                            <button z-button zType="secondary" zSize="icon" (click)="removeAvatar()">
-                              <ng-icon name="lucideTrash2" class="text-error" />
-                            </button>
-                          }
-                        </div>
-                        <input
-                          #fileInput
-                          type="file"
-                          class="hidden"
-                          accept="image/*"
-                          (change)="onFileSelected($event)"
-                        />
-                      </div>
-                    </div>
-
                     <div class="form-grid w-full flex-1">
                       <div class="contents">
                         <z-field class="w-full">
@@ -353,8 +340,7 @@
                     </div>
                   </div>
 
-                  @if (showAdditionalInfo()) {
-                    <div>
+                                      <div>
                       <h3 class="form-section-title mb-3">Datos de ubicación</h3>
                       <div class="form-grid">
                         <div class="contents">
@@ -500,10 +486,9 @@
                         </div>
                       </div>
                     </div>
-                  }
+                  
                 </div>
-                @if (showAdditionalInfo()) {
-                  <div class="mt-5">
+                                  <div class="mt-5">
                     <h3 class="form-section-title mb-3">Cobertura</h3>
                     <div class="form-grid-3">
                       <z-field class="w-full">
@@ -563,11 +548,8 @@
                       </z-field>
                     </div>
                   </div>
-                }
+                
                 <div class="mt-5 flex justify-end gap-2 border-t pt-4">
-                  <button z-button zType="ghost" (click)="toggleAdditionalInfo()">
-                    {{ showAdditionalInfo() ? "Ver menos" : "Ver más" }}
-                  </button>
                   @if (canUpdate()) {
                     <button
                       z-button

@@ -3,7 +3,7 @@
   <div class="flex flex-col gap-4">
     <z-field>
       <label z-field-label>Prestación</label>
-      <z-select [zValue]="prestation()" (zValueChange)="onPrestation($event)">
+      <z-select [zValue]="prestation()" (zValueChange)="onPrestation($event)" [zInvalid]="noPrestation()">
         @for (p of prestations(); track p.id) {
           <z-select-item [zValue]="p">{{ p.label }}</z-select-item>
         }
@@ -12,12 +12,12 @@
 
     @if (prestation(); as p) {
       @if (needsOrigin()) {
-        <app-origin-select [drafts]="drafts" [(value)]="origin" />
+        <app-origin-select [drafts]="drafts" [(value)]="origin" [invalid]="noOrigin()" />
       }
       @if (needsScope() && p.allowedScopes.length > 1) {
         <z-field>
           <label z-field-label>Ubicación</label>
-          <z-select [zValue]="level()" (zValueChange)="level.set($event)">
+          <z-select [zValue]="level()" (zValueChange)="onLevel($event)" [zInvalid]="noLevel()">
             @for (l of p.allowedScopes; track l) {
               <z-select-item [zValue]="l">{{ levelLabel[l] }}</z-select-item>
             }
@@ -27,42 +27,28 @@
 
       @switch (needsScope() ? level() : null) {
         @case (Level.TOOTH) {
-          <z-field>
-            <label z-field-label>Dientes{{ p.maxTooth ? " (máx. " + p.maxTooth + ")" : "" }}</label>
-            <z-select zMultiple [zValue]="teeth()" (zValueChange)="teeth.set($event)">
-              @for (t of teethOptions; track t) {
-                <z-select-item [zValue]="t">{{ t }}</z-select-item>
-              }
-            </z-select>
-          </z-field>
+          <div class="flex flex-col gap-2">
+            <span class="font-medium">Dientes{{ p.maxTooth ? " (" + selection().length + " / " + p.maxTooth + ")" : "" }}</span>
+            <div class="overflow-x-auto rounded-lg border" [class.border-destructive]="noSelection()">
+              <app-odontogram [odontogram]="odontogram" pick="tooth" [maxSelection]="p.maxTooth" [(selection)]="selection" />
+            </div>
+          </div>
           @if (teethError(); as error) {
             <p class="text-sm text-destructive -mt-3">{{ error }}</p>
           }
         }
         @case (Level.TOOTH_FACE) {
-          <div class="flex gap-4">
-            <z-field class="flex-1">
-              <label z-field-label>Diente</label>
-              <z-select [zValue]="tooth()" (zValueChange)="onTooth($event)">
-                @for (t of teethOptions; track t) {
-                  <z-select-item [zValue]="t">{{ t }}</z-select-item>
-                }
-              </z-select>
-            </z-field>
-            <z-field class="flex-1">
-              <label z-field-label>Cara</label>
-              <z-select [zValue]="face()" (zValueChange)="face.set($event)" [zDisabled]="!tooth()">
-                @for (f of faces(); track f.face) {
-                  <z-select-item [zValue]="f.face">{{ f.label }}</z-select-item>
-                }
-              </z-select>
-            </z-field>
+          <div class="flex flex-col gap-2">
+            <span class="font-medium">Cara dental</span>
+            <div class="overflow-x-auto rounded-lg border" [class.border-destructive]="noSelection()">
+              <app-odontogram [odontogram]="odontogram" pick="face" [(selection)]="selection" />
+            </div>
           </div>
         }
         @case (Level.QUADRANT) {
           <z-field>
             <label z-field-label>Cuadrante</label>
-            <z-select [zValue]="quadrant()" (zValueChange)="quadrant.set($event)">
+            <z-select [zValue]="quadrant()" (zValueChange)="quadrant.set($event)" [zInvalid]="noQuadrant()">
               @for (q of quadrants; track q) {
                 <z-select-item [zValue]="q">{{ label({ quadrant: q }) }}</z-select-item>
               }
@@ -72,7 +58,7 @@
         @case (Level.MAXILLARY) {
           <z-field>
             <label z-field-label>Maxilar</label>
-            <z-select [zValue]="maxillary()" (zValueChange)="maxillary.set($event)">
+            <z-select [zValue]="maxillary()" (zValueChange)="maxillary.set($event)" [zInvalid]="noMaxillary()">
               @for (m of maxillaries; track m) {
                 <z-select-item [zValue]="m">{{ label({ maxillary: m }) }}</z-select-item>
               }
@@ -84,6 +70,9 @@
       <div class="flex flex-col gap-2">
         <span class="font-medium">Pasos</span>
         <app-prestation-steps-editor [steps]="p.steps" [(statuses)]="statuses" />
+        @if (noSteps()) {
+          <p class="text-sm text-destructive">Iniciá al menos un paso.</p>
+        }
       </div>
       <app-discount-select [(value)]="discount" />
     }
@@ -91,5 +80,5 @@
 </div>
 <div class="dialog-footer">
   <button z-button zType="ghost" appDialogClose>Cancelar</button>
-  <button z-button [disabled]="!valid()" (click)="confirm()">Confirmar</button>
+  <button z-button (click)="confirm()">Confirmar</button>
 </div>

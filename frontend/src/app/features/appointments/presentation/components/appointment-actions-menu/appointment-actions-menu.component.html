@@ -74,16 +74,6 @@
       </div>
     </button>
   }
-  @if (appointment().status !== 'Agendado' && appointment().status !== 'En consulta') {
-    <button z-dropdown-menu-item>
-      <div
-        class="flex items-center gap-2 text-muted-foreground"
-      >
-        <ng-icon name="lucideCreditCard" />
-        <span>Registrar pago</span>
-      </div>
-    </button>
-  }
   @if (appointment().status === 'En espera' || appointment().status === 'En consulta') {
     <z-separator />
     <button z-dropdown-menu-item (click)="cancelConsultation()">

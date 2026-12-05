@@ -1,4 +1,4 @@
-<div class="flex flex-col h-full">
+<div class="flex flex-col gap-6">
   <app-page-toolbar
     [title]="'Parámetros del sistema'"
     [totalCount]="systemParametersDataSource.filteredData.length"
@@ -8,55 +8,27 @@
     (searchChange)="systemParametersFilter.setValue($event)"
   ></app-page-toolbar>
 
-  <div class="overflow-y-auto mt-4 rounded-lg">
-    <z-card>
-      <z-card-content>
-        @if (isLoading()) {
-          <app-table-skeleton [columns]='["w-8","w-52","w-24"]' [rows]="4" />
-        } @else if (isTableEmpty) {
-          <app-empty-state
-            [message]="'No se encontraron parámetros'"
-          ></app-empty-state>
-        } @else {
-          <div class="overflow-x-auto">
-          <table cdk-table
-            
-            [dataSource]="systemParametersDataSource"
-            appSort
-            #systemParametersSort="appSort"
-          >
-            <ng-container cdkColumnDef="id">
-              <th cdk-header-cell   *cdkHeaderCellDef appSortHeader>#</th>
-              <td cdk-cell   *cdkCellDef="let element">{{ element.id }}</td>
-            </ng-container>
+  <div class="table-card">
+    @if (isLoading()) {
+      <app-table-skeleton [columns]='["w-52","w-24"]' [rows]="4" />
+    } @else if (isTableEmpty) {
+      <app-empty-state [message]="'No se encontraron parámetros'" />
+    } @else {
+      <table cdk-table [dataSource]="systemParametersDataSource" appSort #systemParametersSort="appSort">
+        <ng-container cdkColumnDef="description">
+          <th cdk-header-cell *cdkHeaderCellDef appSortHeader>Descripción</th>
+          <td cdk-cell *cdkCellDef="let element">{{ element.description }}</td>
+        </ng-container>
 
-            <ng-container cdkColumnDef="description">
-              <th cdk-header-cell   *cdkHeaderCellDef>Descripción</th>
-              <td cdk-cell   *cdkCellDef="let element">
-                {{ element.description }}
-              </td>
-            </ng-container>
+        <ng-container cdkColumnDef="value">
+          <th cdk-header-cell *cdkHeaderCellDef>Valor</th>
+          <td cdk-cell *cdkCellDef="let element" class="tabular-nums">{{ element.value }}</td>
+        </ng-container>
 
-            <ng-container cdkColumnDef="value">
-              <th cdk-header-cell   *cdkHeaderCellDef>Valor</th>
-              <td cdk-cell   *cdkCellDef="let element">{{ element.value }}</td>
-            </ng-container>
-
-            <tr cdk-header-row 
-              
-              *cdkHeaderRowDef="systemParametersDisplayedColumns"
-            ></tr>
-            <tr cdk-row *cdkRowDef="let row; columns: systemParametersDisplayedColumns" class="cursor-pointer" (click)="editSystemParameter(row)"></tr>
-          </table>
-          <app-paginator
-            #systemParametersPaginator
-            [pageSizeOptions]="[5, 10]"
-            [showFirstLastButtons]="true"
-            aria-label="Seleccionar página de parámetros"
-          ></app-paginator>
-        </div>
-        }
-      </z-card-content>
-    </z-card>
+        <tr cdk-header-row *cdkHeaderRowDef="systemParametersDisplayedColumns"></tr>
+        <tr cdk-row *cdkRowDef="let row; columns: systemParametersDisplayedColumns" class="cursor-pointer" (click)="editSystemParameter(row)"></tr>
+      </table>
+      <app-paginator #systemParametersPaginator [pageSizeOptions]="[10, 25, 50]" aria-label="Seleccionar página de parámetros" />
+    }
   </div>
 </div>

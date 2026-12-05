@@ -15,10 +15,10 @@ import { ZardDropdownImports } from "@/shared/components/dropdown/dropdown.impor
 import { NgIcon, provideIcons } from "@ng-icons/core";
 import { ZardSeparatorComponent } from "@/shared/components/separator/separator.component";
 import { ZardTooltipImports } from "@/shared/components/tooltip/tooltip.imports";
-import { lucideCalendarClock, lucideCalendarX, lucideChevronRight, lucideCreditCard, lucideEllipsisVertical, lucideFileSearch, lucideRefreshCw, lucideStethoscope } from "@ng-icons/lucide";
+import { lucideCalendarClock, lucideCalendarX, lucideChevronRight, lucideEllipsisVertical, lucideFileSearch, lucideRefreshCw, lucideStethoscope } from "@ng-icons/lucide";
 
 @Component({
-  viewProviders: [provideIcons({ lucideCalendarClock, lucideCalendarX, lucideChevronRight, lucideCreditCard, lucideEllipsisVertical, lucideFileSearch, lucideRefreshCw, lucideStethoscope })],
+  viewProviders: [provideIcons({ lucideCalendarClock, lucideCalendarX, lucideChevronRight, lucideEllipsisVertical, lucideFileSearch, lucideRefreshCw, lucideStethoscope })],
   selector: "app-appointment-actions-menu",
   templateUrl: "./appointment-actions-menu.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,14 +1,8 @@
 <h2 class="dialog-title">Editar Parámetro</h2>
 <div class="dialog-body">
-  <div class="">
-    <form [formGroup]="systemParameterForm" class="mt-1">
+  <form [formGroup]="systemParameterForm" class="flex flex-col gap-4">
       <z-field class="w-full">
-        <label z-field-label>ID</label>
-        <input z-input  formControlName="id" readonly />
-      </z-field>
-
-      <z-field class="w-full">
-        <label z-field-label>Decripción</label>
+        <label z-field-label>Descripción</label>
         <input z-input  formControlName="description" readonly />
       </z-field>
 
@@ -16,8 +10,7 @@
         <label z-field-label>Valor</label>
         <input z-input  type="text" formControlName="value" />
       </z-field>
-    </form>
-  </div>
+  </form>
 </div>
 <div class="dialog-footer">
   <button z-button zType="ghost" appDialogClose>Cancelar</button>

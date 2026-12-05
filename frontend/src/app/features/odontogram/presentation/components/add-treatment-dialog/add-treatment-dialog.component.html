@@ -153,7 +153,7 @@
 </div>
 <div class="dialog-footer">
   <button z-button zType="ghost" appDialogClose>Cancelar</button>
-  <button z-button [appDialogClose]="working()">
+  <button z-button (click)="confirm()">
     Confirmar
   </button>
 </div>

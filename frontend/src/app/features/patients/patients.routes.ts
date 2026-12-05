@@ -29,4 +29,13 @@ export const PATIENT_ROUTES: Routes = [
         (m) => m.ConsultationPageComponent,
       ),
   },
+  {
+    // Same page in read-only mode: the patient's clinical state, with nothing to finish or edit.
+    path: ":id/clinical-state",
+    data: { readonly: true },
+    loadComponent: () =>
+      import("./presentation/pages/consultation-page/consultation-page.component").then(
+        (m) => m.ConsultationPageComponent,
+      ),
+  },
 ];

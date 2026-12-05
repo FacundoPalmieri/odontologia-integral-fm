@@ -46,10 +46,12 @@ export class TreatmentsTableComponent {
   /** Ids of the treatments that already have a new prestation in this consultation. */
   readonly started = input<ReadonlySet<number>>(new Set());
 
+  /** Clinical-state view: no actions column. */
+  readonly readonly = input(false);
   readonly startPrestation = output<TreatmentInstanceContext>();
   readonly close = output<{ id: number; closure: TreatmentClosure | null }>();
 
-  readonly displayedColumns = ["label", "scope", "condition", "actions"];
+  readonly displayedColumns = computed(() => (this.readonly() ? ["label", "scope", "condition"] : ["label", "scope", "condition", "actions"]));
   readonly scopeLabel = scopeLabel;
   readonly conditionLabel = conditionLabel;
   readonly conditionColor = conditionColor;

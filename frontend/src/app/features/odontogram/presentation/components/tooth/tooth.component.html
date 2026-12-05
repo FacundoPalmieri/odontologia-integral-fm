@@ -68,6 +68,25 @@
     ></i-tabler>
     }
   </div>
+  } @else if(treatment.name === TreatmentEnum.PROTESIS_REMOVIBLES){
+  <svg
+    class="absolute z-20 h-2 overflow-visible"
+    [class]="isUpper ? '-top-3' : '-bottom-4'"
+    [style.left.px]="-prosthesisExtension(treatment).left"
+    [style.width.px]="68 + prosthesisExtension(treatment).left + prosthesisExtension(treatment).right"
+    viewBox="0 0 64 10"
+    preserveAspectRatio="none"
+    aria-hidden="true"
+  >
+    <polyline
+      [attr.points]="prosthesisZigzag"
+      fill="none"
+      stroke-width="2"
+      stroke-linejoin="round"
+      vector-effect="non-scaling-stroke"
+      [style.stroke]="conditionColor(treatment.treatmentType)"
+    />
+  </svg>
   } }
 
   <!-- TOOTH FACES -->

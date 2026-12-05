@@ -23,6 +23,8 @@ export class OriginSelectComponent {
   /** Only offer the new treatments of this catalog treatment (a repair acts on a prosthesis of its own kind). */
   readonly treatmentName = input<string>();
   readonly value = model<OriginRef | null>(null);
+  /** Marks the select in red (a required origin is missing). */
+  readonly invalid = input(false);
 
   readonly options = computed<OriginRef[]>(() => [
     ...this.prostheses.list().map((p) => ({

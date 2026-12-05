@@ -8,7 +8,10 @@ export interface CurrentPromotion {
   value: number;
 }
 
-/** Discount chosen for a new prestation: a current promotion, or a manual one (type + value); never both. */
+/**
+ * Discount chosen for a new prestation: a current promotion, or a manual one (type + value); never both in the request.
+ * A promotion also keeps its type and value, only to show the discounted price.
+ */
 export interface DraftDiscount {
   promotionId?: number;
   discountType?: DiscountTypeEnum;

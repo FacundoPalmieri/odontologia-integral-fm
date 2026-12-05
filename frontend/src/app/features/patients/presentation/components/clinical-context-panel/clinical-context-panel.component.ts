@@ -6,7 +6,7 @@ import { PrestationInstanceItem, StepItem } from "../../../data/interfaces/consu
 import { StepStatusEnum } from "../../../utils/enums/consultation-instance.enum";
 import { scopeLabel } from "../../../utils/scope-label";
 import { canActOn } from "../../../utils/specialty";
-import { STEP_STATUS_LABEL, isResolved } from "../../../utils/step-status";
+import { STEP_STATUS_LABEL, isResolved, stepDotClass } from "../../../utils/step-status";
 import { ZardButtonComponent } from "@/shared/components/button/button.component";
 import { ZardCardImports } from "@/shared/components/card/card.imports";
 import { ZardFieldImports } from "@/shared/components/field/field.imports";
@@ -39,6 +39,8 @@ export class ClinicalContextPanelComponent {
   readonly context = input<ClinicalContextResponse | null>(null);
   /** Specialty of the logged dentist (name): the steps of a prestation of another specialty cannot be moved. */
   readonly specialty = input<string | null>(null);
+  /** Clinical-state view: nothing can be advanced or canceled. */
+  readonly readonly = input(false);
   readonly advances = output<PrestationInstanceItem[]>();
 
   /** prestation id → step index → chosen status. */
@@ -55,6 +57,9 @@ export class ClinicalContextPanelComponent {
   readonly nextOptions = nextOptions;
   readonly isCanceled = (id: number) => this.canceled().has(id);
   readonly stepStatus = (s: StepStatusEnum | null) => (s ? STEP_STATUS_LABEL[s] : "Pendiente");
+  /** Color of a step's dot: the status it will have (canceling turns the open ones red) or the one it has. */
+  readonly stepDot = (id: number, status: StepStatusEnum | null) =>
+    stepDotClass(this.isCanceled(id) && (status === null || status === StepStatusEnum.IN_PROGRESS) ? StepStatusEnum.CANCELED : status);
   readonly chosen = (id: number, index: number) => this.changes()[id]?.[index] ?? null;
 
   /** A step can move when it is open (in progress / pending) and every previous one is resolved once the changes apply. */

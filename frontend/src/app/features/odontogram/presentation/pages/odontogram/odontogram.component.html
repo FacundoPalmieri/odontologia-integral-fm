@@ -24,6 +24,7 @@
       }
     </z-tab-group>
 
+    @if (!readOnly()) {
     <div class="bg-card flex h-9 min-w-0 flex-1 items-center gap-1 overflow-x-auto rounded-lg border px-2" aria-label="Piezas y caras seleccionadas">
       @if (!selection().length) {
         <span class="text-muted-foreground text-sm">Selección</span>
@@ -37,7 +38,10 @@
         }
     </div>
     <button z-button zType="ghost" [disabled]="!selection().length" (click)="selection.set([])">Limpiar</button>
-    <button z-button [disabled]="!selection().length" (click)="confirmSelection()">Confirmar</button>
+    @if (!pick()) {
+      <button z-button [disabled]="!selection().length" (click)="confirmSelection()">Confirmar</button>
+    }
+    }
   </div>
 
   @if (showPermanent()) {
@@ -139,6 +143,7 @@
             [toothNumber]="tooth.number"
             [treatments]="tooth.treatments!"
             [selection]="selection()"
+            [disabled]="blocked(tooth.number)"
             (select)="onSelect($event)"
           ></app-tooth>
         }
@@ -150,6 +155,7 @@
             [toothNumber]="tooth.number"
             [treatments]="tooth.treatments!"
             [selection]="selection()"
+            [disabled]="blocked(tooth.number)"
             (select)="onSelect($event)"
           ></app-tooth>
         }
@@ -163,6 +169,7 @@
             [toothNumber]="tooth.number"
             [treatments]="tooth.treatments!"
             [selection]="selection()"
+            [disabled]="blocked(tooth.number)"
             (select)="onSelect($event)"
           ></app-tooth>
         }
@@ -174,6 +181,7 @@
             [toothNumber]="tooth.number"
             [treatments]="tooth.treatments!"
             [selection]="selection()"
+            [disabled]="blocked(tooth.number)"
             (select)="onSelect($event)"
           ></app-tooth>
         }
@@ -191,7 +199,8 @@
               [toothNumber]="tooth.number"
               [treatments]="tooth.treatments!"
               [selection]="selection()"
-              (select)="onSelect($event)"
+              [disabled]="blocked(tooth.number)"
+            (select)="onSelect($event)"
             ></app-tooth>
           }
         </div>
@@ -202,7 +211,8 @@
               [toothNumber]="tooth.number"
               [treatments]="tooth.treatments!"
               [selection]="selection()"
-              (select)="onSelect($event)"
+              [disabled]="blocked(tooth.number)"
+            (select)="onSelect($event)"
             ></app-tooth>
           }
         </div>
@@ -215,7 +225,8 @@
               [toothNumber]="tooth.number"
               [treatments]="tooth.treatments!"
               [selection]="selection()"
-              (select)="onSelect($event)"
+              [disabled]="blocked(tooth.number)"
+            (select)="onSelect($event)"
             ></app-tooth>
           }
         </div>
@@ -226,7 +237,8 @@
               [toothNumber]="tooth.number"
               [treatments]="tooth.treatments!"
               [selection]="selection()"
-              (select)="onSelect($event)"
+              [disabled]="blocked(tooth.number)"
+            (select)="onSelect($event)"
             ></app-tooth>
           }
         </div>
@@ -234,12 +246,14 @@
     </div>
   }
 
+  @if (!readOnly() && !pick()) {
   <div class="flex flex-wrap justify-center gap-2 mt-4">
     @for (group of quickGroups(); track group.label) {
       <button z-button [zType]="isGroupSelected(group.teeth) ? 'default' : 'outline'" (click)="toggleGroup(group.teeth)">
-        <i-tabler [name]="group.icon" class="flex"></i-tabler>
+        <i-tabler [name]="group.icon" class="flex size-4!"></i-tabler>
         {{ group.label }}
       </button>
     }
   </div>
+  }
 </div>

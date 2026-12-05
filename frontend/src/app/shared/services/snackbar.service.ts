@@ -2,7 +2,7 @@ import { inject, Injectable } from "@angular/core";
 import { ZardSonnerService } from "@/shared/components/sonner/sonner.service";
 import { SnackbarTypeEnum } from "../utils/enums/snackbar-type.enum";
 
-/** App notifications, shown as Zard toasts (sonner). Keeps the signature the screens already call. */
+/** App notifications, shown as Zard toasts (sonner). Keeps the signature the screens already call; an identical message is shown once. */
 @Injectable({ providedIn: "root" })
 export class SnackbarService {
   private readonly toast = inject(ZardSonnerService);
@@ -27,7 +27,8 @@ export class SnackbarService {
       [SnackbarTypeEnum.Warning]: this.toast.warning,
       [SnackbarTypeEnum.Info]: this.toast.info,
     }[type];
-    show.call(this.toast, message, { duration });
+    // The same id updates the visible toast instead of stacking a copy (e.g. several requests failing with one message).
+    show.call(this.toast, message, { duration, id: `${type}:${message}` });
   }
 
   closeSnackbar(): void {

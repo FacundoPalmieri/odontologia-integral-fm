@@ -28,11 +28,12 @@ import { lucideX } from "@ng-icons/lucide";
         <app-odontogram
           [odontogram]="data.odontogram"
           [showDateSelector]="false"
+          [readOnly]="!!data.readOnly"
         />
       </div>
     </div>
   `,
 })
 export class OdontogramDialogComponent {
-  readonly data = inject<{ odontogram: OdontogramInterface }>(DIALOG_DATA);
+  readonly data = inject<{ odontogram: OdontogramInterface; readOnly?: boolean }>(DIALOG_DATA);
 }

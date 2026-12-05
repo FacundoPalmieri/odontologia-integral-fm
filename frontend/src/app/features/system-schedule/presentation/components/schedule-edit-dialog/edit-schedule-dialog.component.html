@@ -1,23 +1,16 @@
-<h2 class="dialog-title">Editar Schedule</h2>
+<h2 class="dialog-title">Editar tarea programada</h2>
 <div class="dialog-body">
-  <div class="">
-    <form [formGroup]="scheduleForm" class="mt-1">
-      <z-field class="w-full">
-        <label z-field-label>ID</label>
-        <input z-input  formControlName="id" readonly />
-      </z-field>
+  <form [formGroup]="scheduleForm" class="flex flex-col gap-4">
+    <z-field class="w-full">
+      <label z-field-label>Descripción</label>
+      <input z-input formControlName="label" readonly />
+    </z-field>
 
-      <z-field class="w-full">
-        <label z-field-label>Descripción</label>
-        <input z-input  formControlName="label" readonly />
-      </z-field>
-
-      <z-field class="w-full">
-        <label z-field-label>Cron</label>
-        <textarea z-textarea  formControlName="cron"></textarea>
-      </z-field>
-    </form>
-  </div>
+    <z-field class="w-full">
+      <label z-field-label>Cron</label>
+      <textarea z-textarea formControlName="cron"></textarea>
+    </z-field>
+  </form>
 </div>
 <div class="dialog-footer">
   <button z-button zType="ghost" appDialogClose>Cancelar</button>

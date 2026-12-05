@@ -24,7 +24,7 @@ import { AppPaginator } from "@/shared/components/app-table/app-paginator.compon
             <app-patient-card
               [patient]="patient"
               (viewProfile)="viewProfile.emit($event)"
-              (openConsultation)="openConsultation.emit($event)"
+              (clinicalState)="clinicalState.emit($event)"
             />
           }
         }
@@ -56,7 +56,7 @@ export class PatientsCardsComponent {
   readonly isLoading = input(false);
   readonly skeletonRows = input<unknown[]>([]);
   readonly viewProfile = output<PatientDto>();
-  readonly openConsultation = output<PatientDto>();
+  readonly clinicalState = output<PatientDto>();
 
   private readonly pageIndex = signal(0);
   private readonly pageSize = signal(12);

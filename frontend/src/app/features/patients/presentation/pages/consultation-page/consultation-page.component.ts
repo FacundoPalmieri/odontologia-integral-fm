@@ -10,6 +10,7 @@ import { CardIconTitleComponent } from "../../../../../shared/components/card-ic
 import { PatientService } from "../../../services/patient.service";
 import { PersonDataService } from "../../../../../shared/services/person-data.service";
 import { PatientInterface } from "../../../data/interfaces/patient.interface";
+import { emptyOdontogram } from "../../../utils/empty-odontogram";
 import { OdontogramInterface } from "../../../../odontogram/data/interfaces/odontogram.interface";
 import { FormControl } from "@angular/forms";
 import { ConsultationObservationsPanelComponent } from "../../components/consultation-observations-panel/consultation-observations-panel.component";
@@ -77,6 +78,8 @@ export class ConsultationPageComponent implements OnInit {
   private readonly consultationInstanceService = inject(ConsultationInstanceService);
   private readonly snackbarService = inject(SnackbarService);
 
+  /** Opened from the patient menu: shows the clinical state without finishing or editing anything. */
+  readonly readOnly = this.route.snapshot.data["readonly"] === true;
   readonly consultationId = Number(this.route.snapshot.params["consultationId"]);
 
   // Patient data (populated from API)
@@ -112,36 +115,7 @@ export class ConsultationPageComponent implements OnInit {
   readonly selectedConsultation = signal<MockConsultation | null>(null);
 
   // Odontogram
-  readonly odontogram = signal<OdontogramInterface>({
-    upperTeethLeft: [
-      { number: 18 }, { number: 17 }, { number: 16 }, { number: 15 },
-      { number: 14 }, { number: 13 }, { number: 12 }, { number: 11 },
-    ],
-    upperTeethRight: [
-      { number: 21 }, { number: 22 }, { number: 23 }, { number: 24 },
-      { number: 25 }, { number: 26 }, { number: 27 }, { number: 28 },
-    ],
-    lowerTeethLeft: [
-      { number: 48 }, { number: 47 }, { number: 46 }, { number: 45 },
-      { number: 44 }, { number: 43 }, { number: 42 }, { number: 41 },
-    ],
-    lowerTeethRight: [
-      { number: 31 }, { number: 32 }, { number: 33 }, { number: 34 },
-      { number: 35 }, { number: 36 }, { number: 37 }, { number: 38 },
-    ],
-    temporaryUpperLeft: [
-      { number: 55 }, { number: 54 }, { number: 53 }, { number: 52 }, { number: 51 },
-    ],
-    temporaryUpperRight: [
-      { number: 61 }, { number: 62 }, { number: 63 }, { number: 64 }, { number: 65 },
-    ],
-    temporaryLowerLeft: [
-      { number: 85 }, { number: 84 }, { number: 83 }, { number: 82 }, { number: 81 },
-    ],
-    temporaryLowerRight: [
-      { number: 71 }, { number: 72 }, { number: 73 }, { number: 74 }, { number: 75 },
-    ],
-  });
+  readonly odontogram = signal<OdontogramInterface>(emptyOdontogram());
 
   readonly clinicalContext = signal<ClinicalContextResponse | null>(null);
 
@@ -168,7 +142,7 @@ export class ConsultationPageComponent implements OnInit {
                 ? t.faces.map((f) => selectionLabel({ tooth: tooth.number, face: f as ToothFaceEnum }))
                 : [`T${tooth.number}`];
             return places.flatMap((scopeLabel) =>
-              t.prestations!.map((p) => ({ label: p.label, treatmentLabel: t.label, scopeLabel, price: p.price, steps: p.steps })),
+              t.prestations!.map((p) => ({ label: p.label, treatmentLabel: t.label, scopeLabel, price: p.price, discount: p.discount, steps: p.steps })),
             );
           }),
       ),
@@ -179,7 +153,7 @@ export class ConsultationPageComponent implements OnInit {
     ...this.standalone().map((p, removeIndex) => ({
       label: p.label,
       treatmentLabel: p.treatmentLabel,
-      discountLabel: p.discount?.label,
+      discount: p.discount,
       scopeLabel: p.scope ? scopeLabel(p.scope) : (p.locationLabel ?? p.origin?.label ?? ""),
       price: p.price,
       steps: p.steps,
@@ -234,7 +208,7 @@ export class ConsultationPageComponent implements OnInit {
 
   openAddPrestationDialog() {
     this.dialog
-      .open(AddPrestationDialogComponent, { width: "600px", data: { drafts: draftOrigins(this.odontogram()) } })
+      .open(AddPrestationDialogComponent, { width: "1200px", data: { drafts: draftOrigins(this.odontogram()) } })
       .afterClosed()
       .subscribe((result: StandalonePrestation | undefined) => {
         if (result) this.standalone.update((list) => [...list, result]);
@@ -244,7 +218,7 @@ export class ConsultationPageComponent implements OnInit {
   /** Starts a prestation on a treatment the patient already has. */
   startPrestation(treatment: TreatmentInstanceContext) {
     this.dialog
-      .open(AddPrestationDialogComponent, { width: "600px", data: { drafts: draftOrigins(this.odontogram()), treatment } })
+      .open(AddPrestationDialogComponent, { width: "1200px", data: { drafts: draftOrigins(this.odontogram()), treatment } })
       .afterClosed()
       .subscribe((result: StandalonePrestation | undefined) => {
         if (result) this.standalone.update((list) => [...list, result]);
@@ -265,6 +239,7 @@ export class ConsultationPageComponent implements OnInit {
       maxWidth: "1400px",
       data: {
         odontogram: this.odontogram(),
+        readOnly: this.readOnly,
       },
     });
   }

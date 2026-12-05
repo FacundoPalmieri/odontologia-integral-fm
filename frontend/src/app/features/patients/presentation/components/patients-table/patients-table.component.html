@@ -15,7 +15,7 @@
               <span class="text-muted-foreground truncate text-xs">{{ p.person?.age }} años · {{ p.person?.gender }}</span>
             </div>
             @if (p.medicalHistoryRisk?.length) {
-              <z-badge zType="destructive" class="ml-1">Riesgo clínico</z-badge>
+              <z-badge zType="secondary" class="status-waiting bg-(--status-container) text-(--on-status-container) ml-1">Antecedentes clínicos</z-badge>
             }
           </div>
         </td>
@@ -59,7 +59,9 @@
             <ng-icon name="lucideEllipsis" />
           </button>
           <z-dropdown-menu-content #menu="zDropdownMenuContent" zAlign="end" class="w-44">
-            <z-dropdown-menu-item (click)="viewProfile.emit(p)"><ng-icon name="lucideFileSearch" />Ver ficha</z-dropdown-menu-item>
+            <z-dropdown-menu-item (click)="viewProfile.emit(p)"><ng-icon name="lucideFileSearch" />Ver ficha médica</z-dropdown-menu-item>
+            <z-dropdown-menu-item (click)="clinicalState.emit(p)"><ng-icon name="lucideStethoscope" />Estado clínico</z-dropdown-menu-item>
+            <z-dropdown-menu-item [zDisabled]="true"><ng-icon name="lucidePlus" />Crear consulta express</z-dropdown-menu-item>
           </z-dropdown-menu-content>
         </td>
       </ng-container>

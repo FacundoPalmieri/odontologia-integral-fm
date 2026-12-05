@@ -9,7 +9,7 @@
         <th cdk-header-cell *cdkHeaderCellDef appSortHeader>Paciente</th>
         <td cdk-cell *cdkCellDef="let a">
           <div class="flex items-center gap-3">
-            <z-avatar [zSrc]="''" [zAlt]="a.firstName" [zFallback]="initials(a)" />
+            <z-avatar [zSrc]="avatars.get(a.patientId)" [zAlt]="a.firstName" [zFallback]="initials(a)" />
             <span class="truncate font-medium">{{ a.firstName }} {{ a.lastName }}</span>
           </div>
         </td>

@@ -107,8 +107,8 @@ export class PatientsListComponent implements OnInit, AfterViewInit {
     });
   }
 
-  openConsultation(patient: PatientDto): void {
-    this.router.navigate([`patients/${patient.person.id}/consultation`]);
+  openClinicalState(patient: PatientDto): void {
+    this.router.navigate([`patients/${patient.person.id}/clinical-state`]);
   }
 
   private _loadPatients(): void {

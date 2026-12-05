@@ -1,6 +1,6 @@
 <z-field>
   <label z-field-label>Prótesis de origen</label>
-  <z-select [zValue]="value()" (zValueChange)="value.set($event)" [zCompareWith]="compare" zPlaceholder="Elegí la prótesis">
+  <z-select [zValue]="value()" (zValueChange)="value.set($event)" [zCompareWith]="compare" [zInvalid]="invalid()" zPlaceholder="Elegí la prótesis">
     @for (option of options(); track option.instanceId ?? option.draftId) {
       <z-select-item [zValue]="option">{{ option.label }}</z-select-item>
     }

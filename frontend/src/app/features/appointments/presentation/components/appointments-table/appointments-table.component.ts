@@ -1,8 +1,9 @@
-import { Component, input, ViewChild, AfterViewInit, ChangeDetectionStrategy, effect, output } from "@angular/core";
+import { Component, inject, input, ViewChild, AfterViewInit, ChangeDetectionStrategy, effect, output } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { AppointmentActionsMenuComponent } from "../appointment-actions-menu/appointment-actions-menu.component";
 import { EmptyStateComponent } from "../../../../../shared/components/empty-state/empty-state.component";
 
+import { AvatarService } from "../../../../../shared/services/avatar.service";
 import { APPOINTMENT_STATUS_CLASS } from "../../../utils/appointment-status";
 import { AppPaginator, AppSort, AppTableDataSource } from "@/shared/components/app-table";
 import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
@@ -31,6 +32,7 @@ import { AppTableSkeletonComponent } from "@/shared/components/app-table/app-tab
 })
 export class AppointmentsTableComponent implements AfterViewInit {
   readonly statusClass = APPOINTMENT_STATUS_CLASS;
+  readonly avatars = inject(AvatarService);
   initials = (a: any) => ((a.firstName?.[0] ?? "") + (a.lastName?.[0] ?? "")).toUpperCase();
   readonly appointments = input.required<any[]>();
   readonly isLoading = input(false);
@@ -49,6 +51,7 @@ export class AppointmentsTableComponent implements AfterViewInit {
   constructor() {
     effect(() => {
       this.dataSource.data = this.appointments();
+      this.avatars.load(this.appointments().map((a) => a.patientId));
     });
   }
 

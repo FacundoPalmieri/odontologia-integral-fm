@@ -4,10 +4,10 @@ import { ZardButtonComponent } from "@/shared/components/button/button.component
 import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
 import { ZardDropdownImports } from "@/shared/components/dropdown/dropdown.imports";
 import { NgIcon, provideIcons } from "@ng-icons/core";
-import { lucideEllipsis, lucideFileSearch, lucideMail, lucidePhone, lucideShieldPlus, lucideStethoscope } from "@ng-icons/lucide";
+import { lucideEllipsis, lucideFileSearch, lucideMail, lucidePhone, lucidePlus, lucideShieldPlus, lucideStethoscope } from "@ng-icons/lucide";
 
 @Component({
-  viewProviders: [provideIcons({ lucideEllipsis, lucideFileSearch, lucideMail, lucidePhone, lucideShieldPlus, lucideStethoscope })],
+  viewProviders: [provideIcons({ lucideEllipsis, lucideFileSearch, lucideMail, lucidePhone, lucidePlus, lucideShieldPlus, lucideStethoscope })],
   selector: "app-patient-card",
   templateUrl: "./patient-card.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,5 +23,5 @@ export class PatientCardComponent {
 
   readonly initials = computed(() => ((this.patient().person.firstName?.[0] ?? "") + (this.patient().person.lastName?.[0] ?? "")).toUpperCase());
   readonly viewProfile = output<PatientDto>();
-  readonly openConsultation = output<PatientDto>();
+  readonly clinicalState = output<PatientDto>();
 }

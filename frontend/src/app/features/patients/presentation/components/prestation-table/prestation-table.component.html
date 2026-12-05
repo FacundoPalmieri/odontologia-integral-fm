@@ -1,91 +1,52 @@
 <z-card>
-  <z-card-title class="!flex !flex-row !justify-between p-4">
+  <z-card-header>
     <app-card-icon-title
       [title]="'Prestaciones'"
       [icon]="'bandage'"
       [backgroundColor]="'red'"
     ></app-card-icon-title>
-    <button
-      z-button zType="ghost"
-      class="flex items-center text-sm font-semibold"
-      (click)="addTreatment.emit()"
-    >
-      <div class="flex items-center">
+    <z-card-action>
+      <button z-button zType="ghost" (click)="addTreatment.emit()">
         <ng-icon name="lucidePlus" />
         Añadir prestación
-      </div>
-    </button>
-  </z-card-title>
+      </button>
+    </z-card-action>
+  </z-card-header>
 
   <z-card-content>
     @if (rows().length === 0) {
       <app-empty-state [message]="'No se encontraron prestaciones registradas'"></app-empty-state>
     } @else {
-      <!-- Table -->
-      <div class="overflow-x-auto">
-        <table cdk-table  multiTemplateDataRows [dataSource]="rows()" class="w-full">
-          <!-- Name -->
-          <ng-container cdkColumnDef="name">
-            <th cdk-header-cell   *cdkHeaderCellDef class="font-semibold">Nombre</th>
-            <td cdk-cell   *cdkCellDef="let row">
-              {{ row.label }}
-              @if (row.discountLabel) {
-                <z-badge zType="secondary" class="ml-2">{{ row.discountLabel }}</z-badge>
+      <div class="flex flex-col gap-4 p-4">
+        @for (row of rows(); track $index) {
+          <div class="flex flex-col gap-1">
+            <div class="flex flex-wrap items-center gap-x-3">
+              <span class="font-medium">{{ row.label }}</span>
+              @if (row.discount?.label) {
+                <z-badge zType="secondary">{{ row.discount?.label }}</z-badge>
               }
-            </td>
-          </ng-container>
-
-          <!-- Treatment -->
-          <ng-container cdkColumnDef="treatment">
-            <th cdk-header-cell   *cdkHeaderCellDef class="font-semibold">Tratamiento</th>
-            <td cdk-cell   *cdkCellDef="let row">{{ row.treatmentLabel ?? "—" }}</td>
-          </ng-container>
-
-          <!-- Location -->
-          <ng-container cdkColumnDef="scope">
-            <th cdk-header-cell   *cdkHeaderCellDef class="font-semibold">Ubicación</th>
-            <td cdk-cell   *cdkCellDef="let row">{{ row.scopeLabel || "—" }}</td>
-          </ng-container>
-
-          <!-- Current Price -->
-          <ng-container cdkColumnDef="price">
-            <th cdk-header-cell   *cdkHeaderCellDef class="text-right font-semibold">Precio</th>
-            <td cdk-cell   *cdkCellDef="let row" class="text-right font-semibold">
-              $<span [appCurrencyFormat]="row.price"></span>
-            </td>
-          </ng-container>
-
-          <!-- Remove -->
-          <ng-container cdkColumnDef="actions">
-            <th cdk-header-cell   *cdkHeaderCellDef></th>
-            <td cdk-cell   *cdkCellDef="let row">
+              <span class="text-sm text-muted-foreground">
+                {{ details(row) }}
+              </span>
+              <span class="font-semibold"><app-discounted-price [price]="row.price" [discount]="row.discount" /></span>
               @if (row.removeIndex !== undefined) {
-                <button z-button zType="ghost" zSize="icon" zTooltip="Quitar" (click)="remove.emit(row.removeIndex)">
+                <button z-button zType="ghost" zSize="icon-sm" zTooltip="Quitar" aria-label="Quitar" (click)="remove.emit(row.removeIndex)">
                   <ng-icon name="lucideCircleX" class="text-error" />
                 </button>
               }
-            </td>
-          </ng-container>
+            </div>
 
-          <!-- Steps (detail row under each prestation) -->
-          <ng-container cdkColumnDef="steps">
-            <td cdk-cell   *cdkCellDef="let row" [attr.colspan]="displayedColumns.length" class="!pt-0">
-              <div class="flex flex-wrap gap-1">
-                @for (step of row.steps; track step.stepId) {
-                  <z-badge zType="secondary">{{ step.label }} · {{ statusLabel(step.status) }}</z-badge>
-                }
-              </div>
-            </td>
-          </ng-container>
-
-          <tr cdk-header-row   *cdkHeaderRowDef="displayedColumns"></tr>
-          <tr cdk-row 
-            
-            *cdkRowDef="let row; columns: displayedColumns"
-            class="hover:bg-surface-container-low  transition-colors [&>td]:!border-b-0"
-          ></tr>
-          <tr cdk-row   *cdkRowDef="let row; columns: ['steps']"></tr>
-        </table>
+            <div class="tree-children">
+              @for (step of row.steps; track step.stepId) {
+                <div class="flex min-h-8 items-center gap-3 text-sm">
+                  <span class="size-2 shrink-0 rounded-full" [class]="stepDot(step.status)"></span>
+                  <span class="inline-block first-letter:uppercase">{{ step.label }}</span>
+                  <span class="text-muted-foreground">{{ statusLabel(step.status) }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
       </div>
     }
   </z-card-content>

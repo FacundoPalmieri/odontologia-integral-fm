@@ -18,14 +18,14 @@
 
   @if (canRead) {
     @if (viewMode() === "table") {
-      <app-patients-table [patients]="filteredPatients()" [isLoading]="store.isLoading()" (viewProfile)="viewProfile($event)" />
+      <app-patients-table [patients]="filteredPatients()" [isLoading]="store.isLoading()" (viewProfile)="viewProfile($event)" (clinicalState)="openClinicalState($event)" />
     } @else {
       <app-patients-cards
         [patients]="filteredPatients()"
         [isLoading]="store.isLoading()"
         [skeletonRows]="cardsSkeletonRows"
         (viewProfile)="viewProfile($event)"
-        (openConsultation)="openConsultation($event)"
+        (clinicalState)="openClinicalState($event)"
       />
     }
   } @else {

@@ -1,6 +1,6 @@
 import { ZardBadgeComponent } from "@/shared/components/badge/badge.component";
 import { ZardTabsImports } from "@/shared/components/tabs/tabs.imports";
-import { Component, computed, inject, Input, OnChanges, output, signal, SimpleChanges } from "@angular/core";
+import { Component, computed, inject, input, Input, model, OnChanges, output, signal, SimpleChanges } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { AddTreatmentDialogComponent } from "../../components/add-treatment-dialog/add-treatment-dialog.component";
@@ -141,6 +141,8 @@ export class OdontogramComponent implements OnChanges {
 
   @Input() odontogram: OdontogramInterface = this.baseOdontogram;
   @Input() showDateSelector: boolean = false;
+  /** View only: teeth and faces cannot be selected, so no treatment can be added. */
+  readonly readOnly = input(false);
   treatmentEnum = TreatmentEnum;
 
   private readonly dialog = inject(DialogService);
@@ -153,7 +155,12 @@ export class OdontogramComponent implements OnChanges {
   readonly viewIndex = computed(() => this.viewItems.findIndex((v) => v.value === this.view()));
   readonly showPermanent = computed(() => this.view() !== "temporary");
   readonly showTemporary = computed(() => this.view() !== "permanent");
-  readonly selection = signal<SelectionItem[]>([]);
+  /** Picked teeth/faces; two-way so a parent can read it. */
+  readonly selection = model<SelectionItem[]>([]);
+  /** Picker mode (no treatments): `tooth` takes whole teeth, `face` takes a single face. Hides Confirm and the group shortcuts. */
+  readonly pick = input<"tooth" | "face" | null>(null);
+  /** Picker mode: most teeth that can be picked (null = no limit). */
+  readonly maxSelection = input<number | null>(null);
   /** Emits the odontogram after treatments were added (the teeth are updated in place). */
   readonly changed = output<OdontogramInterface>();
 
@@ -331,14 +338,27 @@ export class OdontogramComponent implements OnChanges {
     return Object.values(this.odontogram).flat() as ToothInterface[];
   }
 
+  /** Picker at its limit: the teeth not picked cannot take more. */
+  blocked(tooth: number): boolean {
+    const max = this.maxSelection();
+    return max !== null && this.pick() === "tooth" && this.selection().length >= max && !this.selection().some((s) => s.tooth === tooth);
+  }
+
   onSelect(item: SelectionItem) {
-    this.selection.update((list) =>
-      list.some((s) => sameItem(s, item)) ? list.filter((s) => !sameItem(s, item)) : [...list, item],
-    );
+    if (this.readOnly()) return;
+    const pick = this.pick();
+    if (pick && !!item.face !== (pick === "face")) return;
+    this.selection.update((list) => {
+      if (list.some((s) => sameItem(s, item))) return list.filter((s) => !sameItem(s, item));
+      if (pick === "face") return [item];
+      const max = this.maxSelection();
+      return max !== null && list.length >= max ? list : [...list, item];
+    });
   }
 
   /** Adds every tooth of the group as a whole tooth, or removes them when they were all selected. */
   toggleGroup(teeth: number[]) {
+    if (this.readOnly()) return;
     const all = this.isGroupSelected(teeth);
     this.selection.update((list) => [
       ...list.filter((s) => !(teeth.includes(s.tooth) && !s.face && all)),

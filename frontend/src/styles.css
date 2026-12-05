@@ -254,7 +254,7 @@ th[data-sort="desc"]::after {
   @apply flex items-center gap-2 px-2 text-lg font-semibold;
 }
 @utility dialog-body {
-  @apply flex-1 overflow-y-auto px-2;
+  @apply flex-1 overflow-y-auto px-2 py-1;
 }
 @utility dialog-footer {
   @apply flex justify-end gap-2 border-t px-2 pt-4;
@@ -279,6 +279,11 @@ th[data-sort="desc"]::after {
 /* Segmented view switcher: a `z-tab-group` with label-only tabs (odontogram views, calendar views). */
 @utility segmented-tabs {
   @apply shrink-0 [&_nav]:bg-card [&_nav]:border [&_[data-slot=tab-indicator]]:bg-primary [&_[data-active]]:text-primary-foreground [&_[data-active]:hover]:text-primary-foreground;
+}
+
+/* Children of a tree row (e.g. the steps of a prestation): indented under a vertical guide line. */
+@utility tree-children {
+  @apply ml-2 flex flex-col border-l pl-4;
 }
 
 /* Small uppercase caption that titles a block of read-only details. */

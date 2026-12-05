@@ -10,8 +10,6 @@ import { rxMethod } from "@ngrx/signals/rxjs-interop";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import { catchError, of, pipe, switchMap, tap } from "rxjs";
 import { PersonDataService } from "../../../../shared/services/person-data.service";
-import { SnackbarService } from "../../../../shared/services/snackbar.service";
-import { SnackbarTypeEnum } from "../../../../shared/utils/enums/snackbar-type.enum";
 import { PatientDto } from "../dtos/patient.dto";
 import {
   initialPatientListState,
@@ -40,7 +38,6 @@ export const PatientListStore = signalStore(
       store,
       patientService = inject(PatientService),
       personDataService = inject(PersonDataService),
-      snackbarService = inject(SnackbarService),
       destroyRef = inject(DestroyRef),
     ) => ({
       updateSort(sortBy: string, direction: string): void {
@@ -99,13 +96,6 @@ export const PatientListStore = signalStore(
                 console.error(
                   "[PatientListStore] Failed to load patients:",
                   err,
-                );
-                snackbarService.openSnackbar(
-                  "Error al cargar pacientes.",
-                  6000,
-                  "center",
-                  "top",
-                  SnackbarTypeEnum.Error,
                 );
                 patchState(store, {
                   isLoading: false,
