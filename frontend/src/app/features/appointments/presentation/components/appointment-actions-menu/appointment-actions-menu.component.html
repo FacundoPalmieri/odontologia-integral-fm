@@ -38,7 +38,7 @@
   }
   <button z-dropdown-menu-item (click)="viewMedicalHistory()">
     <div
-      class="flex items-center gap-2 text-muted-foreground"
+      class="flex items-center gap-2 text-primary"
     >
       <ng-icon name="lucideFileSearch" />
       <span>Ver ficha médica</span>
@@ -47,7 +47,7 @@
   @if (appointment().status === 'Agendado' || appointment().status === 'Cancelada') {
     <button z-dropdown-menu-item (click)="rescheduleAppointment()">
       <div
-        class="flex items-center gap-2 text-muted-foreground"
+        class="flex items-center gap-2 text-primary"
       >
         <ng-icon name="lucideCalendarClock" />
         <span>Reprogramar</span>
@@ -57,7 +57,7 @@
   @if (appointment().status === 'En consulta') {
     <button z-dropdown-menu-item (click)="rollbackStatus('WAITING_ROOM')">
       <div
-        class="flex items-center gap-2 text-muted-foreground"
+        class="flex items-center gap-2 text-primary"
       >
         <ng-icon name="lucideRefreshCw" />
         <span>Volver a En espera</span>
@@ -67,7 +67,7 @@
   @if (appointment().status === 'Pendiente de pago') {
     <button z-dropdown-menu-item (click)="rollbackStatus('IN_CONSULTATION')">
       <div
-        class="flex items-center gap-2 text-muted-foreground"
+        class="flex items-center gap-2 text-primary"
       >
         <ng-icon name="lucideRefreshCw" />
         <span>Volver a En consulta</span>
