@@ -507,14 +507,14 @@
                           }
                         </z-select></div>@if (patientForm.get("healthPlan")?.value) {
                           <button
-                            z-button zType="ghost" zSize="icon"
+                            z-button zType="ghost-destructive" zSize="icon"
                             type="button"
                             (click)="
                               patientForm.get('healthPlan')?.setValue(null)
                             "
                             aria-label="Borrar prepaga"
                           >
-                            <ng-icon class="text-error" name="lucideCircleX" />
+                            <ng-icon name="lucideCircleX" />
                           </button>
                         }</div>
                       </z-field>

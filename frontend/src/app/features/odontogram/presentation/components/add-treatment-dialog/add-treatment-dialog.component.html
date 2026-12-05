@@ -134,12 +134,12 @@
           <td cdk-cell   *cdkCellDef="let element">
             @if (!element.treatment.instanceId) {
               <button
-                z-button zType="ghost" zSize="icon"
+                z-button zType="ghost-destructive" zSize="icon"
                 zTooltip="Eliminar"
                 zPosition="left"
                 (click)="removeTreatment(element.tooth, element.index)"
               >
-                <i-tabler class="text-error" name="xbox-x"></i-tabler>
+                <i-tabler name="xbox-x"></i-tabler>
               </button>
             }
           </td>

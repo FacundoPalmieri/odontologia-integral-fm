@@ -30,8 +30,8 @@
               </span>
               <span class="font-semibold"><app-discounted-price [price]="row.price" [discount]="row.discount" /></span>
               @if (row.removeIndex !== undefined) {
-                <button z-button zType="ghost" zSize="icon-sm" zTooltip="Quitar" aria-label="Quitar" (click)="remove.emit(row.removeIndex)">
-                  <ng-icon name="lucideCircleX" class="text-error" />
+                <button z-button zType="ghost-destructive" zSize="icon-sm" zTooltip="Quitar" aria-label="Quitar" (click)="remove.emit(row.removeIndex)">
+                  <ng-icon name="lucideCircleX" />
                 </button>
               }
             </div>

@@ -12,6 +12,7 @@ import { ViewportRuler } from '@angular/cdk/scrolling';
 import { isPlatformBrowser } from '@angular/common';
 import {
   afterNextRender,
+  afterRenderEffect,
   booleanAttribute,
   ChangeDetectionStrategy,
   Component,
@@ -65,6 +66,7 @@ type OnTouchedType = () => void;
 type OnChangeType = (value: unknown) => void;
 
 const COMPACT_MODE_WIDTH_THRESHOLD = 100;
+const COUNTER_WIDTH = 44; // room kept for the `+N` chip in `zFit` mode
 const MAX_CONTENT_HEIGHT = 384; // max-h-96 equivalent
 const VIEWPORT_MARGIN = 8;
 let nextSelectId = 0;
@@ -91,10 +93,10 @@ let nextSelectId = 0;
       (click)="toggle()"
       (focus)="onFocus()"
     >
-      <span data-slot="select-value" [class]="valueClasses()">
-        @for (label of selectedLabels(); track $index) {
+      <span #valueEl data-slot="select-value" [class]="valueClasses()">
+        @for (label of shownLabels(); track $index) {
           @if (zMultiple()) {
-            <z-badge zType="secondary" class="max-w-full shrink">
+            <z-badge zType="secondary" [class]="zFit() ? 'shrink-0' : 'max-w-full shrink'">
               <span class="truncate">{{ label }}</span>
             </z-badge>
           } @else {
@@ -207,6 +209,10 @@ export class ZardSelectComponent implements ControlValueAccessor, OnDestroy {
   private readonly directionality = inject(Directionality, { optional: true });
 
   readonly dropdownTemplate = viewChild.required<TemplateRef<void>>('dropdownTemplate');
+  private readonly valueEl = viewChild<ElementRef<HTMLElement>>('valueEl');
+  /** Chips that fit in `zFit` mode; `null` while measuring (all of them are rendered). */
+  private readonly fitCount = signal<number | null>(null);
+  private measuredFor?: string[];
   readonly optionsViewport = viewChild<ElementRef<HTMLElement>>('optionsViewport');
   readonly selectGroups = contentChildren(ZardSelectGroupComponent, { descendants: true });
   readonly selectItems = contentChildren(ZardSelectItemComponent, { descendants: true });
@@ -222,6 +228,8 @@ export class ZardSelectComponent implements ControlValueAccessor, OnDestroy {
   readonly zLabel = input<string>('');
   readonly zMaxLabelCount = input(1, { transform: numberAttribute });
   readonly zMultiple = input(false, { transform: booleanAttribute });
+  /** Multiple only: one line (the trigger keeps its height) with as many chips as fit, and `+N` for the rest. */
+  readonly zFit = input(false, { transform: booleanAttribute });
   /** Equality between a form value and an option's value (default: identity). Needed when values are objects loaded separately. */
   readonly zCompareWith = input<(a: any, b: any) => boolean>(Object.is);
   readonly zPlaceholder = input<string>('Seleccionar');
@@ -248,6 +256,39 @@ export class ZardSelectComponent implements ControlValueAccessor, OnDestroy {
   private scrollDirection: -1 | 1 | null = null;
 
   constructor() {
+    // Measures with every chip rendered, then keeps the ones that fit (leaving room for the `+N` chip).
+    // It reads the labels here, after render: in a plain effect the option items would not have their inputs yet.
+    afterRenderEffect(() => {
+      const el = this.valueEl()?.nativeElement;
+      if (!this.zFit() || !el) return;
+      const labels = this.selectedLabels();
+      const fit = this.fitCount();
+      if (labels !== this.measuredFor) {
+        this.measuredFor = labels;
+        if (fit !== null) return this.fitCount.set(null);
+      }
+      if (fit !== null) return;
+      const left = el.getBoundingClientRect().left;
+      const rights = Array.from(el.querySelectorAll('z-badge'), chip => chip.getBoundingClientRect().right - left);
+      const room = el.clientWidth;
+      this.fitCount.set(
+        !rights.length || rights.at(-1)! <= room ? rights.length : Math.max(1, rights.filter(right => right + COUNTER_WIDTH <= room).length),
+      );
+    });
+    afterNextRender(() => {
+      const el = this.valueEl()?.nativeElement;
+      if (!el || typeof ResizeObserver === 'undefined') return;
+      let width = el.clientWidth;
+      const observer = new ResizeObserver(() => {
+        if (el.clientWidth !== width) {
+          width = el.clientWidth;
+          this.fitCount.set(null);
+        }
+      });
+      observer.observe(el);
+      this.destroyRef.onDestroy(() => observer.disconnect());
+    });
+
     effect(() => {
       if (this.disabledState() && this.isOpen()) {
         this.close(false);
@@ -297,6 +338,13 @@ export class ZardSelectComponent implements ControlValueAccessor, OnDestroy {
     return this.provideLabelForSingleSelectMode(selectedValue);
   });
 
+  /** What the trigger draws: the labels, or in `zFit` mode only the ones that fit followed by `+N`. */
+  protected readonly shownLabels = computed(() => {
+    const labels = this.selectedLabels();
+    const fit = this.fitCount();
+    return this.zFit() && fit !== null && fit < labels.length ? [...labels.slice(0, fit), `+${labels.length - fit}`] : labels;
+  });
+
   protected readonly triggerAriaLabel = computed(() => this.selectedLabels().join(', ') || this.zPlaceholder());
 
   private onChange: OnChangeType = (_value: unknown) => {
@@ -320,7 +368,7 @@ export class ZardSelectComponent implements ControlValueAccessor, OnDestroy {
   protected readonly valueClasses = computed(() =>
     mergeClasses(
       'flex min-w-0 flex-1 items-center',
-      this.zMultiple() ? 'flex-wrap overflow-visible' : 'overflow-hidden',
+      this.zMultiple() && !this.zFit() ? 'flex-wrap overflow-visible' : 'gap-1 overflow-hidden',
     ),
   );
 
@@ -329,7 +377,7 @@ export class ZardSelectComponent implements ControlValueAccessor, OnDestroy {
     // `data-[size=…]:h-*`, which a plain `h-auto` does not replace.
     mergeClasses(
       selectTriggerVariants({}),
-      this.zMultiple() && 'h-auto py-1 data-[size=default]:h-auto data-[size=sm]:h-auto',
+      this.zMultiple() && !this.zFit() && 'h-auto py-1 data-[size=default]:h-auto data-[size=sm]:h-auto',
     ),
   );
 
@@ -611,7 +659,7 @@ export class ZardSelectComponent implements ControlValueAccessor, OnDestroy {
   }
 
   private provideLabelsForMultiselectMode(selectedValue: unknown[]): string[] {
-    const labelsToShowCount = selectedValue.length - this.zMaxLabelCount();
+    const labelsToShowCount = this.zFit() ? 0 : selectedValue.length - this.zMaxLabelCount();
     const labels = [];
     let index = 0;
     for (const value of selectedValue) {

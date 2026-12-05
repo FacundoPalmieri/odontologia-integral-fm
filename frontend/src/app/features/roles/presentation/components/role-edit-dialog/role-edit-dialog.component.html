@@ -3,25 +3,15 @@
   <span>Editar rol</span>
 </h2>
 <form [formGroup]="roleForm" class="flex flex-col gap-4 px-2">
-  <div class="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-[6rem_1fr_1fr]">
-    <z-field>
-      <label z-field-label>ID</label>
-      <input z-input formControlName="id" />
-    </z-field>
-    <z-field>
-      <label z-field-label>Nombre</label>
-      <input z-input formControlName="name" />
-    </z-field>
-    <z-field>
-      <label z-field-label>Alias</label>
-      <input z-input formControlName="label" />
-    </z-field>
-  </div>
+  <z-field>
+    <label z-field-label>Nombre</label>
+    <input z-input formControlName="label" />
+  </z-field>
 
   <div formArrayName="permissionsList" class="flex flex-col gap-3 border-t pt-4">
     <h3 class="text-sm font-semibold">Permisos</h3>
     @for (permission of permissionsList.controls; track $index) {
-      <div [formGroupName]="$index" class="grid grid-cols-[1fr_auto] items-end gap-x-3 gap-y-3 sm:grid-cols-[1fr_1.4fr_auto]">
+      <div [formGroupName]="$index" class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto]">
         <z-field>
           <label z-field-label [class.sr-only]="$index > 0">Permiso</label>
           <z-select [zCompareWith]="compare" name="permissionSelect" formControlName="permission">
@@ -33,15 +23,15 @@
 
         <z-field class="order-last col-span-2 sm:order-none sm:col-span-1">
           <label z-field-label [class.sr-only]="$index > 0">Acciones</label>
-          <z-select [zCompareWith]="compare" name="actionSelect" formControlName="actions" zMultiple>
+          <z-select [zCompareWith]="compare" name="actionSelect" formControlName="actions" zMultiple zFit>
             @for (action of actions(); track $index) {
               <z-select-item [zValue]="action">{{ action.label }}</z-select-item>
             }
           </z-select>
         </z-field>
 
-        <button type="button" z-button zType="ghost" zSize="icon" aria-label="Eliminar permiso" (click)="removePermission($index)">
-          <ng-icon class="text-destructive" name="lucideCircleX" />
+        <button type="button" z-button zType="ghost-destructive" zSize="icon" aria-label="Eliminar permiso" (click)="removePermission($index)">
+          <ng-icon name="lucideCircleX" />
         </button>
       </div>
     }
