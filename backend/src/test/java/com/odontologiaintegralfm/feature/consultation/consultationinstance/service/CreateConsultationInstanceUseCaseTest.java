@@ -8,7 +8,7 @@ import com.odontologiaintegralfm.feature.consultation.prestation.model.Prestatio
 import com.odontologiaintegralfm.feature.consultation.prestation.service.PrestationStepService;
 import com.odontologiaintegralfm.feature.consultation.prestation.service.PrestationTypePriceService;
 import com.odontologiaintegralfm.feature.consultation.prestation.service.PrestationTypeService;
-import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.StepItemRequestDTO;
+import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.StepCreateRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.promotion.model.Promotion;
 import com.odontologiaintegralfm.feature.consultation.promotion.enums.DiscountType;
 import com.odontologiaintegralfm.feature.consultation.promotion.service.PromotionQueryService;
@@ -23,7 +23,7 @@ import com.odontologiaintegralfm.feature.consultation.consultation.service.Consu
 import com.odontologiaintegralfm.feature.consultation.consultationinstance.dto.ConsultationInstanceCreateRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.consultationinstance.model.ConsultationInstance;
 import com.odontologiaintegralfm.feature.consultation.consultationinstance.repository.IConsultationInstanceRepository;
-import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.PrestationInstanceItemRequestDTO;
+import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.PrestationInstanceCreateRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.enums.PrestationInstanceStatus;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.enums.PrestationStepStatus;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.model.PrestationInstance;
@@ -40,7 +40,7 @@ import com.odontologiaintegralfm.feature.consultation.scope.mapper.ScopeMapper;
 import com.odontologiaintegralfm.feature.consultation.scope.mapper.ScopeMapperImpl;
 import com.odontologiaintegralfm.feature.consultation.scope.model.Scope;
 import com.odontologiaintegralfm.feature.consultation.scope.service.ScopeDomainService;
-import com.odontologiaintegralfm.feature.consultation.treatmentinstance.dto.TreatmentInstanceItemRequestDTO;
+import com.odontologiaintegralfm.feature.consultation.treatmentinstance.dto.TreatmentInstanceCreateRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.treatmentinstance.dto.TreatmentInstanceRefDTO;
 import com.odontologiaintegralfm.feature.consultation.treatmentinstance.model.TreatmentInstance;
 import com.odontologiaintegralfm.feature.consultation.treatmentinstance.model.TreatmentInstanceHistory;
@@ -356,7 +356,7 @@ class CreateConsultationInstanceUseCaseTest {
     void execute_prestationIdBelongsToOtherPatient_throwsNotFoundException() {
         when(prestationInstanceQueryService.findByIdAndPatientId(812L, PATIENT_ID)).thenThrow(notFound());
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
+                List.of(existingPrestation(812L, new StepCreateRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isInstanceOf(NotFoundException.class);
 
@@ -366,7 +366,7 @@ class CreateConsultationInstanceUseCaseTest {
 
     /**
      * CASO: El step 9 existe y es del mismo paciente, pero pertenece a otra prestación que la 812.
-     * Regla: D-60 — un StepItemRequestDTO.id tiene que pertenecer a la PrestationInstance de su mismo ítem.
+     * Regla: D-60 — un StepCreateRequestDTO.id tiene que pertenecer a la PrestationInstance de su mismo ítem.
      * Validación: NotFoundException; applyStatus nunca se llama y no se escribe historial de step.
      */
     @Test
@@ -375,7 +375,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(prestationInstanceQueryService.findByIdAndPatientId(812L, PATIENT_ID)).thenReturn(prestation812);
         when(prestationStepInstanceQueryService.findByIdAndPrestationInstanceId(9L, 812L)).thenThrow(notFound());
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
+                List.of(existingPrestation(812L, new StepCreateRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isInstanceOf(NotFoundException.class);
 
@@ -396,8 +396,8 @@ class CreateConsultationInstanceUseCaseTest {
         ConflictException conflict = conflict("exception.prestationInstanceDomainService.validatePrestationUnique.user");
         doThrow(conflict).when(prestationInstanceDomainService).validatePrestationUnique(anyList());
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
-                newPrestation(TYPE_ID, null, scope(Tooth.T24), null, null, new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
-                newPrestation(4L, null, scope(Tooth.T24), null, null, new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                newPrestation(TYPE_ID, null, scope(Tooth.T24), null, null, new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
+                newPrestation(4L, null, scope(Tooth.T24), null, null, new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isSameAs(conflict);
 
@@ -452,7 +452,7 @@ class CreateConsultationInstanceUseCaseTest {
         doThrow(forbidden).when(dentistSpecialtyDomainService)
                 .validateAllowed(dentist, typeSpecialties, "Ortodoncia");
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
-                newPrestation(TYPE_ID, null, scope(Tooth.T16), null, null, new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                newPrestation(TYPE_ID, null, scope(Tooth.T16), null, null, new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isSameAs(forbidden);
 
@@ -534,8 +534,8 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.FINISHED),
-                        new StepItemRequestDTO(null, STEP_2, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.FINISHED),
+                        new StepCreateRequestDTO(null, STEP_2, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -609,7 +609,7 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -664,8 +664,8 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.FINISHED),
-                        new StepItemRequestDTO(null, STEP_2, PrestationStepStatus.FINISHED))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.FINISHED),
+                        new StepCreateRequestDTO(null, STEP_2, PrestationStepStatus.FINISHED))));
 
         useCase.execute(dto);
 
@@ -694,7 +694,7 @@ class CreateConsultationInstanceUseCaseTest {
                 List.of(newTreatment(null, scope(Tooth.T26), 5L, TreatmentConditionType.REQUIRED),
                         newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -725,7 +725,7 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -748,7 +748,7 @@ class CreateConsultationInstanceUseCaseTest {
     void execute_tempIdWithoutMatch_throwsBadRequestException() {
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
                 newPrestation(TYPE_ID, ref("tmp-9"), null, null, null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isInstanceOf(BadRequestException.class);
 
@@ -768,7 +768,7 @@ class CreateConsultationInstanceUseCaseTest {
         doThrow(conflict).when(treatmentInstanceDomainService).validateReferenceNotTerminal(finished);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
                 newPrestation(TYPE_ID, refId(145L), null, null, null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isSameAs(conflict);
 
@@ -790,7 +790,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(prestationInstanceQueryService.findByIdAndPatientId(812L, PATIENT_ID)).thenReturn(prestation);
         when(prestationStepInstanceQueryService.findByIdAndPrestationInstanceId(9L, 812L)).thenReturn(step);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
+                List.of(existingPrestation(812L, new StepCreateRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
 
         useCase.execute(dto);
 
@@ -818,7 +818,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(prestationInstanceRepository.findByTreatmentInstanceId(100L)).thenReturn(List.of(prestation));
         when(treatmentInstanceDomainService.calculateTreatmentCondition(anyList())).thenReturn(TreatmentConditionType.FINISHED);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
+                List.of(existingPrestation(812L, new StepCreateRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
 
         useCase.execute(dto);
 
@@ -840,7 +840,7 @@ class CreateConsultationInstanceUseCaseTest {
         stubExistingStepAdvance(prestation, 9L, PrestationStepStatus.IN_PROGRESS);
         when(prestationInstanceRepository.findByTreatmentInstanceId(100L)).thenReturn(List.of(prestation));
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
+                List.of(existingPrestation(812L, new StepCreateRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
 
         useCase.execute(dto);
 
@@ -874,7 +874,7 @@ class CreateConsultationInstanceUseCaseTest {
                     : TreatmentConditionType.REPLACED;
         });
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.REPLACED))));
+                List.of(existingPrestation(812L, new StepCreateRequestDTO(9L, null, PrestationStepStatus.REPLACED))));
 
         useCase.execute(dto);
 
@@ -923,9 +923,9 @@ class CreateConsultationInstanceUseCaseTest {
         when(treatmentInstanceDomainService.calculateTreatmentCondition(anyList())).thenAnswer(inv ->
                 containsNewPrestation(inv.getArgument(0)) ? TreatmentConditionType.IN_PROGRESS : TreatmentConditionType.REPLACED);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
-                existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.REPLACED)),
+                existingPrestation(812L, new StepCreateRequestDTO(9L, null, PrestationStepStatus.REPLACED)),
                 newPrestation(4L, refId(100L), null, null, null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -997,10 +997,10 @@ class CreateConsultationInstanceUseCaseTest {
                         newTreatment("tmp-2", scope(Tooth.T11), 5L, null),
                         newTreatment("tmp-3", scope(Tooth.T11), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-2"), null, null, null,
-                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.FINISHED),
-                                new StepItemRequestDTO(null, STEP_2, PrestationStepStatus.FINISHED)),
+                                new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.FINISHED),
+                                new StepCreateRequestDTO(null, STEP_2, PrestationStepStatus.FINISHED)),
                         newPrestation(4L, ref("tmp-3"), null, ref("tmp-1"), null,
-                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                                new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1054,7 +1054,7 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1087,12 +1087,12 @@ class CreateConsultationInstanceUseCaseTest {
                         newTreatment("tmp-2", scope(Tooth.T17), 5L, null),
                         newTreatment("tmp-3", scope(Tooth.T18), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
-                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.FINISHED),
-                                new StepItemRequestDTO(null, STEP_2, PrestationStepStatus.FINISHED)),
+                                new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.FINISHED),
+                                new StepCreateRequestDTO(null, STEP_2, PrestationStepStatus.FINISHED)),
                         newPrestation(4L, ref("tmp-2"), null, ref("tmp-1"), null,
-                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
+                                new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
                         newPrestation(4L, ref("tmp-3"), null, ref("tmp-1"), null,
-                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                                new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1172,7 +1172,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(promotionQueryService.findById(9L)).thenReturn(promotion);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
                 newPrestation(TYPE_ID, null, scope(Tooth.T16), null, 9L,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1208,7 +1208,7 @@ class CreateConsultationInstanceUseCaseTest {
             return received.contains(prestationB) ? TreatmentConditionType.IN_PROGRESS : TreatmentConditionType.REPLACED;
         });
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.REPLACED))));
+                List.of(existingPrestation(812L, new StepCreateRequestDTO(9L, null, PrestationStepStatus.REPLACED))));
 
         useCase.execute(dto);
 
@@ -1234,7 +1234,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(treatmentInstanceQueryService.findByIdAndPatientId(145L, PATIENT_ID)).thenThrow(notFound());
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
                 newPrestation(TYPE_ID, refId(145L), null, null, null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isInstanceOf(NotFoundException.class);
 
@@ -1251,7 +1251,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(treatmentInstanceQueryService.findByIdAndPatientId(145L, PATIENT_ID)).thenThrow(notFound());
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
                 newPrestation(TYPE_ID, null, null, refId(145L), null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isInstanceOf(NotFoundException.class);
 
@@ -1267,7 +1267,7 @@ class CreateConsultationInstanceUseCaseTest {
     void execute_originTempIdWithoutMatch_throwsBadRequestException() {
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
                 newPrestation(TYPE_ID, null, null, ref("tmp-9"), null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isInstanceOf(BadRequestException.class);
 
@@ -1296,9 +1296,9 @@ class CreateConsultationInstanceUseCaseTest {
         });
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
-                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.REPLACED)),
+                List.of(existingPrestation(812L, new StepCreateRequestDTO(9L, null, PrestationStepStatus.REPLACED)),
                         newPrestation(TYPE_ID, null, scope(Tooth.T24), null, null,
-                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                                new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1326,9 +1326,9 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, null, scope(Tooth.T24), null, null,
-                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
+                                new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
                         newPrestation(4L, ref("tmp-1"), null, null, null,
-                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                                new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1354,7 +1354,7 @@ class CreateConsultationInstanceUseCaseTest {
                 List.of(newTreatment("tmp-1", scope(Tooth.T12, Tooth.T13, Tooth.T14), 5L, TreatmentConditionType.PREEXISTING),
                         newTreatment("tmp-2", scope(Tooth.T11), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-2"), null, ref("tmp-1"), null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1382,9 +1382,9 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
-                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
+                                new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
                         newPrestation(4L, ref("tmp-1"), null, null, null,
-                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                                new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         assertThatCode(() -> useCase.execute(dto)).doesNotThrowAnyException();
 
@@ -1407,7 +1407,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(prestationInstanceQueryService.findByIdAndPatientId(812L, PATIENT_ID)).thenReturn(prestation);
         when(prestationStepService.findById(999L)).thenThrow(notFound());
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemRequestDTO(null, 999L, PrestationStepStatus.IN_PROGRESS))));
+                List.of(existingPrestation(812L, new StepCreateRequestDTO(null, 999L, PrestationStepStatus.IN_PROGRESS))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isInstanceOf(NotFoundException.class);
 
@@ -1425,7 +1425,7 @@ class CreateConsultationInstanceUseCaseTest {
     void execute_nullTreatmentInstanceOrPrestationList_isTreatedAsEmpty() {
         ConsultationInstanceCreateRequestDTO withoutTreatments = request(null,
                 List.of(newPrestation(TYPE_ID, null, scope(Tooth.T24), null, null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
         assertThat(useCase.execute(withoutTreatments).data()).isEqualTo(CONSULTATION_INSTANCE_ID);
 
         ConsultationInstanceCreateRequestDTO withoutPrestations = request(
@@ -1452,7 +1452,7 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1481,7 +1481,7 @@ class CreateConsultationInstanceUseCaseTest {
         TreatmentInstanceRefDTO originRef = refId(145L);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
                 List.of(newPrestation(TYPE_ID, null, null, originRef, null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1495,17 +1495,41 @@ class CreateConsultationInstanceUseCaseTest {
     }
 
     /**
+     * CASO: Prestación nueva con originTreatmentInstanceRef {id: 145} (tratamiento FINISHED del paciente) y la regla
+     * validateOriginNotAllowed(tipo, origen) responde con ConflictException (el tipo no admite tratamiento de origen).
+     * Regla: D-36 — el create valida que el tipo admita origen, justo después de comprobar que lo exige.
+     * Validación: la misma ConflictException se propaga; validateOriginRequired(tipo, origen) se invoca y después
+     * validateOriginNotAllowed(tipo, origen), ambos con el tipo y el TreatmentInstance de origen resueltos (InOrder).
+     */
+    @Test
+    void execute_newPrestationWithOrigin_callsValidateOriginNotAllowedAfterOriginRequired() {
+        TreatmentInstance origin = existingTreatment(145L, TreatmentConditionType.FINISHED);
+        when(treatmentInstanceQueryService.findByIdAndPatientId(145L, PATIENT_ID)).thenReturn(origin);
+        ConflictException conflict = conflict("exception.prestationInstanceDomainService.validateOriginNotAllowed.user");
+        doThrow(conflict).when(prestationInstanceDomainService).validateOriginNotAllowed(type, origin);
+        ConsultationInstanceCreateRequestDTO dto = request(List.of(),
+                List.of(newPrestation(TYPE_ID, null, null, refId(145L), null,
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+
+        assertThatThrownBy(() -> useCase.execute(dto)).isSameAs(conflict);
+
+        InOrder inOrder = inOrder(prestationInstanceDomainService);
+        inOrder.verify(prestationInstanceDomainService).validateOriginRequired(type, origin);
+        inOrder.verify(prestationInstanceDomainService).validateOriginNotAllowed(type, origin);
+    }
+
+    /**
      * CASO: Prestación nueva con dos steps {stepId: 1} y {stepId: 2}.
      * Regla: § 7 paso 7.6 — los steps se resuelven y se valida su avance antes de crear nada de la prestación.
      * Validación: validatePrestationStep(tipo, stepId) se invoca una vez por cada step; validateStepAdvancement con
      * prestationInstance null (no hay estado previo), el catálogo exacto que devuelve findAllPrestationStepsByPrestation,
-     * sin steps persistidos y con exactamente los dos StepItemRequestDTO enviados, se invoca antes de cualquier save de la
+     * sin steps persistidos y con exactamente los dos StepCreateRequestDTO enviados, se invoca antes de cualquier save de la
      * PrestationInstance (InOrder). Un use case que pase List.of() como catálogo o como steps del request falla.
      */
     @Test
     void execute_newPrestation_resolvesAndValidatesStepsBeforeCreatingAnything() {
-        StepItemRequestDTO firstStep = new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.FINISHED);
-        StepItemRequestDTO secondStep = new StepItemRequestDTO(null, STEP_2, PrestationStepStatus.IN_PROGRESS);
+        StepCreateRequestDTO firstStep = new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.FINISHED);
+        StepCreateRequestDTO secondStep = new StepCreateRequestDTO(null, STEP_2, PrestationStepStatus.IN_PROGRESS);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
                 List.of(newPrestation(TYPE_ID, null, scope(Tooth.T16), null, null, firstStep, secondStep)));
 
@@ -1536,7 +1560,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(prestationStepInstanceQueryService.findByIdAndPrestationInstanceId(9L, 812L)).thenReturn(step);
         // lenient: el design no fija cómo se leen los steps persistidos; el contenido lo ata el eq(List.of(step)) de abajo.
         lenient().when(prestationStepInstanceRepository.findByPrestationInstance(prestation)).thenReturn(List.of(step));
-        StepItemRequestDTO advance = new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED);
+        StepCreateRequestDTO advance = new StepCreateRequestDTO(9L, null, PrestationStepStatus.FINISHED);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(existingPrestation(812L, advance)));
 
         useCase.execute(dto);
@@ -1565,9 +1589,9 @@ class CreateConsultationInstanceUseCaseTest {
      */
     @Test
     void execute_newPrestationWithManualDiscount_passesDiscountToBuild() {
-        PrestationInstanceItemRequestDTO withDiscount = new PrestationInstanceItemRequestDTO(null, TYPE_ID, null, scope(Tooth.T16), null,
+        PrestationInstanceCreateRequestDTO withDiscount = new PrestationInstanceCreateRequestDTO(null, TYPE_ID, null, scope(Tooth.T16), null,
                 null, DiscountType.PERCENTAGE,
-                BigDecimal.TEN, List.of(new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)));
+                BigDecimal.TEN, List.of(new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)));
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(withDiscount));
 
         useCase.execute(dto);
@@ -1603,7 +1627,7 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, null, null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1634,9 +1658,9 @@ class CreateConsultationInstanceUseCaseTest {
         stubExistingStepAdvance(existing, 9L, PrestationStepStatus.IN_PROGRESS);
         when(prestationTypeService.findById(4L)).thenReturn(radiografia);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
-                existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED)),
+                existingPrestation(812L, new StepCreateRequestDTO(9L, null, PrestationStepStatus.FINISHED)),
                 newPrestation(4L, null, scope(Tooth.T24), null, null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1661,7 +1685,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(prestationInstanceDomainService.resolveLocation(any(), isNull())).thenReturn(null);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
                 List.of(newPrestation(TYPE_ID, null, null, refId(145L), null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1694,11 +1718,11 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T16), 5L, null)),
                 List.of(newPrestation(TYPE_ID, null, scope(Tooth.T24), null, null,
-                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
+                                new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
                         newPrestation(TYPE_ID, treatmentRef, null, null, null,
-                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
+                                new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
                         newPrestation(8L, null, null, originRef, null,
-                                new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                                new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1755,7 +1779,7 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T11), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, refId(145L), null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1784,7 +1808,7 @@ class CreateConsultationInstanceUseCaseTest {
         PrestationStep catalogStep = catalogStep(5L, 3);
         when(prestationStepService.findById(5L)).thenReturn(catalogStep);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemRequestDTO(null, 5L, PrestationStepStatus.IN_PROGRESS))));
+                List.of(existingPrestation(812L, new StepCreateRequestDTO(null, 5L, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1814,7 +1838,7 @@ class CreateConsultationInstanceUseCaseTest {
         // lenient: la especialidad se valida antes de resolver los steps (§ 7 paso 6.0), así que un use case correcto no lo lee.
         lenient().when(prestationStepInstanceQueryService.findByIdAndPrestationInstanceId(9L, 812L)).thenReturn(step);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
+                List.of(existingPrestation(812L, new StepCreateRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isSameAs(forbidden);
 
@@ -1854,7 +1878,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(prestationInstanceQueryService.findByIdAndPatientId(812L, PATIENT_ID)).thenReturn(prestation);
         lenient().when(prestationStepInstanceQueryService.findByIdAndPrestationInstanceId(9L, 812L)).thenReturn(step);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(),
-                List.of(existingPrestation(812L, new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
+                List.of(existingPrestation(812L, new StepCreateRequestDTO(9L, null, PrestationStepStatus.FINISHED))));
 
         assertThatThrownBy(() -> useCase.execute(dto)).isSameAs(forbidden);
 
@@ -1891,7 +1915,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(treatmentInstanceQueryService.findByIdAndPatientId(145L, PATIENT_ID)).thenReturn(owner);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
                 newPrestation(TYPE_ID, refId(145L), null, null, null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1957,7 +1981,7 @@ class CreateConsultationInstanceUseCaseTest {
         when(treatmentInstanceQueryService.findByIdAndPatientId(145L, PATIENT_ID)).thenReturn(origin);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
                 newPrestation(TYPE_ID, null, null, refId(145L), null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -1994,9 +2018,9 @@ class CreateConsultationInstanceUseCaseTest {
         when(prestationTypeService.findById(4L)).thenReturn(radiografia);
         ConsultationInstanceCreateRequestDTO dto = request(List.of(), List.of(
                 newPrestation(TYPE_ID, refId(145L), null, null, null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS)),
                 newPrestation(4L, null, scope(Tooth.T24), null, null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -2043,7 +2067,7 @@ class CreateConsultationInstanceUseCaseTest {
         ConsultationInstanceCreateRequestDTO dto = request(
                 List.of(newTreatment("tmp-1", scope(Tooth.T11), 5L, null)),
                 List.of(newPrestation(TYPE_ID, ref("tmp-1"), null, refId(145L), null,
-                        new StepItemRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
+                        new StepCreateRequestDTO(null, STEP_1, PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(dto);
 
@@ -2055,7 +2079,7 @@ class CreateConsultationInstanceUseCaseTest {
 
     // ─── Helpers de request ───────────────────────────────────────────────────
 
-    private ConsultationInstanceCreateRequestDTO request(List<TreatmentInstanceItemRequestDTO> treatments, List<PrestationInstanceItemRequestDTO> prestations) {
+    private ConsultationInstanceCreateRequestDTO request(List<TreatmentInstanceCreateRequestDTO> treatments, List<PrestationInstanceCreateRequestDTO> prestations) {
         return new ConsultationInstanceCreateRequestDTO(CONSULTATION_ID, "observación", treatments, prestations);
     }
 
@@ -2063,21 +2087,21 @@ class CreateConsultationInstanceUseCaseTest {
         return new ScopeRequestDTO(List.of(teeth), null, null, null, null);
     }
 
-    private TreatmentInstanceItemRequestDTO newTreatment(String tempId, ScopeRequestDTO scope, Long treatmentId, TreatmentConditionType condition) {
-        return new TreatmentInstanceItemRequestDTO(null, tempId, scope, treatmentId, condition);
+    private TreatmentInstanceCreateRequestDTO newTreatment(String tempId, ScopeRequestDTO scope, Long treatmentId, TreatmentConditionType condition) {
+        return new TreatmentInstanceCreateRequestDTO(null, tempId, scope, treatmentId, condition);
     }
 
-    private TreatmentInstanceItemRequestDTO closeTreatment(Long id, TreatmentConditionType condition) {
-        return new TreatmentInstanceItemRequestDTO(id, null, null, null, condition);
+    private TreatmentInstanceCreateRequestDTO closeTreatment(Long id, TreatmentConditionType condition) {
+        return new TreatmentInstanceCreateRequestDTO(id, null, null, null, condition);
     }
 
-    private PrestationInstanceItemRequestDTO newPrestation(Long typeId, TreatmentInstanceRefDTO treatmentRef, ScopeRequestDTO ownScope,
-                                                           TreatmentInstanceRefDTO originRef, Long promotionId, StepItemRequestDTO... steps) {
-        return new PrestationInstanceItemRequestDTO(null, typeId, treatmentRef, ownScope, originRef, promotionId, null, null, List.of(steps));
+    private PrestationInstanceCreateRequestDTO newPrestation(Long typeId, TreatmentInstanceRefDTO treatmentRef, ScopeRequestDTO ownScope,
+                                                           TreatmentInstanceRefDTO originRef, Long promotionId, StepCreateRequestDTO... steps) {
+        return new PrestationInstanceCreateRequestDTO(null, typeId, treatmentRef, ownScope, originRef, promotionId, null, null, List.of(steps));
     }
 
-    private PrestationInstanceItemRequestDTO existingPrestation(Long id, StepItemRequestDTO... steps) {
-        return new PrestationInstanceItemRequestDTO(id, null, null, null, null, null, null, null, List.of(steps));
+    private PrestationInstanceCreateRequestDTO existingPrestation(Long id, StepCreateRequestDTO... steps) {
+        return new PrestationInstanceCreateRequestDTO(id, null, null, null, null, null, null, null, List.of(steps));
     }
 
     private TreatmentInstanceRefDTO ref(String tempId) {

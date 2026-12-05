@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Todos los casos pasan por un Validator real: así se prueba también que la anotación existe.
  */
 @Tag("unit")
-class StepItemRequestDTOTest {
+class StepCreateRequestDTOTest {
 
     private static ValidatorFactory validatorFactory;
     private static Validator validator;
@@ -35,7 +35,7 @@ class StepItemRequestDTOTest {
         validatorFactory.close();
     }
 
-    private static List<String> paths(StepItemRequestDTO dto) {
+    private static List<String> paths(StepCreateRequestDTO dto) {
         return validator.validate(dto).stream()
                 .map(ConstraintViolation::getPropertyPath)
                 .map(Object::toString)
@@ -49,8 +49,8 @@ class StepItemRequestDTOTest {
      */
     @Test
     void isIdXorStepId_bothOrNone_returnsFalse() {
-        assertThat(paths(new StepItemRequestDTO(9L, 3L, PrestationStepStatus.FINISHED))).containsExactly("idXorStepId");
-        assertThat(paths(new StepItemRequestDTO(null, null, PrestationStepStatus.FINISHED))).containsExactly("idXorStepId");
+        assertThat(paths(new StepCreateRequestDTO(9L, 3L, PrestationStepStatus.FINISHED))).containsExactly("idXorStepId");
+        assertThat(paths(new StepCreateRequestDTO(null, null, PrestationStepStatus.FINISHED))).containsExactly("idXorStepId");
     }
 
     /**
@@ -60,8 +60,8 @@ class StepItemRequestDTOTest {
      */
     @Test
     void isIdXorStepId_onlyIdOrOnlyStepId_returnsTrue() {
-        assertThat(paths(new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED))).doesNotContain("idXorStepId");
-        assertThat(paths(new StepItemRequestDTO(null, 3L, PrestationStepStatus.IN_PROGRESS))).doesNotContain("idXorStepId");
+        assertThat(paths(new StepCreateRequestDTO(9L, null, PrestationStepStatus.FINISHED))).doesNotContain("idXorStepId");
+        assertThat(paths(new StepCreateRequestDTO(null, 3L, PrestationStepStatus.IN_PROGRESS))).doesNotContain("idXorStepId");
     }
 
     /**
@@ -71,7 +71,7 @@ class StepItemRequestDTOTest {
      */
     @Test
     void baseItem_valid_hasNoViolations() {
-        assertThat(paths(new StepItemRequestDTO(null, 3L, PrestationStepStatus.IN_PROGRESS))).isEmpty();
+        assertThat(paths(new StepCreateRequestDTO(null, 3L, PrestationStepStatus.IN_PROGRESS))).isEmpty();
     }
 
     /**
@@ -81,6 +81,6 @@ class StepItemRequestDTOTest {
      */
     @Test
     void status_null_violatesNotNull() {
-        assertThat(paths(new StepItemRequestDTO(null, 3L, null))).containsExactly("status");
+        assertThat(paths(new StepCreateRequestDTO(null, 3L, null))).containsExactly("status");
     }
 }

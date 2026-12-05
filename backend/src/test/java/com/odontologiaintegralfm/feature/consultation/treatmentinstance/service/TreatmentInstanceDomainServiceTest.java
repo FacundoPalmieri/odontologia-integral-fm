@@ -17,7 +17,9 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.mockito.InjectMocks;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -677,5 +679,266 @@ class TreatmentInstanceDomainServiceTest {
                 List.of(replaced16, replaced26), List.of(), List.of(nuevo), List.of()))
                 .isInstanceOf(ConflictException.class)
                 .satisfies(e -> assertThat(((AppException) e).getUserMessageKey()).contains("validateReplacementTraceability"));
+    }
+
+    // ─── REQ-021: casos nuevos de la corrección ───────────────────────────────
+
+    private static final String KEY = "exception.treatmentInstanceDomainService.";
+
+    private static void assertKey(Throwable thrown, String key) {
+        assertThat(((AppException) thrown).getUserMessageKey()).contains(key);
+    }
+
+    /** Tratamiento guardado con la condición indicada. */
+    private static TreatmentInstance persisted(TreatmentConditionType condition) {
+        return treatmentInstance(teeth(Tooth.T16), condition);
+    }
+
+    /** Tratamiento referenciado sin condición stubbeada: la regla decide con conditionBeforePut, no leyéndola de acá. */
+    private static TreatmentInstance referenced() {
+        return mock(TreatmentInstance.class, withSettings().lenient());
+    }
+
+    // ─── validateDeclaredCondition ────────────────────────────────────────────
+
+    /**
+     * CASO: El PUT le saca las prestaciones a "Prótesis removible" (guardada IN_PROGRESS) y no declara condición.
+     * Regla: D-09 — sin prestaciones vivas la condición hay que declararla.
+     * Validación: ConflictException (409) con la clave validateDeclaredCondition.conditionRequired.user.
+     */
+    @Test
+    void validateDeclaredCondition_removedWithoutDeclaration_throwsConflictConditionRequired() {
+        TreatmentInstance protesis = persisted(TreatmentConditionType.IN_PROGRESS);
+
+        assertThatThrownBy(() -> service.validateDeclaredCondition(protesis, null, true))
+                .isInstanceOf(ConflictException.class)
+                .satisfies(e -> assertKey(e, KEY + "validateDeclaredCondition.conditionRequired.user"));
+    }
+
+    /**
+     * CASO: Sin prestaciones por este PUT (removed = true), condición guardada IN_PROGRESS; se declara REQUIRED,
+     * CANCELED o REPLACED.
+     * Regla: D-09 — las tres son declarables cuando el PUT sacó las prestaciones, sin importar la condición guardada.
+     * Validación: no lanza en ninguna.
+     */
+    @ParameterizedTest
+    @EnumSource(value = TreatmentConditionType.class, names = {"REQUIRED", "CANCELED", "REPLACED"})
+    void validateDeclaredCondition_removedDeclaresRequiredCanceledOrReplaced_doesNotThrow(TreatmentConditionType declared) {
+        TreatmentInstance protesis = persisted(TreatmentConditionType.IN_PROGRESS);
+
+        assertThatCode(() -> service.validateDeclaredCondition(protesis, declared, true)).doesNotThrowAnyException();
+    }
+
+    /**
+     * CASO: Sin prestaciones por este PUT (removed = true), tratamiento guardado IN_PROGRESS; se declara PREEXISTING.
+     * Regla: D-18 — PREEXISTING no se declara en un tratamiento que ya existía, ni siquiera como cierre.
+     * Validación: ConflictException (409) con la clave validateDeclaredCondition.invalidDeclared.user.
+     */
+    @Test
+    void validateDeclaredCondition_removedDeclaresPreexisting_throwsConflictInvalid() {
+        TreatmentInstance protesis = persisted(TreatmentConditionType.IN_PROGRESS);
+
+        assertThatThrownBy(() -> service.validateDeclaredCondition(protesis, TreatmentConditionType.PREEXISTING, true))
+                .isInstanceOf(ConflictException.class)
+                .satisfies(e -> assertKey(e, KEY + "validateDeclaredCondition.invalidDeclared.user"));
+    }
+
+    /**
+     * CASO: Se declara IN_PROGRESS o FINISHED, con removed = true y con removed = false (guardada REQUIRED).
+     * Regla: D-17 — IN_PROGRESS y FINISHED solo se derivan, nunca se declaran.
+     * Validación: ConflictException (409) con la clave validateDeclaredCondition.invalidDeclared.user en las cuatro
+     * combinaciones.
+     */
+    @ParameterizedTest(name = "declared={0}, removed={1}")
+    @CsvSource({"IN_PROGRESS,true", "IN_PROGRESS,false", "FINISHED,true", "FINISHED,false"})
+    void validateDeclaredCondition_declaredInProgressOrFinished_throwsConflictInvalid(
+            TreatmentConditionType declared, boolean removed) {
+        TreatmentInstance tratamiento = persisted(TreatmentConditionType.REQUIRED);
+
+        assertThatThrownBy(() -> service.validateDeclaredCondition(tratamiento, declared, removed))
+                .isInstanceOf(ConflictException.class)
+                .satisfies(e -> assertKey(e, KEY + "validateDeclaredCondition.invalidDeclared.user"));
+    }
+
+    /**
+     * CASO: Un tratamiento PREEXISTING que no pierde prestaciones llega con declared = null y con declared = PREEXISTING.
+     * Regla: D-18 — sin prestaciones removidas, una condición ausente o igual a la guardada no declara nada.
+     * Validación: no lanza en ninguno de los dos.
+     */
+    @ParameterizedTest
+    @NullSource
+    @EnumSource(value = TreatmentConditionType.class, names = "PREEXISTING")
+    void validateDeclaredCondition_notRemovedNullOrEqualToPersisted_doesNotThrow(TreatmentConditionType declared) {
+        TreatmentInstance preexistente = persisted(TreatmentConditionType.PREEXISTING);
+
+        assertThatCode(() -> service.validateDeclaredCondition(preexistente, declared, false)).doesNotThrowAnyException();
+    }
+
+    /**
+     * CASO: Se declara PREEXISTING en un tratamiento guardado REQUIRED, sin prestaciones removidas.
+     * Regla: D-18 — PREEXISTING no se crea desde un tratamiento existente.
+     * Validación: ConflictException (409) con la clave validateDeclaredCondition.invalidDeclared.user.
+     */
+    @Test
+    void validateDeclaredCondition_notRemovedPreexistingDifferentFromPersisted_throwsConflictInvalid() {
+        TreatmentInstance requerido = persisted(TreatmentConditionType.REQUIRED);
+
+        assertThatThrownBy(() -> service.validateDeclaredCondition(requerido, TreatmentConditionType.PREEXISTING, false))
+                .isInstanceOf(ConflictException.class)
+                .satisfies(e -> assertKey(e, KEY + "validateDeclaredCondition.invalidDeclared.user"));
+    }
+
+    /**
+     * CASO: Tratamiento guardado REQUIRED, sin prestaciones removidas; se declara CANCELED o REPLACED.
+     * Regla: D-09/D-18 — un REQUIRED se puede cerrar aunque este PUT no haya sacado prestaciones.
+     * Validación: no lanza en ninguna.
+     */
+    @ParameterizedTest
+    @EnumSource(value = TreatmentConditionType.class, names = {"CANCELED", "REPLACED"})
+    void validateDeclaredCondition_persistedRequiredDeclaresCanceledOrReplaced_doesNotThrow(TreatmentConditionType declared) {
+        TreatmentInstance requerido = persisted(TreatmentConditionType.REQUIRED);
+
+        assertThatCode(() -> service.validateDeclaredCondition(requerido, declared, false)).doesNotThrowAnyException();
+    }
+
+    /**
+     * CASO: Tratamiento guardado PREEXISTING, sin prestaciones removidas; se declara CANCELED o REPLACED.
+     * Regla: D-18 — un PREEXISTING no se puede cerrar.
+     * Validación: ConflictException (409) con la clave validateDeclaredCondition.closeNotAllowed.user en las dos.
+     */
+    @ParameterizedTest
+    @EnumSource(value = TreatmentConditionType.class, names = {"CANCELED", "REPLACED"})
+    void validateDeclaredCondition_persistedPreexistingDeclaresClose_throwsConflictCloseNotAllowed(TreatmentConditionType declared) {
+        TreatmentInstance preexistente = persisted(TreatmentConditionType.PREEXISTING);
+
+        assertThatThrownBy(() -> service.validateDeclaredCondition(preexistente, declared, false))
+                .isInstanceOf(ConflictException.class)
+                .satisfies(e -> assertKey(e, KEY + "validateDeclaredCondition.closeNotAllowed.user"));
+    }
+
+    /**
+     * CASO: Marta cerró por error con CANCELED (o REPLACED) y deshace el cierre declarando REQUIRED, sin prestaciones removidas.
+     * Regla: D-18 — desde un cierre se puede volver a REQUIRED.
+     * Validación: no lanza con ninguna de las dos condiciones guardadas.
+     */
+    @ParameterizedTest
+    @EnumSource(value = TreatmentConditionType.class, names = {"CANCELED", "REPLACED"})
+    void validateDeclaredCondition_persistedCanceledOrReplacedDeclaresRequired_doesNotThrow(TreatmentConditionType persistedCondition) {
+        TreatmentInstance cerrado = persisted(persistedCondition);
+
+        assertThatCode(() -> service.validateDeclaredCondition(cerrado, TreatmentConditionType.REQUIRED, false))
+                .doesNotThrowAnyException();
+    }
+
+    /**
+     * CASO: Tratamiento guardado CANCELED; se declara REPLACED, sin prestaciones removidas.
+     * Regla: D-18 — pasar directo de un cierre a otro no se permite.
+     * Validación: ConflictException (409) con la clave validateDeclaredCondition.closeNotAllowed.user.
+     */
+    @Test
+    void validateDeclaredCondition_persistedCanceledDeclaresReplaced_throwsConflictCloseNotAllowed() {
+        TreatmentInstance cancelado = persisted(TreatmentConditionType.CANCELED);
+
+        assertThatThrownBy(() -> service.validateDeclaredCondition(cancelado, TreatmentConditionType.REPLACED, false))
+                .isInstanceOf(ConflictException.class)
+                .satisfies(e -> assertKey(e, KEY + "validateDeclaredCondition.closeNotAllowed.user"));
+    }
+
+    // ─── validateDisableAllowed ───────────────────────────────────────────────
+
+    /**
+     * CASO: Tratamiento sin prestaciones vivas ni dependientes de origen (listas vacías).
+     * Regla: D-19 — con nada colgando, la baja se permite.
+     * Validación: no lanza.
+     */
+    @Test
+    void validateDisableAllowed_noLivePrestationsNorDependants_doesNotThrow() {
+        assertThatCode(() -> service.validateDisableAllowed(persisted(TreatmentConditionType.REQUIRED), List.of(), List.of()))
+                .doesNotThrowAnyException();
+    }
+
+    /**
+     * CASO: Queda una prestación viva colgando del tratamiento; no hay dependientes de origen.
+     * Regla: D-19 — con prestaciones vivas propias no se da de baja.
+     * Validación: ConflictException (409) con la clave validateDisableAllowed.user.
+     */
+    @Test
+    void validateDisableAllowed_livePrestationLeft_throwsConflict() {
+        PrestationInstance viva = prestation(PrestationInstanceStatus.IN_PROGRESS);
+
+        assertThatThrownBy(() -> service.validateDisableAllowed(
+                persisted(TreatmentConditionType.IN_PROGRESS), List.of(viva), List.of()))
+                .isInstanceOf(ConflictException.class)
+                .satisfies(e -> assertKey(e, KEY + "validateDisableAllowed.user"));
+    }
+
+    /**
+     * CASO: Sin prestaciones propias vivas, una prestación viva usa el tratamiento como origen.
+     * Regla: D-19 — un tratamiento que es origen de una prestación viva no se da de baja.
+     * Validación: ConflictException (409) con la clave validateDisableAllowed.user.
+     */
+    @Test
+    void validateDisableAllowed_liveOriginDependant_throwsConflict() {
+        PrestationInstance dependiente = prestation(PrestationInstanceStatus.IN_PROGRESS);
+
+        assertThatThrownBy(() -> service.validateDisableAllowed(
+                persisted(TreatmentConditionType.FINISHED), List.of(), List.of(dependiente)))
+                .isInstanceOf(ConflictException.class)
+                .satisfies(e -> assertKey(e, KEY + "validateDisableAllowed.user"));
+    }
+
+    // ─── validateReferenceAllowedInCorrection ─────────────────────────────────
+
+    /**
+     * CASO: Colgar una prestación de un tratamiento que antes del PUT estaba REQUIRED o IN_PROGRESS, con
+     * thisConsultationRowInWindow = false.
+     * Regla: D-22 — con REQUIRED o IN_PROGRESS no se exige fila en ventana.
+     * Validación: no lanza en ninguna de las dos.
+     */
+    @ParameterizedTest
+    @EnumSource(value = TreatmentConditionType.class, names = {"REQUIRED", "IN_PROGRESS"})
+    void validateReferenceAllowedInCorrection_requiredOrInProgress_doesNotThrow(TreatmentConditionType before) {
+        assertThatCode(() -> service.validateReferenceAllowedInCorrection(referenced(), before, false))
+                .doesNotThrowAnyException();
+    }
+
+    /**
+     * CASO: Reabrir un FINISHED (conditionBeforePut = FINISHED) agregándole una prestación, con la fila de esta
+     * consulta en ventana (thisConsultationRowInWindow = true).
+     * Regla: D-22 — un FINISHED se reabre si esta consulta lo dejó en ventana.
+     * Validación: no lanza.
+     */
+    @Test
+    void validateReferenceAllowedInCorrection_finishedWithRowInWindow_doesNotThrow() {
+        assertThatCode(() -> service.validateReferenceAllowedInCorrection(referenced(), TreatmentConditionType.FINISHED, true))
+                .doesNotThrowAnyException();
+    }
+
+    /**
+     * CASO: Un FINISHED (conditionBeforePut = FINISHED) que esta consulta no tocó o tocó fuera de ventana
+     * (thisConsultationRowInWindow = false).
+     * Regla: D-22 — no se reabre un tratamiento que dejó otra consulta.
+     * Validación: ConflictException (409) con la clave validateReferenceAllowedInCorrection.reopenNotAllowed.user.
+     */
+    @Test
+    void validateReferenceAllowedInCorrection_finishedWithoutRowInWindow_throwsConflictReopenNotAllowed() {
+        assertThatThrownBy(() -> service.validateReferenceAllowedInCorrection(
+                referenced(), TreatmentConditionType.FINISHED, false))
+                .isInstanceOf(ConflictException.class)
+                .satisfies(e -> assertKey(e, KEY + "validateReferenceAllowedInCorrection.reopenNotAllowed.user"));
+    }
+
+    /**
+     * CASO: Colgar algo nuevo de un tratamiento que antes del PUT estaba REPLACED, CANCELED o PREEXISTING, con
+     * thisConsultationRowInWindow = true.
+     * Regla: D-22 — nada nuevo cuelga de un tratamiento cerrado, aunque la fila esté en ventana.
+     * Validación: ConflictException (409) con la clave validateReferenceNotTerminal.user en las tres.
+     */
+    @ParameterizedTest
+    @EnumSource(value = TreatmentConditionType.class, names = {"REPLACED", "CANCELED", "PREEXISTING"})
+    void validateReferenceAllowedInCorrection_replacedCanceledOrPreexisting_throwsConflict(TreatmentConditionType before) {
+        assertThatThrownBy(() -> service.validateReferenceAllowedInCorrection(referenced(), before, true))
+                .isInstanceOf(ConflictException.class)
+                .satisfies(e -> assertKey(e, KEY + "validateReferenceNotTerminal.user"));
     }
 }

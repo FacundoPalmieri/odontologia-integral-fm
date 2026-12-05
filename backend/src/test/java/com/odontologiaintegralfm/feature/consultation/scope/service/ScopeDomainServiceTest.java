@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -457,5 +458,126 @@ class ScopeDomainServiceTest {
 
         assertThat(all).hasSize(52).containsExactlyInAnyOrder(Tooth.values());
         assertThat(upper).containsExactlyInAnyOrderElementsOf(Maxillary.UPPER.getTeeth());
+    }
+
+    // ─── sameContent (REQ-021, D-27) ──────────────────────────────────────────
+
+    /**
+     * CASO: los dientes 16 y 26 en otro orden ([16, 26] contra [26, 16]).
+     * Regla: D-27 — los dientes se comparan como conjunto, no como lista ordenada.
+     * Validación: sameContent devuelve true.
+     */
+    @Test
+    void sameContent_sameTeethDifferentOrder_returnsTrue() {
+        assertThat(service.sameContent(teeth(Tooth.T16, Tooth.T26), teeth(Tooth.T26, Tooth.T16))).isTrue();
+    }
+
+    /**
+     * CASO: [16, 16] contra [16] (la lista no deduplica).
+     * Regla: D-27 — comparación como conjunto; los repetidos no cuentan.
+     * Validación: sameContent devuelve true.
+     */
+    @Test
+    void sameContent_repeatedTooth_returnsTrueAgainstSetEquivalent() {
+        Scope repeated = teeth(Tooth.T16, Tooth.T16);
+
+        assertThat(repeated.getTooth()).hasSize(2);
+        assertThat(service.sameContent(repeated, teeth(Tooth.T16))).isTrue();
+    }
+
+    /**
+     * CASO: el diente 16 contra el 26.
+     * Regla: D-27 — dientes distintos son ubicaciones distintas.
+     * Validación: sameContent devuelve false.
+     */
+    @Test
+    void sameContent_differentTooth_returnsFalse() {
+        assertThat(service.sameContent(teeth(Tooth.T16), teeth(Tooth.T26))).isFalse();
+    }
+
+    /**
+     * CASO: el mismo diente 16 con distinta cara (TOP contra BOTTOM).
+     * Regla: D-27 — la cara forma parte del contenido.
+     * Validación: sameContent devuelve false.
+     */
+    @Test
+    void sameContent_sameTeethDifferentFace_returnsFalse() {
+        assertThat(service.sameContent(toothFace(Tooth.T16, ToothFace.TOP), toothFace(Tooth.T16, ToothFace.BOTTOM))).isFalse();
+    }
+
+    /**
+     * CASO: un cuadrante entero (UPPER_RIGHT) contra los 8 dientes de ese cuadrante en lista.
+     * Regla: D-27 — se compara lo que declaró el front, sin expandir: los dos niveles son contenidos distintos.
+     * Validación: sameContent devuelve false.
+     */
+    @Test
+    void sameContent_quadrantVsEquivalentTeeth_returnsFalse() {
+        Scope quadrantScope = quadrant(Quadrant.UPPER_RIGHT);
+        Scope teethScope = teeth(new ArrayList<>(Quadrant.UPPER_RIGHT.getTeeth()));
+
+        assertThat(service.sameContent(quadrantScope, teethScope)).isFalse();
+    }
+
+    /**
+     * CASO: boca completa (fullMouth = true) contra una ubicación vacía.
+     * Regla: D-27 — fullMouth forma parte del contenido.
+     * Validación: sameContent devuelve false.
+     */
+    @Test
+    void sameContent_fullMouthDiffers_returnsFalse() {
+        assertThat(service.sameContent(fullMouth(), Scope.empty())).isFalse();
+    }
+
+    /**
+     * CASO: dos ubicaciones vacías.
+     * Regla: D-27 — sin ningún grupo poblado, ambas son iguales y no hay NullPointerException.
+     * Validación: sameContent devuelve true.
+     */
+    @Test
+    void sameContent_bothEmpty_returnsTrue() {
+        assertThat(service.sameContent(Scope.empty(), Scope.empty())).isTrue();
+    }
+
+    /**
+     * CASO: el cuadrante superior derecho contra el superior izquierdo.
+     * Regla: D-27 — el cuadrante forma parte del contenido.
+     * Validación: sameContent devuelve false. Si la implementación ignora quadrant, mover un
+     * tratamiento de cuadrante daría 409 noNetChange.
+     */
+    @Test
+    void sameContent_differentQuadrant_returnsFalse() {
+        assertThat(service.sameContent(quadrant(Quadrant.UPPER_RIGHT), quadrant(Quadrant.UPPER_LEFT))).isFalse();
+    }
+
+    /**
+     * CASO: el maxilar superior contra el inferior.
+     * Regla: D-27 — el maxilar forma parte del contenido.
+     * Validación: sameContent devuelve false. Si la implementación ignora maxillary, mover una
+     * prótesis del maxilar superior al inferior daría 409 noNetChange.
+     */
+    @Test
+    void sameContent_differentMaxillary_returnsFalse() {
+        assertThat(service.sameContent(maxillary(Maxillary.UPPER), maxillary(Maxillary.LOWER))).isFalse();
+    }
+
+    /**
+     * CASO: un conjunto de dientes contiene al otro ([16, 26] contra [16]), probado en los dos
+     * sentidos: primero el conjunto grande como argumento a y luego como argumento b.
+     * Regla: D-27 — los dientes se comparan como conjuntos iguales, no como inclusión.
+     * Validación: sameContent devuelve false en los dos sentidos. Si la implementación compara con
+     * containsAll en un solo sentido, uno de los dos casos daría true y la corrección de ubicación
+     * se descartaría en silencio o respondería 409 noNetChange.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void sameContent_oneToothSetContainsTheOther_returnsFalse(boolean largerSetFirst) {
+        Scope larger = teeth(Tooth.T16, Tooth.T26);
+        Scope smaller = teeth(Tooth.T16);
+
+        boolean result = largerSetFirst
+                ? service.sameContent(larger, smaller)
+                : service.sameContent(smaller, larger);
+
+        assertThat(result).isFalse();
     }
 }
