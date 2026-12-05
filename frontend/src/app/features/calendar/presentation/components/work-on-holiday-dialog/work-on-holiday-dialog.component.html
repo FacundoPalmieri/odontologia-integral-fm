@@ -7,7 +7,7 @@
   <form [formGroup]="workForm" class="flex flex-col gap-4">
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
       <div class="col-span-1">
-        <label class="block text-xs font-medium mb-2">Hora de inicio</label>
+        <label class="block text-xs font-medium mb-2 after:content-[':']">Hora de inicio</label>
         <div formGroupName="startTime" class="flex gap-2">
           <z-field class="flex-1">
             <label z-field-label>Hora</label>
@@ -33,7 +33,7 @@
       </div>
 
       <div class="col-span-1">
-        <label class="block text-xs font-medium mb-2">Hora de fin</label>
+        <label class="block text-xs font-medium mb-2 after:content-[':']">Hora de fin</label>
         <div formGroupName="endTime" class="flex gap-2">
           <z-field class="flex-1">
             <label z-field-label>Hora</label>
@@ -87,7 +87,7 @@
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
       <div class="col-span-1">
-        <label class="block text-xs font-medium mb-2">Inicio descanso</label>
+        <label class="block text-xs font-medium mb-2 after:content-[':']">Inicio descanso</label>
         <div formGroupName="breakStartTime" class="flex gap-2">
           <z-field class="flex-1">
             <label z-field-label>Hora</label>
@@ -113,7 +113,7 @@
       </div>
 
       <div class="col-span-1">
-        <label class="block text-xs font-medium mb-2">Fin descanso</label>
+        <label class="block text-xs font-medium mb-2 after:content-[':']">Fin descanso</label>
         <div formGroupName="breakEndTime" class="flex gap-2">
           <z-field class="flex-1">
             <label z-field-label>Hora</label>

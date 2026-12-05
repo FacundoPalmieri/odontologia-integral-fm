@@ -5,7 +5,9 @@
       <span>{{ i + 1 }}. <span class="inline-block first-letter:uppercase">{{ step.label }}</span>@if (!step.required) { <span class="opacity-60"> (opcional)</span> }</span>
       <z-field class="w-44">
         <z-select [zValue]="statuses()[i]" [zDisabled]="!enabled(i)" (zValueChange)="set(i, $event)" zPlaceholder="Sin iniciar">
-          <z-select-item [zValue]="null">Sin iniciar</z-select-item>
+          @if (i > 0) {
+            <z-select-item [zValue]="null">Sin iniciar</z-select-item>
+          }
           @for (status of options(step); track status) {
             <z-select-item [zValue]="status">{{ labels[status] }}</z-select-item>
           }

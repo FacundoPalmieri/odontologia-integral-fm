@@ -44,8 +44,8 @@
 
       @if (treatmentPrestations().length) {
         <z-field class="w-full">
-          <label z-field-label>Prestaciones (opcional; sin prestación el tratamiento queda con condición)</label>
-          <z-select zMultiple [zValue]="selectedPrestations()" (zValueChange)="onPrestations($event)">
+          <label z-field-label>Prestaciones (opcional)</label>
+          <z-select zMultiple zFit [zValue]="selectedPrestations()" (zValueChange)="onPrestations($event)">
             @for (p of treatmentPrestations(); track p.id) {
               <z-select-item [zValue]="p" [zDisabled]="!isAvailable(p)">
                 {{ p.label }}@if (!isAvailable(p)) { (se carga sin tratamiento) }
