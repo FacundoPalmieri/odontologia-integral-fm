@@ -129,6 +129,14 @@ export const routes: Routes = [
     ],
   },
   {
+    // Public (no login): linked from the clinic landing page.
+    path: "solicitar-turno",
+    loadComponent: () =>
+      import("../../features/booking/presentation/pages/appointment-request/appointment-request.component").then(
+        (m) => m.AppointmentRequestComponent,
+      ),
+  },
+  {
     path: "login",
     loadComponent: () =>
       import("../../features/auth/presentation/pages/login/login.component").then(

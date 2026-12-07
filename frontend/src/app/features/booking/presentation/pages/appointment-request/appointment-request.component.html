@@ -1,0 +1,105 @@
+<div class="flex min-h-svh flex-col">
+  <header class="bg-background/80 sticky top-0 z-10 border-b backdrop-blur-lg">
+    <div class="mx-auto flex h-14 max-w-xl items-center gap-3 px-4">
+      <a [href]="landingUrl" z-button zType="ghost" zSize="icon" aria-label="Volver al inicio"><ng-icon name="lucideArrowLeft" /></a>
+      <img src="img/logo_symbol_transparent.svg" alt="" class="size-8" />
+      <span class="truncate font-semibold tracking-tight">Odontología Integral FM</span>
+    </div>
+  </header>
+
+  <main class="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 py-6 md:py-10">
+    @if (!sent()) {
+      <div class="flex flex-col gap-1">
+        <h1 class="text-2xl font-semibold tracking-tight md:text-3xl">Sacá tu turno</h1>
+        <p class="text-muted-foreground text-sm">Completá tus datos y elegí cuándo te queda mejor. Te confirmamos por WhatsApp.</p>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" class="mt-6 flex flex-col gap-6">
+        <section class="flex flex-col gap-3">
+          <h2 class="section-label">Tus datos</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <z-field>
+              <label z-field-label for="firstName">Nombre</label>
+              <input z-input id="firstName" formControlName="firstName" autocomplete="given-name" />
+              <z-field-error>Ingresá tu nombre</z-field-error>
+            </z-field>
+            <z-field>
+              <label z-field-label for="lastName">Apellido</label>
+              <input z-input id="lastName" formControlName="lastName" autocomplete="family-name" />
+              <z-field-error>Ingresá tu apellido</z-field-error>
+            </z-field>
+          </div>
+          <z-field>
+            <label z-field-label for="dni">DNI</label>
+            <input z-input id="dni" formControlName="dni" inputmode="numeric" placeholder="Sin puntos" />
+            <z-field-error>Ingresá un DNI válido (7 a 9 números)</z-field-error>
+          </z-field>
+          <z-field>
+            <label z-field-label for="phone">Teléfono (WhatsApp)</label>
+            <input z-input id="phone" type="tel" formControlName="phone" inputmode="tel" autocomplete="tel" placeholder="11 5555-0123" />
+            <z-field-error>Ingresá un teléfono válido</z-field-error>
+          </z-field>
+          <z-field>
+            <label z-field-label for="email">Email (opcional)</label>
+            <input z-input id="email" type="email" formControlName="email" autocomplete="email" placeholder="nombre@ejemplo.com" />
+            <z-field-error>Ingresá un email válido</z-field-error>
+          </z-field>
+          <z-field>
+            <label z-field-label for="coverage">Obra social o prepaga (opcional)</label>
+            <input z-input id="coverage" formControlName="coverage" placeholder="Dejalo vacío si es particular" />
+          </z-field>
+        </section>
+
+        <section class="flex flex-col gap-3">
+          <h2 class="section-label">Tu turno</h2>
+          <z-field>
+            <label z-field-label>Motivo de la consulta</label>
+            <z-select formControlName="reason">
+              @for (reason of reasons; track reason) {
+                <z-select-item [zValue]="reason">{{ reason }}</z-select-item>
+              }
+            </z-select>
+            <z-field-error>Elegí un motivo</z-field-error>
+          </z-field>
+          <div class="grid gap-3 sm:grid-cols-2">
+            <z-field>
+              <label z-field-label>Día preferido</label>
+              <z-date-picker zFormat="dd/MM/yyyy" zLocale="es" [minDate]="minDate" formControlName="date" zPlaceholder="Seleccionar fecha" />
+              <z-field-error>Elegí un día</z-field-error>
+            </z-field>
+            <z-field>
+              <label z-field-label>Horario</label>
+              <z-select formControlName="timeSlot">
+                @for (slot of timeSlots; track slot) {
+                  <z-select-item [zValue]="slot">{{ slot }}</z-select-item>
+                }
+              </z-select>
+              <z-field-error>Elegí un horario</z-field-error>
+            </z-field>
+          </div>
+          <z-field>
+            <label z-field-label for="notes">Comentarios (opcional)</label>
+            <textarea z-textarea id="notes" rows="3" formControlName="notes" placeholder="Contanos algo más si querés"></textarea>
+          </z-field>
+        </section>
+
+        <div class="flex flex-col gap-3">
+          <button z-button type="submit" class="h-12 w-full gap-2 text-base"><ng-icon name="lucideCalendarCheck" />Solicitar turno</button>
+          <p class="text-muted-foreground flex items-center justify-center gap-1.5 text-center text-xs">
+            <ng-icon name="lucideShieldCheck" />Tus datos se usan solo para gestionar tu turno.
+          </p>
+        </div>
+      </form>
+    } @else {
+      <div class="flex flex-1 flex-col items-center justify-center gap-4 py-10 text-center">
+        <span class="bg-success/10 text-success flex size-16 items-center justify-center rounded-full"><ng-icon name="lucideCircleCheck" class="text-4xl" /></span>
+        <h1 class="text-2xl font-semibold tracking-tight">¡Listo, {{ firstName() }}!</h1>
+        <p class="text-muted-foreground max-w-sm text-sm">Recibimos tu solicitud. Te vamos a escribir por WhatsApp para confirmar el día y el horario del turno.</p>
+        <div class="mt-2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <a z-button [href]="landingUrl" class="h-12 px-6 text-base">Volver al inicio</a>
+          <button z-button zType="outline" type="button" class="h-12 px-6 text-base" (click)="reset()">Pedir otro turno</button>
+        </div>
+      </div>
+    }
+  </main>
+</div>
