@@ -4,6 +4,7 @@ import { AppointmentService } from "../../../services/appointment.service";
 import { SnackbarService } from "../../../../../shared/services/snackbar.service";
 import { SnackbarTypeEnum } from "../../../../../shared/utils/enums/snackbar-type.enum";
 import { Router } from "@angular/router";
+import { LocalStorageService } from "../../../../../shared/services/local-storage.service";
 import { CreateAppointmentDialogComponent } from "../../../../calendar/presentation/components/create-appointment-dialog/create-appointment-dialog.component";
 import { CancelAppointmentDialog } from "../../../../calendar/presentation/components/cancel-appointment-dialog/cancel-appointment-dialog.component";
 import { AppointmentCancelDto } from "../../../data/dtos/appointment.dto";
@@ -36,9 +37,16 @@ export class AppointmentActionsMenuComponent {
   private readonly snackbarService = inject(SnackbarService);
   private readonly router = inject(Router);
   private readonly dialog = inject(DialogService);
+  private readonly myPersonId = inject(LocalStorageService).getUserData()?.person?.id;
 
   appointment = input.required<any>();
   actionPerformed = output<void>();
+
+  /** Only the dentist assigned to the appointment can go to its consultation (unknown assignee: the backend decides). */
+  isMine(): boolean {
+    const dentistId = this.appointment().dentistId;
+    return !dentistId || !this.myPersonId || dentistId === this.myPersonId;
+  }
 
   viewMedicalHistory() {
     const patientId = this.appointment().patientId;

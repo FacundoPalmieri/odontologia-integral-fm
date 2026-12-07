@@ -131,22 +131,26 @@ export class ConsultationPageComponent implements OnInit {
   readonly advances = signal<PrestationInstanceItem[]>([]);
 
   /** Prestations hanging from the odontogram's new treatments, one row per face when the treatment is by face. */
-  private readonly attachedRows = computed<PrestationRow[]>(() =>
-    (Object.values(this.odontogram()).flat() as ToothInterface[]).flatMap((tooth) =>
+  /** Prestations of the new treatments; a treatment over several teeth sits on each of them, so it is taken once. */
+  private readonly attachedRows = computed<PrestationRow[]>(() => {
+    const seen = new Set<string>();
+    return (Object.values(this.odontogram()).flat() as ToothInterface[]).flatMap((tooth) =>
         (tooth.treatments ?? [])
-          .filter((t) => !t.instanceId && t.prestations?.length)
+          .filter((t) => !t.instanceId && t.prestations?.length && !(t.teeth?.length && t.draftId && (seen.has(t.draftId) || !seen.add(t.draftId))))
           .flatMap((t) => {
             const places = t.bridgeStart
               ? [`T${t.bridgeStart} – T${t.bridgeEnd}`]
-              : t.faces?.length
+              : t.teeth?.length
+                ? [t.teeth.map((n) => `T${n}`).join(", ")]
+                : t.faces?.length
                 ? t.faces.map((f) => selectionLabel({ tooth: tooth.number, face: f as ToothFaceEnum }))
                 : [`T${tooth.number}`];
             return places.flatMap((scopeLabel) =>
               t.prestations!.map((p) => ({ label: p.label, treatmentLabel: t.label, scopeLabel, price: p.price, discount: p.discount, steps: p.steps })),
             );
           }),
-      ),
-  );
+      );
+  });
 
   readonly prestationRows = computed<PrestationRow[]>(() => [
     ...this.attachedRows(),

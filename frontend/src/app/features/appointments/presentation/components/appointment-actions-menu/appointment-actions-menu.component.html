@@ -17,7 +17,7 @@
       </div>
     </button>
   }
-  @if (appointment().status === 'En espera') {
+  @if (appointment().status === 'En espera' && isMine()) {
     <button
       z-dropdown-menu-item
       (click)="callPatient()"
@@ -28,7 +28,7 @@
       </div>
     </button>
   }
-  @if (appointment().status === 'En consulta') {
+  @if (appointment().status === 'En consulta' && isMine()) {
     <button z-dropdown-menu-item (click)="goToConsultation()">
       <div class="flex items-center gap-2 text-primary">
         <ng-icon name="lucideStethoscope" />

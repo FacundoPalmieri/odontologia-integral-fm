@@ -4,51 +4,24 @@
 <div class="dialog-body w-full">
   <div class="w-full">
     <form [formGroup]="treatmentForm" class="flex flex-col gap-4 w-full">
-      <div class="flex flex-row gap-4 w-full">
-        <div class="flex flex-col gap-2 w-full">
-          <z-field class="w-full">
-            <label z-field-label>Tratamiento</label>
-            <z-select formControlName="treatment">
-              @for (treatment of treatmentsCatalog(); track treatment.id) {
-                <z-select-item [zValue]="treatment.name" [zDisabled]="!canApply(treatment.name)">{{
-                  treatment.label
-                }}</z-select-item>
-              }
-            </z-select>
-          </z-field>
-        </div>
-        @if (!selectedPrestations().length) {
-        <div class="flex flex-col gap-2 w-full">
-          <z-field class="w-full">
-            <label z-field-label>Condición</label>
-            <z-select formControlName="treatmentType">
-              @if (selectedConditionId(); as selected) {
-                
-              }
-              @for (c of availableConditions(); track c) {
-                <z-select-item [zValue]="c">
-                  <div class="flex items-center gap-2">
-                    <span
-                      class="inline-block w-3.5 h-3.5 rounded-full border border-outline-variant"
-                      [style.background-color]="conditionColor(c)"
-                    ></span>
-                    <span>{{ conditionLabel(c) }}</span>
-                  </div>
-                </z-select-item>
-              }
-            </z-select>
-          </z-field>
-        </div>
-        }
-      </div>
+      <z-field class="w-full">
+        <label z-field-label>Tratamiento</label>
+        <z-select formControlName="treatment">
+          @for (treatment of treatmentsCatalog(); track treatment.id) {
+            <z-select-item [zValue]="treatment.name" [zDisabled]="!canApply(treatment.name)">{{
+              treatment.label
+            }}</z-select-item>
+          }
+        </z-select>
+      </z-field>
 
       @if (treatmentPrestations().length) {
         <z-field class="w-full">
           <label z-field-label>Prestaciones (opcional)</label>
           <z-select zMultiple zFit [zValue]="selectedPrestations()" (zValueChange)="onPrestations($event)">
             @for (p of treatmentPrestations(); track p.id) {
-              <z-select-item [zValue]="p" [zDisabled]="!isAvailable(p)">
-                {{ p.label }}@if (!isAvailable(p)) { (se carga sin tratamiento) }
+              <z-select-item [zValue]="p" [zDisabled]="!isAvailable(p) || !!limit(p)">
+                {{ p.label }}@if (!isAvailable(p)) { (se carga sin tratamiento) } @else if (limit(p); as reason) { ({{ reason }}) }
               </z-select-item>
             }
           </z-select>
@@ -72,6 +45,25 @@
             <app-discount-select [value]="discounts()[p.id] ?? null" (valueChange)="setDiscount(p.id, $event)" />
           </div>
         }
+      }
+
+      @if (selectedTreatment() && !selectedPrestations().length) {
+        <z-field class="w-full">
+          <label z-field-label>Condición</label>
+          <z-select formControlName="treatmentType">
+            @for (c of availableConditions(); track c) {
+              <z-select-item [zValue]="c">
+                <div class="flex items-center gap-2">
+                  <span
+                    class="inline-block w-3.5 h-3.5 rounded-full border border-outline-variant"
+                    [style.background-color]="conditionColor(c)"
+                  ></span>
+                  <span>{{ conditionLabel(c) }}</span>
+                </div>
+              </z-select-item>
+            }
+          </z-select>
+        </z-field>
       }
 
       @if (selectedTreatment()?.name === TreatmentEnum.PUENTE) {

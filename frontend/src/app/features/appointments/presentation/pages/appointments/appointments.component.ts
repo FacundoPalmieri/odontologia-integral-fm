@@ -157,7 +157,7 @@ export class AppointmentsComponent {
               appointmentDateTime: c.dateTime,
               duration: null,
               professional: c.dentistName,
-              dentistId: match ? match.person.id : null,
+              dentistId: c.dentistId ?? match?.person.id ?? null,
               status: this.mapSocketStatusToLocalStatus(c.consultationStatus),
               appointmentId: c.appointmentId || c.appappointmentId
             };
@@ -299,7 +299,7 @@ export class AppointmentsComponent {
                 appointmentDateTime: c.dateTime,
                 duration: null,
                 professional: c.dentistName,
-                dentistId: match ? match.person.id : null,
+                dentistId: c.dentistId ?? match?.person.id ?? null,
                 status: this.mapSocketStatusToLocalStatus(c.consultationStatus),
                 appointmentId: c.appointmentId || c.appappointmentId
               };

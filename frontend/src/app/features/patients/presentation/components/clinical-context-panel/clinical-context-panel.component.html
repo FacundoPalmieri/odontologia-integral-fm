@@ -37,19 +37,18 @@
                 <div class="flex min-h-10 flex-wrap items-center gap-x-3 text-sm">
                   <span class="size-2 shrink-0 rounded-full" [class]="stepDot(p.id, s.status)"></span>
                   <span>{{ i + 1 }}. <span class="inline-block first-letter:uppercase">{{ s.label }}</span>@if (!s.required) { <span class="opacity-60"> (opcional)</span> }</span>
-                  <span class="text-muted-foreground">
-                    {{ isCanceled(p.id) && (s.status === null || s.status === 'IN_PROGRESS') ? "Se cancelará" : stepStatus(s.status) }}
-                  </span>
-                  @if (!readonly() && canAct(p) && canMove(p.id, p.steps, i)) {
-                    <z-field class="w-44">
-                      <z-select [zValue]="chosen(p.id, i)" (zValueChange)="set(p.id, p.steps, i, $event)" zPlaceholder="Sin cambios">
-                        <z-select-item [zValue]="null">Sin cambios</z-select-item>
-                        @for (status of nextOptions(s); track status) {
-                          <z-select-item [zValue]="status">{{ labels[status] }}</z-select-item>
-                        }
-                      </z-select>
-                    </z-field>
-                  }
+                  <z-field class="w-44">
+                    <z-select
+                      [zValue]="chosen(p.id, i)"
+                      [zDisabled]="readonly() || !canAct(p) || !canMove(p.id, p.steps, i)"
+                      (zValueChange)="set(p.id, p.steps, i, $event)"
+                    >
+                      <z-select-item [zValue]="null">{{ isCanceled(p.id) && (s.status === null || s.status === 'IN_PROGRESS') ? "Se cancelará" : stepStatus(s.status) }}</z-select-item>
+                      @for (status of nextOptions(s); track status) {
+                        <z-select-item [zValue]="status">{{ labels[status] }}</z-select-item>
+                      }
+                    </z-select>
+                  </z-field>
                 </div>
               }
             </div>

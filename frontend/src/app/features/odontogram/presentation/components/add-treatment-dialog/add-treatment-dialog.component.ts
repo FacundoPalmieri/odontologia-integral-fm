@@ -13,6 +13,7 @@ import { DraftPrestation, OriginRef } from "../../../../patients/data/interfaces
 import { OriginSelectComponent } from "../../../../patients/presentation/components/origin-select/origin-select.component";
 import { DiscountSelectComponent } from "../../../../patients/presentation/components/discount-select/discount-select.component";
 import { DraftDiscount } from "../../../../patients/data/interfaces/discount.interface";
+import { validateTeeth } from "../../../../patients/utils/scope-rules";
 import { originsOf } from "../../../utils/odontogram-to-treatment-instances";
 import { StepStatusEnum } from "../../../../patients/utils/enums/consultation-instance.enum";
 import { defaultStatuses, isResolved, toDraftSteps } from "../../../../patients/utils/step-status";
@@ -41,8 +42,6 @@ interface AddTreatmentDialogData {
 /** A new treatment without prestation can only be saved as one of these. */
 const NEW_CONDITIONS = [TreatmentConditionEnum.REQUIRED, TreatmentConditionEnum.PREEXISTING];
 const FACE_TREATMENTS: string[] = [TreatmentEnum.CARIES, TreatmentEnum.OBTURACION_COMPOSITE];
-/** Treatments that cover the selected teeth as one object (a prosthesis), not one instance per tooth. */
-const GROUPED_TREATMENTS: string[] = [TreatmentEnum.PROTESIS_REMOVIBLES];
 const uid = () => crypto.randomUUID();
 
 @Component({
@@ -241,6 +240,8 @@ export class AddTreatmentDialogComponent implements OnInit {
       ...(prestations.length && { prestations }),
     };
     const additions: [number, TreatmentInterfaceOld][] = [];
+    const misfit = this.selectedPrestations().find((p) => this.limit(p));
+    if (misfit) return this._info(`«${misfit.label}»: ${this.limit(misfit)}.`);
 
     if (base.name === TreatmentEnum.PUENTE) {
       const [start, end] = this._teeth;
@@ -250,11 +251,10 @@ export class AddTreatmentDialogComponent implements OnInit {
       [...new Set(this._faces.map((f) => f.tooth))].forEach((tooth) =>
         additions.push([tooth, { ...base, draftId: uid(), faces: this._faces.filter((f) => f.tooth === tooth).map((f) => f.face!) }]),
       );
-    } else if (GROUPED_TREATMENTS.includes(base.name)) {
+    } else {
+      // One treatment over all the selected teeth (one scope with the list), shared by each of them in the odontogram.
       const grouped = { ...base, draftId: uid(), teeth: this._teeth };
       this._teeth.forEach((tooth) => additions.push([tooth, grouped]));
-    } else {
-      this._teeth.forEach((tooth) => additions.push([tooth, { ...base, draftId: uid() }]));
     }
 
     this.working.update((w) => {
@@ -270,6 +270,16 @@ export class AddTreatmentDialogComponent implements OnInit {
     this.origins.set({});
     this.discounts.set({});
   }
+
+  /**
+   * Why a prestation does not fit the selected teeth, or null: the same rules as in "Añadir prestación" (`validateTeeth`:
+   * max teeth, same maxillary, not a whole quadrant/maxillary, contiguous for splinting). Only for treatments placed by tooth.
+   */
+  readonly limit = (p: PrestationTypeWithSteps): string | null => {
+    const name = this.selectedTreatment()?.name;
+    if (name === TreatmentEnum.PUENTE || FACE_TREATMENTS.includes(name ?? "")) return null;
+    return validateTeeth(this._teeth, p.maxTooth, p.name === "SPLINTING")?.replace(/\.$/, "") ?? null;
+  };
 
   onPrestations(list: PrestationTypeWithSteps[]) {
     this.selectedPrestations.set(list);
