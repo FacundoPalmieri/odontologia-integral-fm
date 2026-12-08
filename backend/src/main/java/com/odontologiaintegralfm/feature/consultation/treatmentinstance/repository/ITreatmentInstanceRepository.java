@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,6 +26,9 @@ public interface ITreatmentInstanceRepository extends JpaRepository<TreatmentIns
          com.odontologiaintegralfm.feature.consultation.treatment.enums.TreatmentConditionType.IN_PROGRESS)
      """)
     List<TreatmentInstance> findActiveByPatientId(@Param("patientId") Long patientId);
+
+    /** Los tratamientos de la lista que son de este paciente; el que no existe o es de otro paciente no aparece (REQ-021, D-40). */
+    List<TreatmentInstance> findByIdInAndPatientId(Collection<Long> ids, Long patientId);
 
     /** Tratamientos habilitados del paciente, de cualquier condición (D-07). */
     List<TreatmentInstance> findByPatientIdAndEnabledTrue(Long patientId);

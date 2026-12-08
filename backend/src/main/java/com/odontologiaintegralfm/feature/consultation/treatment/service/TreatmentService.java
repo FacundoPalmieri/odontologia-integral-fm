@@ -15,7 +15,11 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.CannotCreateTransactionException;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 
 /**
@@ -77,6 +81,28 @@ public class TreatmentService  {
      *
      * @param id : id del tratamiento.
      */
+    /**
+     * Obtiene por lote los tratamientos "habilitados" con sus especialidades cargadas. Si falta alguno arroja la misma
+     * excepción que {@link #findById(Long)} (REQ-021, D-40).
+     */
+    public List<Treatment> findAllByIds(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        try {
+            List<Treatment> found = treatmentRepository.findAllWithSpecialtiesByIdIn(ids);
+            Set<Long> foundIds = found.stream().map(Treatment::getId).collect(Collectors.toSet());
+            for (Long id : new LinkedHashSet<>(ids)) {
+                if (!foundIds.contains(id)) {
+                    throw new NotFoundException("exception.treatment.notFound.user",null,"exception.treatment.notFound.log",new Object[]{id,"TreatmentService","findAllByIds" }, LogLevel.ERROR);
+                }
+            }
+            return found;
+        }catch(DataAccessException | CannotCreateTransactionException e){
+            throw new DataBaseException(e, "TreatmentService", null, null, "findAllByIds");
+        }
+    }
+
     public Treatment findById(Long id) {
         try{
             return treatmentRepository.findById(id)

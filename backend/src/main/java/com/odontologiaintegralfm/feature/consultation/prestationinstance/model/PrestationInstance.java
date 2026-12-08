@@ -178,4 +178,34 @@ public class PrestationInstance extends AuditableJPA {
     public void applyStatus(PrestationInstanceStatus status) {
         this.status = status;
     }
+
+    /** Corrección de la ubicación propia (D-12). Un {@code scope} null se guarda como {@link Scope#empty()}. */
+    public void changeScope(Scope scope) {
+        this.scope = scope != null ? scope : Scope.empty();
+    }
+
+    /** Corrección del tratamiento padre (D-12, D-14). */
+    public void changeTreatmentInstance(TreatmentInstance treatmentInstance) {
+        this.treatmentInstance = treatmentInstance;
+    }
+
+    /** Corrección del tratamiento de origen (D-12, D-14). */
+    public void changeOriginTreatmentInstance(TreatmentInstance originTreatmentInstance) {
+        this.originTreatmentInstance = originTreatmentInstance;
+    }
+
+    /**
+     * Corrección del dinero (D-13): promoción y descuento cambian juntos y se recalculan el descuento y el monto
+     * final. El precio no cambia. El monto de la promoción llega ya calculado por el use case (ADR-0023).
+     */
+    public void changeMoney(Promotion promotion, BigDecimal promotionAmount, DiscountType discountType, BigDecimal discountValue) {
+        BigDecimal newDiscountAmount = discountType != null ? calculateDiscountAmount(price, discountType, discountValue) : null;
+        BigDecimal newFinalAmount = calculateFinalAmount(price, promotionAmount, newDiscountAmount);
+        this.promotion = promotion;
+        this.promotionAmount = promotionAmount;
+        this.discountType = discountType;
+        this.discountValue = discountValue;
+        this.discountAmount = newDiscountAmount;
+        this.finalAmount = newFinalAmount;
+    }
 }

@@ -2,8 +2,10 @@ package com.odontologiaintegralfm.feature.consultation.promotion.service;
 
 import com.odontologiaintegralfm.feature.consultation.promotion.enums.DiscountType;
 import com.odontologiaintegralfm.feature.consultation.promotion.enums.PromotionStatus;
+import com.odontologiaintegralfm.feature.consultation.promotion.model.Promotion;
 import com.odontologiaintegralfm.shared.enums.LogLevel;
 import com.odontologiaintegralfm.shared.exception.BadRequestException;
+import com.odontologiaintegralfm.shared.exception.ConflictException;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -36,6 +38,23 @@ public class PromotionDomainService {
             return PromotionStatus.FINISHED;
         }
         return PromotionStatus.ACTIVE;
+    }
+
+    /**
+     * La promoción tiene que estar vigente en {@code moment} (REQ-021, D-13): el día de {@code moment} entre
+     * {@code startDate} y {@code endDate} (inclusive) y, si tiene {@code finishedAt}, {@code moment} no posterior a él.
+     * Si no, 409.
+     */
+    public void validateValidAt(Promotion promotion, LocalDateTime moment) {
+        LocalDate day = moment.toLocalDate();
+        boolean beforeStart = day.isBefore(promotion.getStartDate());
+        boolean afterEnd = day.isAfter(promotion.getEndDate());
+        boolean afterCut = promotion.getFinishedAt() != null && moment.isAfter(promotion.getFinishedAt());
+        if (beforeStart || afterEnd || afterCut) {
+            throw new ConflictException("exception.promotionDomainService.validateValidAt.user", null,
+                    "exception.promotionDomainService.validateValidAt.log",
+                    new Object[]{promotion.getId(), moment, "PromotionDomainService", "validateValidAt"}, LogLevel.ERROR);
+        }
     }
 
     /**

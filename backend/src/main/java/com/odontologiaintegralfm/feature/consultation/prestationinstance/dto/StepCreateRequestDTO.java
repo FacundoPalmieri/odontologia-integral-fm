@@ -7,14 +7,14 @@ import jakarta.validation.constraints.NotNull;
 /**
  * Step de una prestación: con id avanza un step existente; con stepId nace uno nuevo del catálogo (D-22, D-33).
  */
-public record StepItemRequestDTO(
+public record StepCreateRequestDTO(
         Long id,
         Long stepId,
-        @NotNull(message = "stepItemRequestDTO.status.empty")
+        @NotNull(message = "stepCreateRequestDTO.status.empty")
         PrestationStepStatus status
 ) {
 
-    @AssertTrue(message = "stepItemRequestDTO.idXorStepId")
+    @AssertTrue(message = "stepCreateRequestDTO.idXorStepId")
     public boolean isIdXorStepId() {
         return (id != null) != (stepId != null);
     }

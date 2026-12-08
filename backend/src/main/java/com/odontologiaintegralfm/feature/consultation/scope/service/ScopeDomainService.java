@@ -72,6 +72,22 @@ public class ScopeDomainService {
         return newScope.getToothFace() == null || newScope.getToothFace() == replaced.getToothFace();
     }
 
+    /**
+     * Compara dos ubicaciones por contenido, porque {@code Scope} no tiene {@code equals} (REQ-021, D-27): los dientes
+     * como conjunto (el orden y los repetidos no cuentan), la cara, el cuadrante, el maxilar y la boca completa. No
+     * expande: el cuadrante {@code UPPER_RIGHT} y los dientes equivalentes son contenidos distintos.
+     */
+    public boolean sameContent(Scope a, Scope b) {
+        if (a == null || b == null) {
+            return a == b;
+        }
+        return new HashSet<>(a.getTooth()).equals(new HashSet<>(b.getTooth()))
+                && a.getToothFace() == b.getToothFace()
+                && a.getQuadrant() == b.getQuadrant()
+                && a.getMaxillary() == b.getMaxillary()
+                && a.isFullMouth() == b.isFullMouth();
+    }
+
     /** Expande una ubicación a sus dientes. Se usa solo al leer: nunca se persiste expandida (D-07). */
     public Set<Tooth> expandTeeth(Scope scope) {
         Set<Tooth> teeth = EnumSet.noneOf(Tooth.class);

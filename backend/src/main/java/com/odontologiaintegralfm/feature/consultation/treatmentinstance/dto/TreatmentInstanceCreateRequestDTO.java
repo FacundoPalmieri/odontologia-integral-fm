@@ -9,7 +9,7 @@ import jakarta.validation.constraints.AssertTrue;
  * Ítem de treatmentInstance[]: con id cierra un tratamiento existente en REQUIRED (REPLACED/CANCELED);
  * sin id nace uno nuevo (D-22, D-33, D-51).
  */
-public record TreatmentInstanceItemRequestDTO(
+public record TreatmentInstanceCreateRequestDTO(
         Long id,
         String tempId,
         @Valid ScopeRequestDTO scope,
@@ -17,29 +17,29 @@ public record TreatmentInstanceItemRequestDTO(
         TreatmentConditionType treatmentCondition
 ) {
 
-    @AssertTrue(message = "treatmentInstanceItemRequestDTO.existingOnlyCondition")
+    @AssertTrue(message = "treatmentInstanceCreateRequestDTO.existingOnlyCondition")
     public boolean isExistingOnlyCondition() {
         return id == null || (tempId == null && !hasLocation() && treatmentId == null);
     }
 
-    @AssertTrue(message = "treatmentInstanceItemRequestDTO.existingConditionReplacedOrCanceled")
+    @AssertTrue(message = "treatmentInstanceCreateRequestDTO.existingConditionReplacedOrCanceled")
     public boolean isExistingConditionReplacedOrCanceled() {
         return id == null
                 || treatmentCondition == TreatmentConditionType.REPLACED
                 || treatmentCondition == TreatmentConditionType.CANCELED;
     }
 
-    @AssertTrue(message = "treatmentInstanceItemRequestDTO.newHasScope")
+    @AssertTrue(message = "treatmentInstanceCreateRequestDTO.newHasScope")
     public boolean isNewHasScope() {
         return id != null || hasLocation();
     }
 
-    @AssertTrue(message = "treatmentInstanceItemRequestDTO.newHasTreatment")
+    @AssertTrue(message = "treatmentInstanceCreateRequestDTO.newHasTreatment")
     public boolean isNewHasTreatment() {
         return id != null || treatmentId != null;
     }
 
-    @AssertTrue(message = "treatmentInstanceItemRequestDTO.newConditionAllowed")
+    @AssertTrue(message = "treatmentInstanceCreateRequestDTO.newConditionAllowed")
     public boolean isNewConditionAllowed() {
         return id != null
                 || treatmentCondition == null

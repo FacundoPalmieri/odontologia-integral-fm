@@ -202,6 +202,99 @@ public class TreatmentInstanceDomainService {
         return new ConflictException("exception.treatmentInstanceDomainService.validateReplacementTraceability.user", new Object[]{describe(location)}, "exception.treatmentInstanceDomainService.validateReplacementTraceability.log", new Object[]{replaced.getId(), describe(location), "TreatmentInstanceDomainService", "validateReplacementTraceability"}, LogLevel.ERROR);
     }
 
+    // ─── REQ-021: reglas de la corrección ─────────────────────────────────────
+
+    /**
+     * Valida la condición que el front declara para un tratamiento existente que se queda sin prestaciones vivas, o que
+     * declara una condición distinta de la guardada (D-09, D-17, D-18). {@code prestationsRemovedByThisPut} es true
+     * cuando este PUT le sacó las prestaciones (baja o cambio de padre).
+     * <ul>
+     *   <li>{@code IN_PROGRESS} y {@code FINISHED} nunca se declaran: solo se derivan (409, {@code invalidDeclared}).</li>
+     *   <li>Con prestaciones sacadas hay que declarar condición ({@code conditionRequired}); se admite {@code REQUIRED},
+     *       {@code CANCELED} o {@code REPLACED}, y {@code PREEXISTING} no ({@code invalidDeclared}).</li>
+     *   <li>Sin prestaciones sacadas, nada declarado o igual a lo guardado se ignora; {@code PREEXISTING} distinta de la
+     *       guardada es inválida; {@code REQUIRED} solo deshace un cierre ({@code CANCELED} o {@code REPLACED});
+     *       cerrar con {@code CANCELED} o {@code REPLACED} solo vale desde {@code REQUIRED} ({@code closeNotAllowed}).</li>
+     * </ul>
+     */
+    public void validateDeclaredCondition(TreatmentInstance treatment, TreatmentConditionType declared, boolean prestationsRemovedByThisPut) {
+        TreatmentConditionType persisted = treatment.getTreatmentCondition();
+        if (declared == TreatmentConditionType.IN_PROGRESS || declared == TreatmentConditionType.FINISHED) {
+            throw declaredConflict("invalidDeclared", treatment, persisted, declared);
+        }
+        boolean closes = declared == TreatmentConditionType.CANCELED || declared == TreatmentConditionType.REPLACED;
+        if (prestationsRemovedByThisPut) {
+            if (declared == null) {
+                throw declaredConflict("conditionRequired", treatment, persisted, null);
+            }
+            if (declared == TreatmentConditionType.PREEXISTING) {
+                throw declaredConflict("invalidDeclared", treatment, persisted, declared);
+            }
+            if (closes && persisted == TreatmentConditionType.PREEXISTING) {
+                throw declaredConflict("closeNotAllowed", treatment, persisted, declared);
+            }
+            return;
+        }
+        if (declared == null || declared == persisted) {
+            return;
+        }
+        if (declared == TreatmentConditionType.PREEXISTING) {
+            throw declaredConflict("invalidDeclared", treatment, persisted, declared);
+        }
+        if (declared == TreatmentConditionType.REQUIRED) {
+            boolean undoesClose = persisted == TreatmentConditionType.CANCELED || persisted == TreatmentConditionType.REPLACED;
+            if (!undoesClose) {
+                throw declaredConflict("invalidDeclared", treatment, persisted, declared);
+            }
+            return;
+        }
+        if (persisted != TreatmentConditionType.REQUIRED) {
+            throw declaredConflict("closeNotAllowed", treatment, persisted, declared);
+        }
+    }
+
+    private ConflictException declaredConflict(String reason, TreatmentInstance treatment, TreatmentConditionType persisted, TreatmentConditionType declared) {
+        String prefix = "exception.treatmentInstanceDomainService.validateDeclaredCondition." + reason;
+        return new ConflictException(prefix + ".user", new Object[]{declared}, prefix + ".log",
+                new Object[]{treatment.getId(), persisted, declared, "TreatmentInstanceDomainService", "validateDeclaredCondition"}, LogLevel.ERROR);
+    }
+
+    /**
+     * La baja del tratamiento exige que no le quede ninguna prestación viva ni ninguna viva que lo use como origen (D-19).
+     * Las listas se leen después del flush, con las bajas del mismo PUT ya aplicadas.
+     */
+    public void validateDisableAllowed(TreatmentInstance treatment, List<PrestationInstance> livePrestationsOfTreatment,
+                                       List<PrestationInstance> liveOriginDependants) {
+        if (!livePrestationsOfTreatment.isEmpty() || !liveOriginDependants.isEmpty()) {
+            throw new ConflictException("exception.treatmentInstanceDomainService.validateDisableAllowed.user", null,
+                    "exception.treatmentInstanceDomainService.validateDisableAllowed.log",
+                    new Object[]{treatment.getId(), livePrestationsOfTreatment.size(), liveOriginDependants.size(), "TreatmentInstanceDomainService", "validateDisableAllowed"}, LogLevel.ERROR);
+        }
+    }
+
+    /**
+     * Colgar una prestación nueva o movida de un tratamiento existente en una corrección (D-22): con {@code REQUIRED}
+     * o {@code IN_PROGRESS} se puede; con {@code FINISHED} solo si la fila de historial de esta consulta está en la
+     * ventana ({@code thisConsultationRowInWindow}); con {@code REPLACED}, {@code CANCELED} o {@code PREEXISTING} no.
+     * {@code conditionBeforePut} es la condición que tenía antes de este PUT.
+     */
+    public void validateReferenceAllowedInCorrection(TreatmentInstance referenced, TreatmentConditionType conditionBeforePut, boolean thisConsultationRowInWindow) {
+        if (conditionBeforePut == TreatmentConditionType.REQUIRED || conditionBeforePut == TreatmentConditionType.IN_PROGRESS) {
+            return;
+        }
+        if (conditionBeforePut == TreatmentConditionType.FINISHED) {
+            if (!thisConsultationRowInWindow) {
+                throw new ConflictException("exception.treatmentInstanceDomainService.validateReferenceAllowedInCorrection.reopenNotAllowed.user", null,
+                        "exception.treatmentInstanceDomainService.validateReferenceAllowedInCorrection.reopenNotAllowed.log",
+                        new Object[]{referenced.getId(), "TreatmentInstanceDomainService", "validateReferenceAllowedInCorrection"}, LogLevel.ERROR);
+            }
+            return;
+        }
+        throw new ConflictException("exception.treatmentInstanceDomainService.validateReferenceNotTerminal.user", new Object[]{conditionBeforePut},
+                "exception.treatmentInstanceDomainService.validateReferenceNotTerminal.log",
+                new Object[]{referenced.getId(), conditionBeforePut, "TreatmentInstanceDomainService", "validateReferenceAllowedInCorrection"}, LogLevel.ERROR);
+    }
+
     private boolean anyWithStatus(List<PrestationInstance> prestationInstances, PrestationInstanceStatus status) {
         return prestationInstances.stream().anyMatch(prestation -> prestation.getStatus() == status);
     }

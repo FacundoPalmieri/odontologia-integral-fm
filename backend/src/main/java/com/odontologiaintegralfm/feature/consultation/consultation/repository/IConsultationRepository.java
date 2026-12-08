@@ -1,6 +1,7 @@
 package com.odontologiaintegralfm.feature.consultation.consultation.repository;
 
 
+import com.odontologiaintegralfm.feature.consultation.consultation.enums.ConsultationStatusType;
 import com.odontologiaintegralfm.feature.consultation.consultation.model.Consultation;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -14,6 +15,12 @@ import java.util.List;
 public interface IConsultationRepository extends JpaRepository<Consultation, Long> {
 
     boolean existsByAppointmentId(Long appointmentId);
+
+    /**
+     * Hay una consulta del paciente en ese estado con id mayor que {@code consultationId} (REQ-021, D-02): una consulta
+     * posterior en atención impide corregir la instancia.
+     */
+    boolean existsByPatientIdAndStatusAndIdGreaterThan(Long patientId, ConsultationStatusType status, Long consultationId);
 
     @Query("SELECT c FROM Consultation c " +
             "JOIN FETCH c.patient pat JOIN FETCH pat.person " +

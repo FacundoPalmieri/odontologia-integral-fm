@@ -1,7 +1,7 @@
 package com.odontologiaintegralfm.feature.consultation.consultationinstance.dto;
 
-import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.PrestationInstanceItemRequestDTO;
-import com.odontologiaintegralfm.feature.consultation.treatmentinstance.dto.TreatmentInstanceItemRequestDTO;
+import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.PrestationInstanceCreateRequestDTO;
+import com.odontologiaintegralfm.feature.consultation.treatmentinstance.dto.TreatmentInstanceCreateRequestDTO;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotNull;
@@ -24,14 +24,14 @@ public record ConsultationInstanceCreateRequestDTO(
 
         String observation,
 
-        List<@NotNull(message = "consultationInstanceCreateRequestDTO.treatmentInstance.nullItem") @Valid TreatmentInstanceItemRequestDTO> treatmentInstance,
+        List<@NotNull(message = "consultationInstanceCreateRequestDTO.treatmentInstance.nullItem") @Valid TreatmentInstanceCreateRequestDTO> treatmentInstance,
 
-        List<@NotNull(message = "consultationInstanceCreateRequestDTO.prestation.nullItem") @Valid PrestationInstanceItemRequestDTO> prestation
+        List<@NotNull(message = "consultationInstanceCreateRequestDTO.prestationInstance.nullItem") @Valid PrestationInstanceCreateRequestDTO> prestationInstance
 ) {
 
     @AssertTrue(message = "consultationInstanceCreateRequestDTO.atLeastOneClinicalData")
     public boolean isAtLeastOneClinicalDataPresent() {
-        return !(isEmpty(treatmentInstance) && isEmpty(prestation));
+        return !(isEmpty(treatmentInstance) && isEmpty(prestationInstance));
     }
 
     /** Los tempId no nulos de los tratamientos no se repiten (D-23). */
@@ -39,7 +39,7 @@ public record ConsultationInstanceCreateRequestDTO(
     public boolean isTempIdsUnique() {
         if (treatmentInstance == null) return true;
         Set<String> tempIds = new HashSet<>();
-        for (TreatmentInstanceItemRequestDTO item : treatmentInstance) {
+        for (TreatmentInstanceCreateRequestDTO item : treatmentInstance) {
             if (item != null && item.tempId() != null && !tempIds.add(item.tempId())) return false;
         }
         return true;
@@ -48,8 +48,8 @@ public record ConsultationInstanceCreateRequestDTO(
     /** Los id no nulos no se repiten dentro de cada lista (D-23). */
     @AssertTrue(message = "consultationInstanceCreateRequestDTO.itemIdsUnique")
     public boolean isItemIdsUnique() {
-        return noRepeatedIds(treatmentInstance == null ? List.of() : treatmentInstance.stream().filter(Objects::nonNull).map(TreatmentInstanceItemRequestDTO::id).toList())
-                && noRepeatedIds(prestation == null ? List.of() : prestation.stream().filter(Objects::nonNull).map(PrestationInstanceItemRequestDTO::id).toList());
+        return noRepeatedIds(treatmentInstance == null ? List.of() : treatmentInstance.stream().filter(Objects::nonNull).map(TreatmentInstanceCreateRequestDTO::id).toList())
+                && noRepeatedIds(prestationInstance == null ? List.of() : prestationInstance.stream().filter(Objects::nonNull).map(PrestationInstanceCreateRequestDTO::id).toList());
     }
 
     /**
@@ -72,21 +72,21 @@ public record ConsultationInstanceCreateRequestDTO(
         return newTreatments().allMatch(item -> item.treatmentCondition() != null || isReferenced(item, referencedTempIds));
     }
 
-    private Stream<TreatmentInstanceItemRequestDTO> newTreatments() {
+    private Stream<TreatmentInstanceCreateRequestDTO> newTreatments() {
         if (treatmentInstance == null) return Stream.empty();
         return treatmentInstance.stream().filter(item -> item != null && item.id() == null);
     }
 
     /** Los tempId que apuntan a un tratamiento desde el treatmentInstanceRef de una prestación nueva; el origen no cuenta. */
     private Set<String> referencedTreatmentTempIds() {
-        if (prestation == null) return Set.of();
-        return prestation.stream()
+        if (prestationInstance == null) return Set.of();
+        return prestationInstance.stream()
                 .filter(item -> item != null && item.id() == null && item.treatmentInstanceRef() != null && item.treatmentInstanceRef().tempId() != null)
                 .map(item -> item.treatmentInstanceRef().tempId())
                 .collect(Collectors.toSet());
     }
 
-    private static boolean isReferenced(TreatmentInstanceItemRequestDTO item, Set<String> referencedTempIds) {
+    private static boolean isReferenced(TreatmentInstanceCreateRequestDTO item, Set<String> referencedTempIds) {
         return item.tempId() != null && referencedTempIds.contains(item.tempId());
     }
 
