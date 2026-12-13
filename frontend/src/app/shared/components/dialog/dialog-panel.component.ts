@@ -121,7 +121,8 @@ export class ZardDialogPanelComponent {
   constructor() {
     afterNextRender(() => {
       const trap = this.focusTrapFactory.create(this.host.nativeElement);
-      void trap.focusInitialElementWhenReady();
+      // Focus the panel, not the first field, so a field isn't marked as touched when the dialog is dismissed.
+      this.host.nativeElement.focus({ preventScroll: true });
       this.destroyRef.onDestroy(() => trap.destroy());
     });
   }
