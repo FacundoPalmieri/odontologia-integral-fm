@@ -217,6 +217,12 @@
               @if (
                 !localStorageService.isSecretary() || !showDentistSelection()
                 ) {
+                <!-- Disponibilidad laboral: always visible, with the sidebar open or collapsed -->
+                @if (localStorageService.isAdministrator() || localStorageService.isDentist()) {
+                  <button z-button zType="ghost" zSize="icon" class="mr-2" zTooltip="Disponibilidad laboral" (click)="goToAvailability()">
+                    <ng-icon name="lucideSettings" />
+                  </button>
+                }
                 <!-- Create Event Menu (only visible when collapsed) -->
                 @if (sidebarCollapsed) {
                   <!-- Menú completo para Administrador y Dentista -->
@@ -253,14 +259,6 @@
                     localStorageService.isAdministrator() ||
                     localStorageService.isDentist()
                     ) {
-                    <button
-                      z-button zType="ghost" zSize="icon"
-                      class="mr-2"
-                      zTooltip="Disponibilidad laboral"
-                      (click)="goToAvailability()"
-                      >
-                      <ng-icon name="lucideSettings" class="mb-1" />
-                    </button>
                     @if (hasConflicts()) {
                       <button
                         z-button zType="ghost" zSize="icon"
@@ -268,7 +266,7 @@
                         zTooltip="Ver conflictos"
                         (click)="viewConflicts()"
                         >
-                        <ng-icon name="lucideTriangleAlert" class="mb-1" />
+                        <ng-icon name="lucideTriangleAlert" />
                       <z-badge zType="destructive" class="ml-1 min-w-5 justify-center">{{ getConflictCount() }}</z-badge></button>
                     }
                   }
