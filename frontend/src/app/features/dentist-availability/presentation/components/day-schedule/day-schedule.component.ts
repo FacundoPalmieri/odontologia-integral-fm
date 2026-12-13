@@ -6,6 +6,7 @@ import { ZardDropdownImports } from "@/shared/components/dropdown/dropdown.impor
 import { ZardButtonComponent } from "@/shared/components/button/button.component";
 import { ZardSelectImports } from "@/shared/components/select/select.imports";
 import { ZardSwitchComponent } from "@/shared/components/switch/switch.component";
+import { ZardTooltipImports } from "@/shared/components/tooltip/tooltip.imports";
 import { NgIcon, provideIcons } from "@ng-icons/core";
 import { lucideCalendarDays, lucideCalendarRange, lucideClock, lucideCopy, lucideEllipsis, lucideHourglass, lucideTrash2 } from "@ng-icons/lucide";
 
@@ -21,6 +22,7 @@ export type CopyMode = "active" | "weekdays" | "all";
   selector: "app-day-schedule",
   templateUrl: "./day-schedule.component.html",
   imports: [
+    ...ZardTooltipImports,
     NgTemplateOutlet,
     ReactiveFormsModule,
     NgIcon,

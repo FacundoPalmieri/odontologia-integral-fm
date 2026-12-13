@@ -35,7 +35,7 @@
     </div>
 
     <div class="flex items-center gap-2">
-      <ng-icon name="lucideHourglass" class="text-muted-foreground size-4" />
+      <ng-icon name="lucideHourglass" class="text-muted-foreground size-4" zTooltip="Duración del turno" />
       <z-select class="w-28" formControlName="appointmentDuration" aria-label="Duración de la cita">
         @for (d of durations; track d) {
           <z-select-item [zValue]="d">{{ d }} min</z-select-item>
