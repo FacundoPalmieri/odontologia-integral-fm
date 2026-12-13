@@ -5,7 +5,7 @@ import com.odontologiaintegralfm.feature.consultation.prestation.enums.Prestatio
 import com.odontologiaintegralfm.feature.consultation.prestation.model.PrestationStep;
 import com.odontologiaintegralfm.feature.consultation.prestation.model.PrestationType;
 import com.odontologiaintegralfm.feature.consultation.prestation.service.PrestationStepService;
-import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.StepItemRequestDTO;
+import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.StepCreateRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.enums.PrestationInstanceStatus;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.enums.PrestationStepStatus;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.model.PrestationInstance;
@@ -62,6 +62,19 @@ public class PrestationInstanceDomainService {
             throw new BadRequestException("exception.validatePrestationStep.user",null,"exception.validatePrestationStep.log",new Object[]{prestationStepId, prestationId,"PrestationInstanceDomainService","validatePrestationStep"},LogLevel.ERROR);
         }
 
+    }
+
+    /**
+     * Valida que el step enviado esté en el catálogo ya leído del tipo de prestación, sin consultar la base (T-02, D-11).
+     * Lanza BadRequestException si el step no forma parte del workflow de ese tipo.
+     */
+    public void validateStepInCatalog(Long prestationTypeId, Long prestationStepId, List<PrestationStep> catalogSteps) {
+        boolean exists = catalogSteps.stream()
+                .anyMatch(prestationStep -> prestationStep.getId().equals(prestationStepId));
+        if (!exists) {
+            throw new BadRequestException("exception.validatePrestationStep.user", null, "exception.validatePrestationStep.log",
+                    new Object[]{prestationStepId, prestationTypeId, "PrestationInstanceDomainService", "validateStepInCatalog"}, LogLevel.ERROR);
+        }
     }
 
 
@@ -132,7 +145,7 @@ public class PrestationInstanceDomainService {
      * cadena cuenta como antecedente válido.
      */
     public void validateStepAdvancement(PrestationInstance prestationInstance, List<PrestationStep> catalogSteps,
-                                        List<PrestationStepInstance> stepInstancesPersistidos, List<StepItemRequestDTO> stepItems) {
+                                        List<PrestationStepInstance> stepInstancesPersistidos, List<StepCreateRequestDTO> stepItems) {
         Long prestationId = prestationInstance != null ? prestationInstance.getId() : null;
         if (prestationInstance != null && prestationInstance.getStatus() != PrestationInstanceStatus.IN_PROGRESS) {
             throw new ConflictException("exception.prestationInstanceDomainService.validateStepAdvancement.notInProgress.user", new Object[]{prestationId}, "exception.prestationInstanceDomainService.validateStepAdvancement.notInProgress.log", new Object[]{prestationId, prestationInstance.getStatus(), "PrestationInstanceDomainService", "validateStepAdvancement"}, LogLevel.ERROR);
@@ -147,7 +160,7 @@ public class PrestationInstanceDomainService {
         }
 
         List<ItemWithStep> items = new ArrayList<>();
-        for (StepItemRequestDTO item : stepItems) {
+        for (StepCreateRequestDTO item : stepItems) {
             if (item.id() != null) {
                 PrestationStepInstance persisted = persistedByInstanceId.get(item.id());
                 if (persisted == null) {
@@ -383,6 +396,115 @@ public class PrestationInstanceDomainService {
         return treatmentInstance != null ? treatmentInstance.getScope() : null;
     }
 
+    //  REQ-021: reglas de la corrección
+
+    /**
+     * Si el ítem trae tratamiento de origen y el tipo no lo pide ({@code requiresOriginTreatment = false}), 409 (D-36).
+     * Es una regla de dominio del catálogo: la usan el create y el update.
+     */
+    public void validateOriginNotAllowed(PrestationType type, TreatmentInstance originTreatmentInstance) {
+        if (originTreatmentInstance != null && !type.isRequiresOriginTreatment()) {
+            throw new ConflictException("exception.prestationInstanceDomainService.validateOriginNotAllowed.user", new Object[]{type.getLabel()}, "exception.prestationInstanceDomainService.validateOriginNotAllowed.log", new Object[]{type.getId(), originTreatmentInstance.getId(), "PrestationInstanceDomainService", "validateOriginNotAllowed"}, LogLevel.ERROR);
+        }
+    }
+
+    /**
+     * Mismas tres reglas que {@link #validatePrestationWithoutOwnLocation} pero con entidades en vez de DTOs, para
+     * repetirlas sobre el estado final de una prestación tocada (D-04, D-14, T-06).
+     */
+    public void validatePrestationWithoutOwnLocationOfEntities(PrestationType type, Scope ownScope,
+                                                               TreatmentInstance treatmentInstance,
+                                                               TreatmentInstance originTreatmentInstance) {
+        Set<PrestationScopeType> allowed = type.getAllowedScopes();
+        if (allowed != null && !allowed.isEmpty()) {
+            return;
+        }
+        String prefix = "exception.prestationInstanceDomainService.validatePrestationWithoutOwnLocation.";
+        if (originTreatmentInstance == null) {
+            throw new ConflictException(prefix + "originMissing.user", new Object[]{type.getLabel()}, prefix + "originMissing.log", new Object[]{type.getId(), "PrestationInstanceDomainService", "validatePrestationWithoutOwnLocationOfEntities"}, LogLevel.ERROR);
+        }
+        if (ownScope != null && !ownScope.isEmpty()) {
+            throw new ConflictException(prefix + "scopePopulated.user", new Object[]{type.getLabel()}, prefix + "scopePopulated.log", new Object[]{type.getId(), "PrestationInstanceDomainService", "validatePrestationWithoutOwnLocationOfEntities"}, LogLevel.ERROR);
+        }
+        if (treatmentInstance != null) {
+            throw new ConflictException(prefix + "treatmentRefPopulated.user", new Object[]{type.getLabel()}, prefix + "treatmentRefPopulated.log", new Object[]{type.getId(), "PrestationInstanceDomainService", "validatePrestationWithoutOwnLocationOfEntities"}, LogLevel.ERROR);
+        }
+    }
+
+    /** El tipo de una prestación existente no se corrige nunca: si llega distinto del guardado, 409 (D-42). */
+    public void validateTypeUnchanged(PrestationInstance prestation, Long prestationTypeId) {
+        Long persistedTypeId = prestation.getType().getId();
+        if (!Objects.equals(persistedTypeId, prestationTypeId)) {
+            throw new ConflictException("exception.prestationInstanceDomainService.validateTypeUnchanged.user", null, "exception.prestationInstanceDomainService.validateTypeUnchanged.log", new Object[]{prestation.getId(), persistedTypeId, prestationTypeId, "PrestationInstanceDomainService", "validateTypeUnchanged"}, LogLevel.ERROR);
+        }
+    }
+
+    /** Con algún {@code PaymentDetail} no se edita la promoción ni el descuento, hasta REQ-020 (D-13). */
+    public void validateMoneyEditable(PrestationInstance prestation, boolean hasPaymentDetail) {
+        if (hasPaymentDetail) {
+            throw new ConflictException("exception.prestationInstanceDomainService.validateMoneyEditable.user", null, "exception.prestationInstanceDomainService.validateMoneyEditable.log", new Object[]{prestation.getId(), "PrestationInstanceDomainService", "validateMoneyEditable"}, LogLevel.ERROR);
+        }
+    }
+
+    /** La baja de una prestación vale solo sin pagos; la ventana de su {@code createdAt} la decide el use case con {@code shouldApply} (D-16). */
+    public void validateDisableAllowed(PrestationInstance prestation, boolean hasPaymentDetail) {
+        if (hasPaymentDetail) {
+            throw new ConflictException("exception.prestationInstanceDomainService.validateDisableAllowed.user", null, "exception.prestationInstanceDomainService.validateDisableAllowed.log", new Object[]{prestation.getId(), hasPaymentDetail, "PrestationInstanceDomainService", "validateDisableAllowed"}, LogLevel.ERROR);
+        }
+    }
+
+    /**
+     * La baja de steps sale del final de la cadena: si queda vivo un step con posición posterior a la de alguno dado
+     * de baja, 409 (D-10).
+     */
+    public void validateStepsDisabledOnlyFromEnd(List<PrestationStepInstance> disabledSteps, List<PrestationStepInstance> remainingLiveSteps) {
+        for (PrestationStepInstance disabled : disabledSteps) {
+            for (PrestationStepInstance remaining : remainingLiveSteps) {
+                if (remaining.getStep().getPosition() > disabled.getStep().getPosition()) {
+                    throw new ConflictException("exception.prestationInstanceDomainService.validateStepsDisabledOnlyFromEnd.user", null, "exception.prestationInstanceDomainService.validateStepsDisabledOnlyFromEnd.log", new Object[]{disabled.getId(), remaining.getId(), "PrestationInstanceDomainService", "validateStepsDisabledOnlyFromEnd"}, LogLevel.ERROR);
+                }
+            }
+        }
+    }
+
+    /**
+     * Valida la cadena final de steps vivos de una prestación (D-11), en orden de posición del catálogo: un step
+     * requerido no queda {@code OMITTED} (400), el primer step no queda {@code REPLACED} ni {@code CANCELED} (400) y un
+     * step solo avanza si todos los anteriores del catálogo están resueltos, salvo dentro de una cadena
+     * {@code REPLACED}/{@code CANCELED} (409). Las reglas son las del create, aplicadas sobre el estado final.
+     */
+    public void validateFinalStepChain(List<PrestationStep> catalogSteps, List<PrestationStepInstance> finalLiveSteps) {
+        Map<Long, PrestationStepStatus> resolved = new HashMap<>();
+        for (PrestationStepInstance stepInstance : finalLiveSteps) {
+            resolved.put(stepInstance.getStep().getId(), stepInstance.getStatus());
+        }
+        List<PrestationStepInstance> ordered = new ArrayList<>(finalLiveSteps);
+        ordered.sort(Comparator.comparingInt(stepInstance -> stepInstance.getStep().getPosition()));
+
+        for (PrestationStepInstance stepInstance : ordered) {
+            PrestationStep catalogStep = stepInstance.getStep();
+            PrestationStepStatus status = stepInstance.getStatus();
+            Long prestationId = stepInstance.getPrestationInstance() != null ? stepInstance.getPrestationInstance().getId() : null;
+
+            if (status == PrestationStepStatus.OMITTED && catalogStep.isRequired()) {
+                throw new BadRequestException("exception.prestationInstanceDomainService.validateAndBuild.omittedRequired.user", null, "exception.prestationInstanceDomainService.validateAndBuild.omittedRequired.log", new Object[]{catalogStep.getId(), prestationId, "PrestationInstanceDomainService", "validateFinalStepChain"}, LogLevel.ERROR);
+            }
+            boolean isFirst = catalogSteps.stream().noneMatch(step -> step.getPosition() < catalogStep.getPosition());
+            if (isFirst && isChainStatus(status)) {
+                throw new BadRequestException("exception.prestationInstanceDomainService.calculatePrestationInstanceStatus.firstStepChainTerminal.user", null, "exception.prestationInstanceDomainService.calculatePrestationInstanceStatus.firstStepChainTerminal.log", new Object[]{catalogStep.getId(), "PrestationInstanceDomainService", "validateFinalStepChain"}, LogLevel.ERROR);
+            }
+            for (PrestationStep previous : catalogSteps) {
+                if (previous.getPosition() < catalogStep.getPosition()) {
+                    PrestationStepStatus previousStatus = resolved.get(previous.getId());
+                    boolean previousOk = isResolved(previousStatus) || (isChainStatus(status) && isChainStatus(previousStatus));
+                    if (!previousOk) {
+                        throw new ConflictException("exception.prestationInstanceDomainService.validateAndBuild.previousNotResolved.user", null, "exception.prestationInstanceDomainService.validateAndBuild.previousNotResolved.log", new Object[]{previous.getId(), catalogStep.getId(), prestationId, "PrestationInstanceDomainService", "validateFinalStepChain"}, LogLevel.ERROR);
+                    }
+                }
+            }
+        }
+    }
+
     private boolean sameType(PrestationType a, PrestationType b) {
         return a != null && b != null && Objects.equals(a.getId(), b.getId());
     }
@@ -395,7 +517,7 @@ public class PrestationInstanceDomainService {
         return status == PrestationStepStatus.REPLACED || status == PrestationStepStatus.CANCELED;
     }
 
-    private record ItemWithStep(StepItemRequestDTO item, PrestationStep catalogStep, PrestationStepInstance persisted) {
+    private record ItemWithStep(StepCreateRequestDTO item, PrestationStep catalogStep, PrestationStepInstance persisted) {
     }
 
 }

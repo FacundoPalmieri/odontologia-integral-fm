@@ -14,7 +14,11 @@ import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class PromotionQueryService {
@@ -30,6 +34,21 @@ public class PromotionQueryService {
         if (id == null) return null;
         return promotionRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("exception.promotionNotFound.user", null,"exception.promotionNotFound.log", new Object[]{id,"PromotionQueryService","findById"}, LogLevel.ERROR));
+    }
+
+    /** Obtiene por lote las promociones. Si falta alguna arroja la misma excepción que {@link #findById(Long)} (REQ-021, D-40). */
+    public List<Promotion> findAllByIds(Collection<Long> ids) {
+        if (ids.isEmpty()) {
+            return List.of();
+        }
+        List<Promotion> found = promotionRepository.findAllById(ids);
+        Set<Long> foundIds = found.stream().map(Promotion::getId).collect(Collectors.toSet());
+        for (Long id : new LinkedHashSet<>(ids)) {
+            if (!foundIds.contains(id)) {
+                throw new NotFoundException("exception.promotionNotFound.user", null,"exception.promotionNotFound.log", new Object[]{id,"PromotionQueryService","findAllByIds"}, LogLevel.ERROR);
+            }
+        }
+        return found;
     }
 
     @Transactional(readOnly = true)

@@ -64,4 +64,22 @@ public interface IPrestationTypeRepository extends JpaRepository<PrestationType,
      WHERE pt.id IN :ids
      """)
     List<PrestationType> findAllWithAllowedScopesByIdIn(@Param("ids") Collection<Long> ids);
+
+    /** Carga las especialidades de un lote de prestaciones; una prestación sin especialidades sale igual (REQ-021, D-40, T-02). */
+    @Query("""
+     SELECT DISTINCT pt
+     FROM PrestationType pt
+     LEFT JOIN FETCH pt.dentistSpecialties
+     WHERE pt.id IN :ids
+     """)
+    List<PrestationType> findAllWithSpecialtiesByIdIn(@Param("ids") Collection<Long> ids);
+
+    /** Carga los tratamientos del catálogo de un lote de prestaciones; una prestación sin tratamientos sale igual (REQ-021, D-40, T-02). */
+    @Query("""
+     SELECT DISTINCT pt
+     FROM PrestationType pt
+     LEFT JOIN FETCH pt.treatments
+     WHERE pt.id IN :ids
+     """)
+    List<PrestationType> findAllWithTreatmentsByIdIn(@Param("ids") Collection<Long> ids);
 }

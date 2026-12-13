@@ -4,7 +4,7 @@ import com.odontologiaintegralfm.feature.consultation.prestation.enums.Prestatio
 import com.odontologiaintegralfm.feature.consultation.prestation.model.PrestationStep;
 import com.odontologiaintegralfm.feature.consultation.prestation.model.PrestationType;
 import com.odontologiaintegralfm.feature.consultation.prestation.service.PrestationStepService;
-import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.StepItemRequestDTO;
+import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.StepCreateRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.enums.PrestationInstanceStatus;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.enums.PrestationStepStatus;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.model.PrestationInstance;
@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.InjectMocks;
@@ -160,12 +161,12 @@ class PrestationInstanceDomainServiceTest {
         return prestation;
     }
 
-    private static StepItemRequestDTO newStep(long stepId, PrestationStepStatus status) {
-        return new StepItemRequestDTO(null, stepId, status);
+    private static StepCreateRequestDTO newStep(long stepId, PrestationStepStatus status) {
+        return new StepCreateRequestDTO(null, stepId, status);
     }
 
-    private static StepItemRequestDTO existingStep(long instanceId, PrestationStepStatus status) {
-        return new StepItemRequestDTO(instanceId, null, status);
+    private static StepCreateRequestDTO existingStep(long instanceId, PrestationStepStatus status) {
+        return new StepCreateRequestDTO(instanceId, null, status);
     }
 
     private static void assertKey(Throwable thrown, String keyFragment) {
@@ -387,7 +388,7 @@ class PrestationInstanceDomainServiceTest {
     void validateStepAdvancement_skipRequiredStepWithOmitted_throwsBadRequestException() {
         List<PrestationStep> requiredCatalog = List.of(step(101, 1, true));
         List<PrestationStep> optionalCatalog = List.of(step(101, 1, false));
-        List<StepItemRequestDTO> items = List.of(newStep(101L, PrestationStepStatus.OMITTED));
+        List<StepCreateRequestDTO> items = List.of(newStep(101L, PrestationStepStatus.OMITTED));
 
         assertThatThrownBy(() -> service.validateStepAdvancement(null, requiredCatalog, List.of(), items))
                 .isInstanceOf(BadRequestException.class);
@@ -416,7 +417,7 @@ class PrestationInstanceDomainServiceTest {
      */
     @Test
     void validateStepAdvancement_firstStepBornCanceled_throwsBadRequestException() {
-        List<StepItemRequestDTO> items = List.of(newStep(101L, PrestationStepStatus.CANCELED));
+        List<StepCreateRequestDTO> items = List.of(newStep(101L, PrestationStepStatus.CANCELED));
 
         assertThatThrownBy(() -> service.validateStepAdvancement(null, catalog(2), List.of(), items))
                 .isInstanceOf(BadRequestException.class);
@@ -450,6 +451,51 @@ class PrestationInstanceDomainServiceTest {
         assertThatThrownBy(() -> service.validatePrestationStep(10L, 99L))
                 .isInstanceOf(BadRequestException.class)
                 .satisfies(e -> assertKey(e, "validatePrestationStep"));
+    }
+
+    // ─── validateStepInCatalog ────────────────────────────────────────────────
+
+    private static List<PrestationStep> catalogOfSteps880To882() {
+        return List.of(step(880L, 1, false), step(881L, 2, false), step(882L, 3, false));
+    }
+
+    private static void assertValidatePrestationStepKey(Throwable thrown) {
+        assertThat(((AppException) thrown).getUserMessageKey()).isEqualTo("exception.validatePrestationStep.user");
+    }
+
+    /**
+     * CASO: El catálogo del tipo tiene los steps 880, 881 y 882 y se pide el step 880. Los ids superan 127 a
+     * propósito: comparar Long con == fallaría con ids reales.
+     * Regla: D-11 y T-02 — un step nuevo debe ser del catálogo ya leído del tipo.
+     * Validación: no lanza.
+     */
+    @Test
+    void validateStepInCatalog_stepInCatalog_doesNotThrow() {
+        assertThatCode(() -> service.validateStepInCatalog(10L, 880L, catalogOfSteps880To882())).doesNotThrowAnyException();
+    }
+
+    /**
+     * CASO: El catálogo del tipo tiene los steps 880, 881 y 882 y se pide el step 899.
+     * Regla: D-11 y T-02 — un step ajeno al catálogo del tipo se rechaza (400).
+     * Validación: BadRequestException con la clave exception.validatePrestationStep.user.
+     */
+    @Test
+    void validateStepInCatalog_stepNotInCatalog_throwsBadRequest() {
+        assertThatThrownBy(() -> service.validateStepInCatalog(10L, 899L, catalogOfSteps880To882()))
+                .isInstanceOf(BadRequestException.class)
+                .satisfies(PrestationInstanceDomainServiceTest::assertValidatePrestationStepKey);
+    }
+
+    /**
+     * CASO: El catálogo del tipo está vacío y se pide el step 880.
+     * Regla: D-11 y T-02 — con catálogo vacío todo step nuevo se rechaza (400).
+     * Validación: BadRequestException con la clave exception.validatePrestationStep.user.
+     */
+    @Test
+    void validateStepInCatalog_emptyCatalog_throwsBadRequest() {
+        assertThatThrownBy(() -> service.validateStepInCatalog(10L, 880L, List.of()))
+                .isInstanceOf(BadRequestException.class)
+                .satisfies(PrestationInstanceDomainServiceTest::assertValidatePrestationStepKey);
     }
 
     // ─── validatePrestationUnique ─────────────────────────────────────────────
@@ -1412,5 +1458,322 @@ class PrestationInstanceDomainServiceTest {
         TreatmentInstance cualquiera = instanceOf(catalogTreatment(9L));
 
         assertThatCode(() -> service.validateTreatmentAllowedForType(limpieza, cualquiera)).doesNotThrowAnyException();
+    }
+
+    // ─── REQ-021: casos nuevos de la corrección ───────────────────────────────
+
+    private static final PrestationStepStatus FINISHED = PrestationStepStatus.FINISHED;
+
+    /** Instancias de los primeros n steps del catálogo, con el estado indicado para cada uno, en orden. */
+    private static List<PrestationStepInstance> chain(List<PrestationStep> catalog, PrestationStepStatus... statuses) {
+        List<PrestationStepInstance> instances = new ArrayList<>();
+        for (int i = 0; i < statuses.length; i++) {
+            instances.add(stepInstance(catalog.get(i), statuses[i]));
+        }
+        return instances;
+    }
+
+    // ─── validateOriginNotAllowed ─────────────────────────────────────────────
+
+    /**
+     * CASO: Una "Prótesis acrílica completa" (requiresOriginTreatment = false) llega con tratamiento de origen.
+     * Regla: D-36 — un tipo que no pide origen no admite uno.
+     * Validación: ConflictException (409) con la clave validateOriginNotAllowed.user.
+     */
+    @Test
+    void validateOriginNotAllowed_typeDoesNotRequireOriginAndOriginPresent_throwsConflict() {
+        PrestationType acrilica = type("ACRYLIC_FULL", "Prótesis acrílica completa", false,
+                Set.of(PrestationScopeType.MAXILLARY), null, false);
+
+        assertThatThrownBy(() -> service.validateOriginNotAllowed(acrilica, mock(TreatmentInstance.class)))
+                .isInstanceOf(ConflictException.class)
+                .satisfies(e -> assertKey(e, "exception.prestationInstanceDomainService.validateOriginNotAllowed.user"));
+    }
+
+    /**
+     * CASO: Un "Rebasado" (requiresOriginTreatment = true) llega con origen.
+     * Regla: D-36 — un tipo que exige origen lo admite.
+     * Validación: no lanza.
+     */
+    @Test
+    void validateOriginNotAllowed_typeRequiresOrigin_doesNotThrow() {
+        PrestationType rebasado = type("RELINING", "Rebasado", false, Set.of(), null, true);
+
+        assertThatCode(() -> service.validateOriginNotAllowed(rebasado, mock(TreatmentInstance.class)))
+                .doesNotThrowAnyException();
+    }
+
+    /**
+     * CASO: Prestación sin origen sobre un tipo con requiresOriginTreatment = false.
+     * Regla: D-36 — sin origen no hay nada que rechazar.
+     * Validación: no lanza.
+     */
+    @Test
+    void validateOriginNotAllowed_originNull_doesNotThrow() {
+        PrestationType acrilica = type("ACRYLIC_FULL", "Prótesis acrílica completa", false,
+                Set.of(PrestationScopeType.MAXILLARY), null, false);
+
+        assertThatCode(() -> service.validateOriginNotAllowed(acrilica, null)).doesNotThrowAnyException();
+    }
+
+    // ─── validateFinalStepChain ───────────────────────────────────────────────
+
+    /**
+     * CASO: Catálogo de 2 steps, el segundo required; el primero termina FINISHED y el segundo OMITTED.
+     * Regla: D-11 — un step obligatorio no puede quedar OMITTED.
+     * Validación: BadRequestException (400) con la clave validateAndBuild.omittedRequired.user.
+     * El primer step queda FINISHED para que el rechazo no pueda venir de un anterior sin resolver.
+     */
+    @Test
+    void validateFinalStepChain_requiredStepOmitted_throwsBadRequest() {
+        List<PrestationStep> catalog = List.of(step(101, 1, false), step(102, 2, true));
+
+        assertThatThrownBy(() -> service.validateFinalStepChain(catalog,
+                chain(catalog, FINISHED, PrestationStepStatus.OMITTED)))
+                .isInstanceOf(BadRequestException.class)
+                .satisfies(e -> assertKey(e, "exception.prestationInstanceDomainService.validateAndBuild.omittedRequired.user"));
+    }
+
+    /**
+     * CASO: Catálogo de 2 steps; el primero queda REPLACED.
+     * Regla: D-11 — el primer step del catálogo no puede ser REPLACED (no hay nada antes que lo preceda).
+     * Validación: BadRequestException (400) con la clave calculatePrestationInstanceStatus.firstStepChainTerminal.user.
+     */
+    @Test
+    void validateFinalStepChain_firstStepReplaced_throwsBadRequest() {
+        List<PrestationStep> catalog = catalog(2);
+
+        assertThatThrownBy(() -> service.validateFinalStepChain(catalog,
+                chain(catalog, PrestationStepStatus.REPLACED)))
+                .isInstanceOf(BadRequestException.class)
+                .satisfies(e -> assertKey(e,
+                        "exception.prestationInstanceDomainService.calculatePrestationInstanceStatus.firstStepChainTerminal.user"));
+    }
+
+    /**
+     * CASO: Catálogo de 6 steps; los steps 1 a 4 FINISHED, "Impresión" (5) IN_PROGRESS y "Prueba oclusión" (6) IN_PROGRESS.
+     * Regla: D-11 — un step solo avanza si el anterior está resuelto; el 5 IN_PROGRESS no lo está.
+     * Validación: ConflictException (409) con la clave validateAndBuild.previousNotResolved.user. Los steps 1 a 4 quedan
+     * FINISHED para que el 409 solo pueda venir del 5 contra el 6.
+     */
+    @Test
+    void validateFinalStepChain_stepInProgressWithPreviousInProgress_throwsConflict() {
+        List<PrestationStep> catalog = catalog(6);
+
+        assertThatThrownBy(() -> service.validateFinalStepChain(catalog, chain(catalog,
+                FINISHED, FINISHED, FINISHED, FINISHED, PrestationStepStatus.IN_PROGRESS, PrestationStepStatus.IN_PROGRESS)))
+                .isInstanceOf(ConflictException.class)
+                .satisfies(e -> assertKey(e, "exception.prestationInstanceDomainService.validateAndBuild.previousNotResolved.user"));
+    }
+
+    /**
+     * CASO: Catálogo de 6 steps; los steps 1 a 4 FINISHED, el 5 IN_PROGRESS y el 6 (no requerido) OMITTED.
+     * Regla: D-11 — OMITTED también exige anteriores resueltos, como en el create.
+     * Validación: ConflictException (409) con la clave validateAndBuild.previousNotResolved.user.
+     */
+    @Test
+    void validateFinalStepChain_omittedWithPreviousUnresolved_throwsConflict() {
+        List<PrestationStep> catalog = catalog(6);
+
+        assertThatThrownBy(() -> service.validateFinalStepChain(catalog, chain(catalog,
+                FINISHED, FINISHED, FINISHED, FINISHED, PrestationStepStatus.IN_PROGRESS, PrestationStepStatus.OMITTED)))
+                .isInstanceOf(ConflictException.class)
+                .satisfies(e -> assertKey(e, "exception.prestationInstanceDomainService.validateAndBuild.previousNotResolved.user"));
+    }
+
+    /**
+     * CASO: Catálogo de 6 steps; los steps 1 a 4, el 5 "Impresión" y el 6 "Prueba oclusión" quedan FINISHED juntos.
+     * Regla: D-11 — la cadena se valida sobre el estado final completo, no step por step contra lo persistido.
+     * Validación: no lanza.
+     */
+    @Test
+    void validateFinalStepChain_bothStepsFixedTogether_doesNotThrow() {
+        List<PrestationStep> catalog = catalog(6);
+
+        assertThatCode(() -> service.validateFinalStepChain(catalog,
+                chain(catalog, FINISHED, FINISHED, FINISHED, FINISHED, FINISHED, FINISHED)))
+                .doesNotThrowAnyException();
+    }
+
+    /**
+     * CASO: Catálogo de 3 steps; el 1 FINISHED y el 2 y el 3 REPLACED.
+     * Regla: D-11 — un step FINISHED seguido de steps REPLACED es una cadena válida.
+     * Validación: no lanza.
+     */
+    @Test
+    void validateFinalStepChain_replacedChainAfterFinished_doesNotThrow() {
+        List<PrestationStep> catalog = catalog(3);
+
+        assertThatCode(() -> service.validateFinalStepChain(catalog,
+                chain(catalog, FINISHED, PrestationStepStatus.REPLACED, PrestationStepStatus.REPLACED)))
+                .doesNotThrowAnyException();
+    }
+
+    // ─── validateStepsDisabledOnlyFromEnd ─────────────────────────────────────
+
+    /**
+     * CASO: Catálogo de 6 steps; se da de baja el step 6 y queda vivo el 5.
+     * Regla: D-10 — las bajas se hacen desde el final de la cadena.
+     * Validación: no lanza.
+     */
+    @Test
+    void validateStepsDisabledOnlyFromEnd_disabledIsLast_doesNotThrow() {
+        List<PrestationStep> catalog = catalog(6);
+        PrestationStepInstance disabled = stepInstance(catalog.get(5), FINISHED);
+        PrestationStepInstance remaining = stepInstance(catalog.get(4), FINISHED);
+
+        assertThatCode(() -> service.validateStepsDisabledOnlyFromEnd(List.of(disabled), List.of(remaining)))
+                .doesNotThrowAnyException();
+    }
+
+    /**
+     * CASO: Catálogo de 6 steps; se da de baja el step 5 y queda vivo el 6 (posición mayor).
+     * Regla: D-10 — dar de baja un step con otro posterior vivo dejaría un hueco en la cadena.
+     * Validación: ConflictException (409) con la clave validateStepsDisabledOnlyFromEnd.user.
+     */
+    @Test
+    void validateStepsDisabledOnlyFromEnd_remainingStepAfterDisabled_throwsConflict() {
+        List<PrestationStep> catalog = catalog(6);
+        PrestationStepInstance disabled = stepInstance(catalog.get(4), FINISHED);
+        PrestationStepInstance remaining = stepInstance(catalog.get(5), FINISHED);
+
+        assertThatThrownBy(() -> service.validateStepsDisabledOnlyFromEnd(List.of(disabled), List.of(remaining)))
+                .isInstanceOf(ConflictException.class)
+                .satisfies(e -> assertKey(e, "exception.prestationInstanceDomainService.validateStepsDisabledOnlyFromEnd.user"));
+    }
+
+    // ─── validateMoneyEditable ────────────────────────────────────────────────
+
+    /**
+     * CASO: La prestación tiene un pago (hasPaymentDetail = true).
+     * Regla: D-13 — con pagos no se edita promoción ni descuento.
+     * Validación: ConflictException (409) con la clave validateMoneyEditable.user.
+     */
+    @Test
+    void validateMoneyEditable_withPayment_throwsConflict() {
+        assertThatThrownBy(() -> service.validateMoneyEditable(existingPrestation(PrestationInstanceStatus.IN_PROGRESS), true))
+                .isInstanceOf(ConflictException.class)
+                .satisfies(e -> assertKey(e, "exception.prestationInstanceDomainService.validateMoneyEditable.user"));
+    }
+
+    /**
+     * CASO: La prestación no tiene pagos (hasPaymentDetail = false).
+     * Regla: D-13 — sin pagos se puede editar el dinero.
+     * Validación: no lanza.
+     */
+    @Test
+    void validateMoneyEditable_withoutPayment_doesNotThrow() {
+        assertThatCode(() -> service.validateMoneyEditable(existingPrestation(PrestationInstanceStatus.IN_PROGRESS), false))
+                .doesNotThrowAnyException();
+    }
+
+    // ─── validateDisableAllowed ───────────────────────────────────────────────
+
+    /**
+     * CASO: Baja de una prestación sin pago y con pago (hasPaymentDetail false y true).
+     * Regla: D-16 — la baja solo vale sin pagos; la ventana ya la decidió el use case antes de llamar.
+     * Validación: false no lanza; true lanza ConflictException (409) con la clave validateDisableAllowed.user.
+     */
+    @ParameterizedTest(name = "hasPaymentDetail={0}, lanza={1}")
+    @CsvSource({"false,false", "true,true"})
+    void validateDisableAllowed_paymentCombinations_onlyWithoutPaymentPasses(boolean hasPaymentDetail, boolean throwsConflict) {
+        PrestationInstance prestation = existingPrestation(PrestationInstanceStatus.IN_PROGRESS);
+
+        if (throwsConflict) {
+            assertThatThrownBy(() -> service.validateDisableAllowed(prestation, hasPaymentDetail))
+                    .isInstanceOf(ConflictException.class)
+                    .satisfies(e -> assertKey(e, "exception.prestationInstanceDomainService.validateDisableAllowed.user"));
+        } else {
+            assertThatCode(() -> service.validateDisableAllowed(prestation, hasPaymentDetail))
+                    .doesNotThrowAnyException();
+        }
+    }
+
+    // ─── validateTypeUnchanged ────────────────────────────────────────────────
+
+    private static PrestationInstance prestationOfType(Long typeId) {
+        PrestationType type = mock(PrestationType.class);
+        lenient().when(type.getId()).thenReturn(typeId);
+        PrestationInstance prestation = mock(PrestationInstance.class);
+        lenient().when(prestation.getType()).thenReturn(type);
+        return prestation;
+    }
+
+    /**
+     * CASO: La prestación 7 es del tipo 400 y llega con el tipo 412 (ids mayores a 127).
+     * Regla: D-42 — el tipo de una prestación existente no se cambia.
+     * Validación: ConflictException (409) con la clave validateTypeUnchanged.user.
+     */
+    @Test
+    void validateTypeUnchanged_differentType_throwsConflict() {
+        PrestationInstance prestation = prestationOfType(400L);
+
+        assertThatThrownBy(() -> service.validateTypeUnchanged(prestation, 412L))
+                .isInstanceOf(ConflictException.class)
+                .satisfies(e -> assertKey(e, "exception.prestationInstanceDomainService.validateTypeUnchanged.user"));
+    }
+
+    /**
+     * CASO: El tipo guardado es Long.valueOf(400) y llega otro Long distinto como objeto, también de valor 400
+     * (400 es mayor a 127: valueOf no reutiliza el objeto, así que una comparación con == los vería distintos).
+     * Regla: D-42 — el mismo tipo no se rechaza; se compara por valor.
+     * Validación: no lanza.
+     */
+    @Test
+    void validateTypeUnchanged_sameType_doesNotThrow() {
+        PrestationInstance prestation = prestationOfType(Long.valueOf(400L));
+
+        assertThatCode(() -> service.validateTypeUnchanged(prestation, Long.valueOf(400L))).doesNotThrowAnyException();
+    }
+
+    // ─── validatePrestationWithoutOwnLocationOfEntities ───────────────────────
+
+    private static final String WITHOUT_LOCATION_KEY_PREFIX =
+            "exception.prestationInstanceDomainService.validatePrestationWithoutOwnLocation.";
+
+    static Stream<Arguments> invalidWithoutOwnLocationCombinations() {
+        return Stream.of(
+                Arguments.of("origen null", Scope.empty(), null, null, "originMissing"),
+                Arguments.of("scope propio no vacío con origen", quadrant(Quadrant.UPPER_RIGHT), null,
+                        mock(TreatmentInstance.class), "scopePopulated"),
+                Arguments.of("treatmentInstance propio con origen", Scope.empty(), mock(TreatmentInstance.class),
+                        mock(TreatmentInstance.class), "treatmentRefPopulated"));
+    }
+
+    /**
+     * CASO: Un Rebasado (allowedScopes vacío) rechaza falta de origen, scope propio y tratamiento propio.
+     * Regla: D-04/D-14 — la versión con entidades repite las tres reglas del create.
+     * Validación: ConflictException (409) con las claves originMissing, scopePopulated y treatmentRefPopulated
+     * (mismas claves que la versión con DTOs) según la combinación.
+     */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("invalidWithoutOwnLocationCombinations")
+    void validatePrestationWithoutOwnLocationOfEntities_rejectsEachInvalidCombination(
+            String scenario, Scope ownScope, TreatmentInstance treatmentInstance, TreatmentInstance origin, String keySuffix) {
+        PrestationType rebasado = type("RELINING", "Rebasado", false, Set.of(), null, false);
+
+        assertThatThrownBy(() -> service.validatePrestationWithoutOwnLocationOfEntities(
+                rebasado, ownScope, treatmentInstance, origin))
+                .isInstanceOf(ConflictException.class)
+                .satisfies(e -> assertKey(e, WITHOUT_LOCATION_KEY_PREFIX + keySuffix + ".user"));
+    }
+
+    /**
+     * CASO: Tipo con allowedScopes = {TOOTH} (tiene ubicación propia) con tres combinaciones que en un Rebasado se
+     * rechazarían: sin origen y sin scope; con scope propio y tratamiento propio y sin origen; con las tres cosas.
+     * Regla: D-04 — la regla solo aplica a tipos sin ubicación propia.
+     * Validación: no lanza en ninguna combinación.
+     */
+    @Test
+    void validatePrestationWithoutOwnLocationOfEntities_typeWithOwnLocation_doesNothing() {
+        PrestationType obturacion = type("FILLING", "Obturación", false, Set.of(PrestationScopeType.TOOTH), null, false);
+
+        assertThatCode(() -> service.validatePrestationWithoutOwnLocationOfEntities(
+                obturacion, Scope.empty(), null, null)).doesNotThrowAnyException();
+        assertThatCode(() -> service.validatePrestationWithoutOwnLocationOfEntities(
+                obturacion, teeth(Tooth.T16), mock(TreatmentInstance.class), null)).doesNotThrowAnyException();
+        assertThatCode(() -> service.validatePrestationWithoutOwnLocationOfEntities(
+                obturacion, teeth(Tooth.T16), mock(TreatmentInstance.class), mock(TreatmentInstance.class)))
+                .doesNotThrowAnyException();
     }
 }

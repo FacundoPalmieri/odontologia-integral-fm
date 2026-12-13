@@ -6,10 +6,11 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.envers.Audited;
 
 /**
  * Registra eventos relacionados a consultas odontológicas.
- * Ej: Correcciones de estado u odontogramas.
+ * Ej: Correcciones de estado o instancias de consultas.
  * No puede volver a un estado anterior, luego del estado Finished.
  */
 
@@ -19,6 +20,7 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @Table(name = "consultation_events")
+@Audited
 public class ConsultationEvent extends AuditableJPA {
 
     @Id
@@ -34,6 +36,7 @@ public class ConsultationEvent extends AuditableJPA {
     private ConsultationEventType eventType;
 
     @Lob
+    @Column(nullable = false)
     private String observation;
 
 

@@ -67,4 +67,14 @@ public class TreatmentInstance extends AuditableJPA {
     public void applyCondition(TreatmentConditionType treatmentCondition) {
         this.treatmentCondition = treatmentCondition;
     }
+
+    /** Corrección de la ubicación dentro de la ventana (D-12, D-20). */
+    public void changeScope(Scope scope) {
+        this.scope = scope;
+    }
+
+    /** Corrección del tipo de tratamiento dentro de la ventana (D-12, D-20). */
+    public void changeTreatment(Treatment treatment) {
+        this.treatment = treatment;
+    }
 }

@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 
 
@@ -32,5 +33,14 @@ public interface ITreatmentRepository extends JpaRepository<Treatment, Long> {
      AND EXISTS (SELECT 1 FROM t.dentistSpecialties ds WHERE ds.id = :specialtyId)
      """)
     List<Treatment> findAllBySpecialtyWithConditions(@Param("specialtyId") Long specialtyId);
+
+    /** Un lote de tratamientos con sus especialidades cargadas, para validar la especialidad sin una consulta por tratamiento (REQ-021, D-40, T-02). */
+    @Query("""
+     SELECT DISTINCT t
+     FROM Treatment t
+     LEFT JOIN FETCH t.dentistSpecialties
+     WHERE t.id IN :ids
+     """)
+    List<Treatment> findAllWithSpecialtiesByIdIn(@Param("ids") Collection<Long> ids);
 
 }

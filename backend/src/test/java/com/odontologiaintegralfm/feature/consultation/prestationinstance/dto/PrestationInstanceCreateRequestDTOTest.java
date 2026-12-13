@@ -26,18 +26,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 /**
- * Forma de un ítem de prestation[]: con id (existente, solo avanza steps) o sin id (nace ahora).
+ * Forma de un ítem de prestationInstance[]: con id (existente, solo avanza steps) o sin id (nace ahora).
  * Todos los casos pasan por un Validator real: así el test también falla si falta el @AssertTrue
  * (o el @NotEmpty / @Positive) en el DTO. Se afirma el propertyPath de la regla, nunca el mensaje.
  */
 @Tag("unit")
-class PrestationInstanceItemRequestDTOTest {
+class PrestationInstanceCreateRequestDTOTest {
 
     private static final TreatmentInstanceRefDTO REF = new TreatmentInstanceRefDTO(null, "tmp-1");
     private static final TreatmentInstanceRefDTO ORIGIN = new TreatmentInstanceRefDTO(145L, null);
     private static final ScopeRequestDTO SCOPE = new ScopeRequestDTO(List.of(Tooth.T24), null, null, null, null);
-    private static final List<StepItemRequestDTO> EXISTING_STEPS = List.of(new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED));
-    private static final List<StepItemRequestDTO> NEW_STEPS = List.of(new StepItemRequestDTO(null, 3L, PrestationStepStatus.IN_PROGRESS));
+    private static final List<StepCreateRequestDTO> EXISTING_STEPS = List.of(new StepCreateRequestDTO(9L, null, PrestationStepStatus.FINISHED));
+    private static final List<StepCreateRequestDTO> NEW_STEPS = List.of(new StepCreateRequestDTO(null, 3L, PrestationStepStatus.IN_PROGRESS));
 
     private static ValidatorFactory validatorFactory;
     private static Validator validator;
@@ -53,7 +53,7 @@ class PrestationInstanceItemRequestDTOTest {
         validatorFactory.close();
     }
 
-    private static List<String> paths(PrestationInstanceItemRequestDTO dto) {
+    private static List<String> paths(PrestationInstanceCreateRequestDTO dto) {
         return validator.validate(dto).stream()
                 .map(ConstraintViolation::getPropertyPath)
                 .map(Object::toString)
@@ -61,19 +61,19 @@ class PrestationInstanceItemRequestDTOTest {
     }
 
     /** Prestación que nace con una ubicación válida (REF) para que la regla de ubicación no dispare ruido. */
-    private static PrestationInstanceItemRequestDTO newItem(TreatmentInstanceRefDTO ref, ScopeRequestDTO scope, TreatmentInstanceRefDTO origin) {
-        return new PrestationInstanceItemRequestDTO(null, 3L, ref, scope, origin, null, null, null, NEW_STEPS);
+    private static PrestationInstanceCreateRequestDTO newItem(TreatmentInstanceRefDTO ref, ScopeRequestDTO scope, TreatmentInstanceRefDTO origin) {
+        return new PrestationInstanceCreateRequestDTO(null, 3L, ref, scope, origin, null, null, null, NEW_STEPS);
     }
 
-    private static PrestationInstanceItemRequestDTO discountItem(Long promotionId, DiscountType type, BigDecimal value) {
-        return new PrestationInstanceItemRequestDTO(null, 3L, REF, null, null, promotionId, type, value, NEW_STEPS);
+    private static PrestationInstanceCreateRequestDTO discountItem(Long promotionId, DiscountType type, BigDecimal value) {
+        return new PrestationInstanceCreateRequestDTO(null, 3L, REF, null, null, promotionId, type, value, NEW_STEPS);
     }
 
     /** Con id: prestación existente (solo id + steps). Sin id: prestación nueva con ubicación válida (REF). */
-    private static PrestationInstanceItemRequestDTO stepsItem(Long id, List<StepItemRequestDTO> steps) {
+    private static PrestationInstanceCreateRequestDTO stepsItem(Long id, List<StepCreateRequestDTO> steps) {
         return id == null
-                ? new PrestationInstanceItemRequestDTO(null, 3L, REF, null, null, null, null, null, steps)
-                : new PrestationInstanceItemRequestDTO(id, null, null, null, null, null, null, null, steps);
+                ? new PrestationInstanceCreateRequestDTO(null, 3L, REF, null, null, null, null, null, steps)
+                : new PrestationInstanceCreateRequestDTO(id, null, null, null, null, null, null, null, steps);
     }
 
     // ─── Forma de existente / nueva ───────────────────────────────────────────
@@ -83,13 +83,13 @@ class PrestationInstanceItemRequestDTOTest {
         // discountType solo y discountValue solo rompen además isDiscountConsistent (tipo sin valor / valor sin tipo): dos violaciones legítimas
         List<String> withDiscount = List.of("existingOnlyIdAndSteps", "discountConsistent");
         return Stream.of(
-                Arguments.of("prestationTypeId", new PrestationInstanceItemRequestDTO(812L, 3L, null, null, null, null, null, null, EXISTING_STEPS), only),
-                Arguments.of("treatmentInstanceRef", new PrestationInstanceItemRequestDTO(812L, null, REF, null, null, null, null, null, EXISTING_STEPS), only),
-                Arguments.of("scope", new PrestationInstanceItemRequestDTO(812L, null, null, SCOPE, null, null, null, null, EXISTING_STEPS), only),
-                Arguments.of("originTreatmentInstanceRef", new PrestationInstanceItemRequestDTO(812L, null, null, null, ORIGIN, null, null, null, EXISTING_STEPS), only),
-                Arguments.of("promotionId", new PrestationInstanceItemRequestDTO(812L, null, null, null, null, 7L, null, null, EXISTING_STEPS), only),
-                Arguments.of("discountType", new PrestationInstanceItemRequestDTO(812L, null, null, null, null, null, DiscountType.FIXED, null, EXISTING_STEPS), withDiscount),
-                Arguments.of("discountValue", new PrestationInstanceItemRequestDTO(812L, null, null, null, null, null, null, BigDecimal.TEN, EXISTING_STEPS), withDiscount));
+                Arguments.of("prestationTypeId", new PrestationInstanceCreateRequestDTO(812L, 3L, null, null, null, null, null, null, EXISTING_STEPS), only),
+                Arguments.of("treatmentInstanceRef", new PrestationInstanceCreateRequestDTO(812L, null, REF, null, null, null, null, null, EXISTING_STEPS), only),
+                Arguments.of("scope", new PrestationInstanceCreateRequestDTO(812L, null, null, SCOPE, null, null, null, null, EXISTING_STEPS), only),
+                Arguments.of("originTreatmentInstanceRef", new PrestationInstanceCreateRequestDTO(812L, null, null, null, ORIGIN, null, null, null, EXISTING_STEPS), only),
+                Arguments.of("promotionId", new PrestationInstanceCreateRequestDTO(812L, null, null, null, null, 7L, null, null, EXISTING_STEPS), only),
+                Arguments.of("discountType", new PrestationInstanceCreateRequestDTO(812L, null, null, null, null, null, DiscountType.FIXED, null, EXISTING_STEPS), withDiscount),
+                Arguments.of("discountValue", new PrestationInstanceCreateRequestDTO(812L, null, null, null, null, null, null, BigDecimal.TEN, EXISTING_STEPS), withDiscount));
     }
 
     /**
@@ -102,7 +102,7 @@ class PrestationInstanceItemRequestDTOTest {
      */
     @ParameterizedTest(name = "id + {0}")
     @MethodSource("existingWithExtraField")
-    void isExistingOnlyIdAndSteps_idWithAnyOtherField_returnsFalse(String field, PrestationInstanceItemRequestDTO dto, List<String> expectedPaths) {
+    void isExistingOnlyIdAndSteps_idWithAnyOtherField_returnsFalse(String field, PrestationInstanceCreateRequestDTO dto, List<String> expectedPaths) {
         assertThat(paths(dto)).containsExactlyInAnyOrderElementsOf(expectedPaths);
     }
 
@@ -123,7 +123,7 @@ class PrestationInstanceItemRequestDTOTest {
      */
     @Test
     void isNewHasPrestationType_missingPrestationTypeId_returnsFalse() {
-        PrestationInstanceItemRequestDTO dto = new PrestationInstanceItemRequestDTO(null, null, REF, null, null, null, null, null, NEW_STEPS);
+        PrestationInstanceCreateRequestDTO dto = new PrestationInstanceCreateRequestDTO(null, null, REF, null, null, null, null, null, NEW_STEPS);
 
         assertThat(paths(dto)).containsExactly("newHasPrestationType");
     }
@@ -153,7 +153,7 @@ class PrestationInstanceItemRequestDTOTest {
      */
     @ParameterizedTest(name = "{0}")
     @MethodSource("validLocations")
-    void isLocationConsistent_validCombinations_returnsTrue(String label, PrestationInstanceItemRequestDTO dto) {
+    void isLocationConsistent_validCombinations_returnsTrue(String label, PrestationInstanceCreateRequestDTO dto) {
         assertThat(paths(dto)).doesNotContain("locationConsistent");
     }
 
@@ -164,7 +164,7 @@ class PrestationInstanceItemRequestDTOTest {
      */
     @ParameterizedTest(name = "{0}")
     @MethodSource("invalidLocations")
-    void isLocationConsistent_invalidCombinations_returnsFalse(String label, PrestationInstanceItemRequestDTO dto) {
+    void isLocationConsistent_invalidCombinations_returnsFalse(String label, PrestationInstanceCreateRequestDTO dto) {
         assertThat(paths(dto)).containsExactly("locationConsistent");
     }
 
@@ -210,7 +210,7 @@ class PrestationInstanceItemRequestDTOTest {
      */
     @Test
     void steps_emptyList_violatesNotEmpty() {
-        PrestationInstanceItemRequestDTO dto = new PrestationInstanceItemRequestDTO(null, 3L, REF, null, null, null, null, null, List.of());
+        PrestationInstanceCreateRequestDTO dto = new PrestationInstanceCreateRequestDTO(null, 3L, REF, null, null, null, null, null, List.of());
 
         assertThat(paths(dto)).containsExactly("steps");
     }
@@ -236,9 +236,9 @@ class PrestationInstanceItemRequestDTOTest {
      */
     @Test
     void isNewStepsDeclareCatalogStep_newPrestationWithStepIdOnly_returnsTrue() {
-        List<StepItemRequestDTO> twoCatalogSteps = List.of(
-                new StepItemRequestDTO(null, 3L, PrestationStepStatus.IN_PROGRESS),
-                new StepItemRequestDTO(null, 4L, PrestationStepStatus.IN_PROGRESS));
+        List<StepCreateRequestDTO> twoCatalogSteps = List.of(
+                new StepCreateRequestDTO(null, 3L, PrestationStepStatus.IN_PROGRESS),
+                new StepCreateRequestDTO(null, 4L, PrestationStepStatus.IN_PROGRESS));
 
         assertThat(paths(stepsItem(null, twoCatalogSteps))).doesNotContain("newStepsDeclareCatalogStep");
         assertThat(paths(stepsItem(812L, EXISTING_STEPS))).doesNotContain("newStepsDeclareCatalogStep");
@@ -248,12 +248,12 @@ class PrestationInstanceItemRequestDTOTest {
      * CASO: Prestación sin id con un step {id: 9}, y con un step sin id ni stepId.
      * Regla: D-22 — una prestación que nace no puede tener steps existentes ni steps sin identificar.
      * Validación: newStepsDeclareCatalogStep es la única violación con el step {id: 9}. Con el step sin id ni stepId
-     * aparece además la del propio StepItemRequestDTO anidado (steps[0].idXorStepId), que es la regla de D-33 y no ruido.
+     * aparece además la del propio StepCreateRequestDTO anidado (steps[0].idXorStepId), que es la regla de D-33 y no ruido.
      */
     @Test
     void isNewStepsDeclareCatalogStep_newPrestationStepWithIdOrWithoutStepId_returnsFalse() {
-        List<StepItemRequestDTO> existingStep = List.of(new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED));
-        List<StepItemRequestDTO> stepWithoutIdentifier = List.of(new StepItemRequestDTO(null, null, PrestationStepStatus.FINISHED));
+        List<StepCreateRequestDTO> existingStep = List.of(new StepCreateRequestDTO(9L, null, PrestationStepStatus.FINISHED));
+        List<StepCreateRequestDTO> stepWithoutIdentifier = List.of(new StepCreateRequestDTO(null, null, PrestationStepStatus.FINISHED));
 
         assertThat(paths(stepsItem(null, existingStep))).containsExactly("newStepsDeclareCatalogStep");
         assertThat(paths(stepsItem(null, stepWithoutIdentifier)))
@@ -267,12 +267,12 @@ class PrestationInstanceItemRequestDTOTest {
      */
     @Test
     void isStepsUnique_duplicatedStepIdOrId_returnsFalse() {
-        List<StepItemRequestDTO> duplicatedStepId = List.of(
-                new StepItemRequestDTO(null, 3L, PrestationStepStatus.FINISHED),
-                new StepItemRequestDTO(null, 3L, PrestationStepStatus.IN_PROGRESS));
-        List<StepItemRequestDTO> duplicatedId = List.of(
-                new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED),
-                new StepItemRequestDTO(9L, null, PrestationStepStatus.CANCELED));
+        List<StepCreateRequestDTO> duplicatedStepId = List.of(
+                new StepCreateRequestDTO(null, 3L, PrestationStepStatus.FINISHED),
+                new StepCreateRequestDTO(null, 3L, PrestationStepStatus.IN_PROGRESS));
+        List<StepCreateRequestDTO> duplicatedId = List.of(
+                new StepCreateRequestDTO(9L, null, PrestationStepStatus.FINISHED),
+                new StepCreateRequestDTO(9L, null, PrestationStepStatus.CANCELED));
 
         assertThat(paths(stepsItem(null, duplicatedStepId))).containsExactly("stepsUnique");
         assertThat(paths(stepsItem(812L, duplicatedId))).containsExactly("stepsUnique");
@@ -285,12 +285,12 @@ class PrestationInstanceItemRequestDTOTest {
      */
     @Test
     void isStepsUnique_distinctSteps_returnsTrue() {
-        List<StepItemRequestDTO> distinctStepIds = List.of(
-                new StepItemRequestDTO(null, 3L, PrestationStepStatus.FINISHED),
-                new StepItemRequestDTO(null, 4L, PrestationStepStatus.IN_PROGRESS));
-        List<StepItemRequestDTO> distinctIds = List.of(
-                new StepItemRequestDTO(9L, null, PrestationStepStatus.FINISHED),
-                new StepItemRequestDTO(10L, null, PrestationStepStatus.FINISHED));
+        List<StepCreateRequestDTO> distinctStepIds = List.of(
+                new StepCreateRequestDTO(null, 3L, PrestationStepStatus.FINISHED),
+                new StepCreateRequestDTO(null, 4L, PrestationStepStatus.IN_PROGRESS));
+        List<StepCreateRequestDTO> distinctIds = List.of(
+                new StepCreateRequestDTO(9L, null, PrestationStepStatus.FINISHED),
+                new StepCreateRequestDTO(10L, null, PrestationStepStatus.FINISHED));
 
         assertThat(paths(stepsItem(null, distinctStepIds))).doesNotContain("stepsUnique");
         assertThat(paths(stepsItem(812L, distinctIds))).doesNotContain("stepsUnique");
@@ -303,9 +303,9 @@ class PrestationInstanceItemRequestDTOTest {
      */
     @Test
     void isStepsUnique_sameIdAndStepIdInSamePrestation_returnsTrue() {
-        List<StepItemRequestDTO> sameNumberDifferentTables = List.of(
-                new StepItemRequestDTO(3L, null, PrestationStepStatus.FINISHED),
-                new StepItemRequestDTO(null, 3L, PrestationStepStatus.IN_PROGRESS));
+        List<StepCreateRequestDTO> sameNumberDifferentTables = List.of(
+                new StepCreateRequestDTO(3L, null, PrestationStepStatus.FINISHED),
+                new StepCreateRequestDTO(null, 3L, PrestationStepStatus.IN_PROGRESS));
 
         assertThat(paths(stepsItem(812L, sameNumberDifferentTables))).doesNotContain("stepsUnique");
     }
@@ -317,7 +317,7 @@ class PrestationInstanceItemRequestDTOTest {
      */
     @Test
     void steps_null_doesNotThrowAndSkipsAssertTrueRules() {
-        PrestationInstanceItemRequestDTO dto = stepsItem(null, null);
+        PrestationInstanceCreateRequestDTO dto = stepsItem(null, null);
 
         assertThatCode(() -> paths(dto)).doesNotThrowAnyException();
         assertThat(paths(dto)).doesNotContain("stepsUnique", "newStepsDeclareCatalogStep");

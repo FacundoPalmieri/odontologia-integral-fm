@@ -7,6 +7,8 @@ import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Where;
+import org.hibernate.envers.Audited;
 
 /**
  * Historial del estado de un {@link PrestationStepInstance}: una fila por alta o avance,
@@ -20,6 +22,8 @@ import lombok.NoArgsConstructor;
         @Index(name = "idx_prestation_step_instance_history_step_instance_id", columnList = "prestation_step_instance_id"),
         @Index(name = "idx_prestation_step_instance_history_consultation_instance_id", columnList = "consultation_instance_id")
 })
+@Audited
+@Where(clause = "enabled = true")
 public class PrestationStepInstanceHistory extends AuditableJPA {
 
     @Id
@@ -47,5 +51,10 @@ public class PrestationStepInstanceHistory extends AuditableJPA {
 
     public static PrestationStepInstanceHistory build(PrestationStepInstance prestationStepInstance, ConsultationInstance consultationInstance, PrestationStepStatus status) {
         return new PrestationStepInstanceHistory(prestationStepInstance, consultationInstance, status);
+    }
+
+    /** Edición en el lugar de la fila de esta consulta cuando el estado final cambia (D-28). */
+    public void applyStatus(PrestationStepStatus status) {
+        this.status = status;
     }
 }

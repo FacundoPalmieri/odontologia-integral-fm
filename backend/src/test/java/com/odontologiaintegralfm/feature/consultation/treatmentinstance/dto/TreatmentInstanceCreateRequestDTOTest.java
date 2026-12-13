@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Se afirma el propertyPath de la regla, nunca el mensaje.
  */
 @Tag("unit")
-class TreatmentInstanceItemRequestDTOTest {
+class TreatmentInstanceCreateRequestDTOTest {
 
     private static final ScopeRequestDTO TOOTH_16 = new ScopeRequestDTO(List.of(Tooth.T16), null, null, null, null);
 
@@ -44,7 +44,7 @@ class TreatmentInstanceItemRequestDTOTest {
         validatorFactory.close();
     }
 
-    private static List<String> paths(TreatmentInstanceItemRequestDTO dto) {
+    private static List<String> paths(TreatmentInstanceCreateRequestDTO dto) {
         return validator.validate(dto).stream()
                 .map(ConstraintViolation::getPropertyPath)
                 .map(Object::toString)
@@ -58,11 +58,11 @@ class TreatmentInstanceItemRequestDTOTest {
      */
     @Test
     void isExistingOnlyCondition_idWithScopeOrTreatmentId_returnsFalse() {
-        assertThat(paths(new TreatmentInstanceItemRequestDTO(145L, null, TOOTH_16, null, TreatmentConditionType.REPLACED)))
+        assertThat(paths(new TreatmentInstanceCreateRequestDTO(145L, null, TOOTH_16, null, TreatmentConditionType.REPLACED)))
                 .containsExactly("existingOnlyCondition");
-        assertThat(paths(new TreatmentInstanceItemRequestDTO(145L, null, null, 5L, TreatmentConditionType.REPLACED)))
+        assertThat(paths(new TreatmentInstanceCreateRequestDTO(145L, null, null, 5L, TreatmentConditionType.REPLACED)))
                 .containsExactly("existingOnlyCondition");
-        assertThat(paths(new TreatmentInstanceItemRequestDTO(145L, "tmp-1", null, null, TreatmentConditionType.REPLACED)))
+        assertThat(paths(new TreatmentInstanceCreateRequestDTO(145L, "tmp-1", null, null, TreatmentConditionType.REPLACED)))
                 .containsExactly("existingOnlyCondition");
     }
 
@@ -73,7 +73,7 @@ class TreatmentInstanceItemRequestDTOTest {
      */
     @Test
     void isExistingOnlyCondition_idWithOnlyCondition_returnsTrue() {
-        assertThat(paths(new TreatmentInstanceItemRequestDTO(145L, null, null, null, TreatmentConditionType.REPLACED)))
+        assertThat(paths(new TreatmentInstanceCreateRequestDTO(145L, null, null, null, TreatmentConditionType.REPLACED)))
                 .doesNotContain("existingOnlyCondition");
     }
 
@@ -84,9 +84,9 @@ class TreatmentInstanceItemRequestDTOTest {
      */
     @Test
     void isExistingConditionReplacedOrCanceled_validValues_returnsTrue() {
-        assertThat(paths(new TreatmentInstanceItemRequestDTO(145L, null, null, null, TreatmentConditionType.REPLACED)))
+        assertThat(paths(new TreatmentInstanceCreateRequestDTO(145L, null, null, null, TreatmentConditionType.REPLACED)))
                 .doesNotContain("existingConditionReplacedOrCanceled");
-        assertThat(paths(new TreatmentInstanceItemRequestDTO(145L, null, null, null, TreatmentConditionType.CANCELED)))
+        assertThat(paths(new TreatmentInstanceCreateRequestDTO(145L, null, null, null, TreatmentConditionType.CANCELED)))
                 .doesNotContain("existingConditionReplacedOrCanceled");
     }
 
@@ -99,7 +99,7 @@ class TreatmentInstanceItemRequestDTOTest {
     @NullSource
     @EnumSource(value = TreatmentConditionType.class, names = {"REQUIRED", "IN_PROGRESS", "FINISHED", "PREEXISTING"})
     void isExistingConditionReplacedOrCanceled_missingOrOtherValue_returnsFalse(TreatmentConditionType condition) {
-        assertThat(paths(new TreatmentInstanceItemRequestDTO(145L, null, null, null, condition)))
+        assertThat(paths(new TreatmentInstanceCreateRequestDTO(145L, null, null, null, condition)))
                 .containsExactly("existingConditionReplacedOrCanceled");
     }
 
@@ -110,8 +110,8 @@ class TreatmentInstanceItemRequestDTOTest {
      */
     @Test
     void isNewHasScope_emptyScopeOrNull_returnsFalse() {
-        assertThat(paths(new TreatmentInstanceItemRequestDTO(null, null, null, 5L, null))).containsExactly("newHasScope");
-        assertThat(paths(new TreatmentInstanceItemRequestDTO(null, null, new ScopeRequestDTO(null, null, null, null, null), 5L, null)))
+        assertThat(paths(new TreatmentInstanceCreateRequestDTO(null, null, null, 5L, null))).containsExactly("newHasScope");
+        assertThat(paths(new TreatmentInstanceCreateRequestDTO(null, null, new ScopeRequestDTO(null, null, null, null, null), 5L, null)))
                 .containsExactly("newHasScope");
     }
 
@@ -124,7 +124,7 @@ class TreatmentInstanceItemRequestDTOTest {
     void isNewHasScope_oneGroupPopulated_returnsTrue() {
         ScopeRequestDTO quadrantOnly = new ScopeRequestDTO(null, null, Quadrant.UPPER_RIGHT, null, null);
 
-        assertThat(paths(new TreatmentInstanceItemRequestDTO(null, null, quadrantOnly, 5L, null))).doesNotContain("newHasScope");
+        assertThat(paths(new TreatmentInstanceCreateRequestDTO(null, null, quadrantOnly, 5L, null))).doesNotContain("newHasScope");
     }
 
     /**
@@ -134,7 +134,7 @@ class TreatmentInstanceItemRequestDTOTest {
      */
     @Test
     void isNewHasScope_emptyToothListOnly_returnsFalse() {
-        assertThat(paths(new TreatmentInstanceItemRequestDTO(null, null, new ScopeRequestDTO(List.of(), null, null, null, null), 5L, null)))
+        assertThat(paths(new TreatmentInstanceCreateRequestDTO(null, null, new ScopeRequestDTO(List.of(), null, null, null, null), 5L, null)))
                 .containsExactly("newHasScope");
     }
 
@@ -145,7 +145,7 @@ class TreatmentInstanceItemRequestDTOTest {
      */
     @Test
     void baseItem_valid_hasNoViolations() {
-        assertThat(paths(new TreatmentInstanceItemRequestDTO(null, null, TOOTH_16, 5L, null))).isEmpty();
+        assertThat(paths(new TreatmentInstanceCreateRequestDTO(null, null, TOOTH_16, 5L, null))).isEmpty();
     }
 
     /**
@@ -155,7 +155,7 @@ class TreatmentInstanceItemRequestDTOTest {
      */
     @Test
     void isNewHasTreatment_missingTreatmentId_returnsFalse() {
-        assertThat(paths(new TreatmentInstanceItemRequestDTO(null, null, TOOTH_16, null, null))).containsExactly("newHasTreatment");
+        assertThat(paths(new TreatmentInstanceCreateRequestDTO(null, null, TOOTH_16, null, null))).containsExactly("newHasTreatment");
     }
 
     /**
@@ -167,7 +167,7 @@ class TreatmentInstanceItemRequestDTOTest {
     @NullSource
     @EnumSource(value = TreatmentConditionType.class, names = {"REQUIRED", "PREEXISTING"})
     void isNewConditionAllowed_nullRequiredOrPreexisting_returnsTrue(TreatmentConditionType condition) {
-        assertThat(paths(new TreatmentInstanceItemRequestDTO(null, null, TOOTH_16, 5L, condition)))
+        assertThat(paths(new TreatmentInstanceCreateRequestDTO(null, null, TOOTH_16, 5L, condition)))
                 .doesNotContain("newConditionAllowed");
     }
 
@@ -179,7 +179,7 @@ class TreatmentInstanceItemRequestDTOTest {
     @ParameterizedTest
     @EnumSource(value = TreatmentConditionType.class, names = {"IN_PROGRESS", "FINISHED", "REPLACED", "CANCELED"})
     void isNewConditionAllowed_inProgressFinishedReplacedCanceled_returnsFalse(TreatmentConditionType condition) {
-        assertThat(paths(new TreatmentInstanceItemRequestDTO(null, null, TOOTH_16, 5L, condition)))
+        assertThat(paths(new TreatmentInstanceCreateRequestDTO(null, null, TOOTH_16, 5L, condition)))
                 .containsExactly("newConditionAllowed");
     }
 }

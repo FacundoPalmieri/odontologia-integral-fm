@@ -24,4 +24,15 @@ public class ConsultationInstanceQueryService {
                         LogLevel.WARN
                 ));
     }
+
+    /** Igual que {@link #findById(Long)} pero con lock pesimista de escritura (REQ-021, D-41). */
+    public ConsultationInstance findByIdForUpdate(Long id) {
+        return consultationInstanceRepository.findByIdForUpdate(id)
+                .orElseThrow(() -> new NotFoundException(
+                        "exception.getConsultationInstanceUseCase.notFound.user", null,
+                        "exception.getConsultationInstanceUseCase.notFound.log",
+                        new Object[]{id, "ConsultationInstanceQueryService", "findByIdForUpdate"},
+                        LogLevel.WARN
+                ));
+    }
 }

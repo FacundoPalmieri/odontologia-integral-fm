@@ -45,5 +45,10 @@ public class ConsultationInstance extends AuditableJPA {
     public static ConsultationInstance build(Consultation consultation, String observation) {
         return new ConsultationInstance(consultation, observation);
     }
+
+    /** Corrección de la observación de la instancia dentro de su ventana de nacimiento (D-06). */
+    public void updateObservation(String observation) {
+        this.observation = observation;
+    }
 }
 

@@ -6,13 +6,13 @@ import com.odontologiaintegralfm.configuration.securityconfig.annotations.OnlyAc
 import com.odontologiaintegralfm.feature.consultation.consultationinstance.dto.CatalogTreeResponseDTO;
 import com.odontologiaintegralfm.feature.consultation.consultationinstance.dto.ClinicalContextResponseDTO;
 import com.odontologiaintegralfm.feature.consultation.consultationinstance.dto.ConsultationInstanceCreateRequestDTO;
+import com.odontologiaintegralfm.feature.consultation.consultationinstance.dto.ConsultationInstanceUpdateRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.consultationinstance.dto.ProsthesisResponseDTO;
 import com.odontologiaintegralfm.feature.consultation.consultationinstance.service.CreateConsultationInstanceUseCase;
 import com.odontologiaintegralfm.feature.consultation.consultationinstance.service.GetCatalogTreeUseCase;
 import com.odontologiaintegralfm.feature.consultation.consultationinstance.service.GetClinicalContextByPatientUseCase;
 import com.odontologiaintegralfm.feature.consultation.consultationinstance.service.GetProsthesesByPatientUseCase;
-//import com.odontologiaintegralfm.feature.consultation.core.consultationinstance.service.GetConsultationInstanceUseCase;
-//import com.odontologiaintegralfm.feature.consultation.core.consultationinstance.service.UpdateConsultationInstanceUseCase;
+import com.odontologiaintegralfm.feature.consultation.consultationinstance.service.UpdateConsultationInstanceUseCase;
 import com.odontologiaintegralfm.shared.dto.Response;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -23,6 +23,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -40,16 +41,19 @@ public class ConsultationInstanceController {
     private final GetProsthesesByPatientUseCase getProsthesesByPatientUseCase;
     private final GetClinicalContextByPatientUseCase getClinicalContextByPatientUseCase;
     private final GetCatalogTreeUseCase getCatalogTreeUseCase;
+    private final UpdateConsultationInstanceUseCase updateConsultationInstanceUseCase;
 
     ConsultationInstanceController(CreateConsultationInstanceUseCase createConsultationInstanceUseCase,
                                    GetProsthesesByPatientUseCase getProsthesesByPatientUseCase,
                                    GetClinicalContextByPatientUseCase getClinicalContextByPatientUseCase,
-                                   GetCatalogTreeUseCase getCatalogTreeUseCase
+                                   GetCatalogTreeUseCase getCatalogTreeUseCase,
+                                   UpdateConsultationInstanceUseCase updateConsultationInstanceUseCase
     ) {
         this.createConsultationInstanceUseCase = createConsultationInstanceUseCase;
         this.getProsthesesByPatientUseCase = getProsthesesByPatientUseCase;
         this.getClinicalContextByPatientUseCase = getClinicalContextByPatientUseCase;
         this.getCatalogTreeUseCase = getCatalogTreeUseCase;
+        this.updateConsultationInstanceUseCase = updateConsultationInstanceUseCase;
     }
 
 
@@ -106,6 +110,22 @@ public class ConsultationInstanceController {
     @OnlyAccessConsultationInstanceUpdate
     public ResponseEntity<Response<CatalogTreeResponseDTO>> getCatalogTree(@RequestParam(required = false) Long consultationInstanceId) {
         Response<CatalogTreeResponseDTO> response = getCatalogTreeUseCase.execute(consultationInstanceId);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @Operation(summary = "Corregir una instancia de consulta", description = "Corrige dentro de la ventana de tiempo la última instancia de consulta del paciente: ubicación, estados de steps, dinero, bajas y altas. Deja un evento de corrección con la observación obligatoria.")
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Instancia corregida; devuelve el id de la instancia"),
+            @ApiResponse(responseCode = "400", description = "La forma del request o una regla de catálogo es inválida."),
+            @ApiResponse(responseCode = "401", description = "No autenticado."),
+            @ApiResponse(responseCode = "403", description = "No autorizado, o el odontólogo de la consulta no tiene la especialidad requerida."),
+            @ApiResponse(responseCode = "404", description = "Instancia inexistente o ajena para un DENTIST, o un id referenciado no existe."),
+            @ApiResponse(responseCode = "409", description = "No es la última instancia, un registro está fuera de la ventana, el estado final es inválido o la corrección no cambia nada."),
+    })
+    @PutMapping("/{consultationInstanceId}")
+    @OnlyAccessConsultationInstanceUpdate
+    public ResponseEntity<Response<Long>> update(@PathVariable Long consultationInstanceId, @Valid @RequestBody ConsultationInstanceUpdateRequestDTO request) {
+        Response<Long> response = updateConsultationInstanceUseCase.execute(consultationInstanceId, request);
         return new ResponseEntity<>(response, HttpStatus.OK);
     }
 }

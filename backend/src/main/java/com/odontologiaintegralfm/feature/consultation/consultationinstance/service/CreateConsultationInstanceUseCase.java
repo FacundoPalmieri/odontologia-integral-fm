@@ -7,7 +7,7 @@ import com.odontologiaintegralfm.feature.consultation.prestation.model.Prestatio
 import com.odontologiaintegralfm.feature.consultation.prestation.service.PrestationStepService;
 import com.odontologiaintegralfm.feature.consultation.prestation.service.PrestationTypePriceService;
 import com.odontologiaintegralfm.feature.consultation.prestation.service.PrestationTypeService;
-import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.StepItemRequestDTO;
+import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.StepCreateRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.promotion.model.Promotion;
 import com.odontologiaintegralfm.feature.consultation.promotion.service.PromotionQueryService;
 import com.odontologiaintegralfm.feature.consultation.treatment.enums.TreatmentConditionType;
@@ -20,7 +20,7 @@ import com.odontologiaintegralfm.feature.consultation.consultation.service.Consu
 import com.odontologiaintegralfm.feature.consultation.consultationinstance.dto.ConsultationInstanceCreateRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.consultationinstance.model.ConsultationInstance;
 import com.odontologiaintegralfm.feature.consultation.consultationinstance.repository.IConsultationInstanceRepository;
-import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.PrestationInstanceItemRequestDTO;
+import com.odontologiaintegralfm.feature.consultation.prestationinstance.dto.PrestationInstanceCreateRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.enums.PrestationInstanceStatus;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.enums.PrestationStepStatus;
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.model.PrestationInstance;
@@ -35,7 +35,7 @@ import com.odontologiaintegralfm.feature.consultation.prestationinstance.service
 import com.odontologiaintegralfm.feature.consultation.scope.mapper.ScopeMapper;
 import com.odontologiaintegralfm.feature.consultation.scope.model.Scope;
 import com.odontologiaintegralfm.feature.consultation.scope.service.ScopeDomainService;
-import com.odontologiaintegralfm.feature.consultation.treatmentinstance.dto.TreatmentInstanceItemRequestDTO;
+import com.odontologiaintegralfm.feature.consultation.treatmentinstance.dto.TreatmentInstanceCreateRequestDTO;
 import com.odontologiaintegralfm.feature.consultation.treatmentinstance.dto.TreatmentInstanceRefDTO;
 import com.odontologiaintegralfm.feature.consultation.treatmentinstance.model.TreatmentInstance;
 import com.odontologiaintegralfm.feature.consultation.treatmentinstance.model.TreatmentInstanceHistory;
@@ -175,12 +175,12 @@ public class CreateConsultationInstanceUseCase {
         Long patientId = patient.getId();
         Dentist dentist = consultation.getDentist();
 
-        List<TreatmentInstanceItemRequestDTO> treatmentItems = dto.treatmentInstance() == null ? List.of() : dto.treatmentInstance();
-        List<PrestationInstanceItemRequestDTO> prestationItems = dto.prestation() == null ? List.of() : dto.prestation();
+        List<TreatmentInstanceCreateRequestDTO> treatmentItems = dto.treatmentInstance() == null ? List.of() : dto.treatmentInstance();
+        List<PrestationInstanceCreateRequestDTO> prestationItems = dto.prestationInstance() == null ? List.of() : dto.prestationInstance();
 
         // --- 2. Buscar lo que el request referencia y validar unicidad ---
         List<TreatmentToClose> treatmentsToClose = new ArrayList<>();
-        for (TreatmentInstanceItemRequestDTO item : treatmentItems) {
+        for (TreatmentInstanceCreateRequestDTO item : treatmentItems) {
             if (item.id() != null) {
                 TreatmentInstance existing = treatmentInstanceQueryService.findByIdAndPatientId(item.id(), patientId);
                 treatmentInstanceDomainService.validateExplicitCloseAllowed(existing);
@@ -191,7 +191,7 @@ public class CreateConsultationInstanceUseCase {
         List<ExistingPrestation> existingPrestations = new ArrayList<>();
         List<NewPrestation> newPrestationItems = new ArrayList<>();
         List<PrestationType> prestationTypes = new ArrayList<>();
-        for (PrestationInstanceItemRequestDTO item : prestationItems) {
+        for (PrestationInstanceCreateRequestDTO item : prestationItems) {
             if (item.id() != null) {
                 PrestationInstance existing = prestationInstanceQueryService.findByIdAndPatientId(item.id(), patientId);
                 existingPrestations.add(new ExistingPrestation(item, existing));
@@ -221,7 +221,7 @@ public class CreateConsultationInstanceUseCase {
         // --- 5. Crear los TreatmentInstance nuevos ---
         List<TreatmentInstance> treatmentInstancesNuevos = new ArrayList<>();
         Map<String, TreatmentInstance> treatmentInstancesByTempId = new HashMap<>();
-        for (TreatmentInstanceItemRequestDTO item : treatmentItems) {
+        for (TreatmentInstanceCreateRequestDTO item : treatmentItems) {
             if (item.id() == null) {
                 TreatmentInstance created = createTreatmentInstance(item, patient, dentist, consultationInstance);
                 treatmentInstancesNuevos.add(created);
@@ -252,7 +252,7 @@ public class CreateConsultationInstanceUseCase {
         List<PrestationInstance> prestationInstancesNuevas = new ArrayList<>();
         Map<Long, TreatmentInstance> originTreatmentInstancesById = new LinkedHashMap<>();
         for (NewPrestation newPrestation : newPrestationItems) {
-            PrestationInstanceItemRequestDTO item = newPrestation.item();
+            PrestationInstanceCreateRequestDTO item = newPrestation.item();
             PrestationType type = newPrestation.type();
 
             TreatmentInstance treatmentInstance = null;
@@ -278,6 +278,7 @@ public class CreateConsultationInstanceUseCase {
             // Ambas se invocan siempre: la regla decide adentro según el tipo (D-41, D-50).
             prestationInstanceDomainService.validatePrestationWithoutOwnLocation(type, ownScope, item.treatmentInstanceRef(), item.originTreatmentInstanceRef());
             prestationInstanceDomainService.validateOriginRequired(type, origin);
+            prestationInstanceDomainService.validateOriginNotAllowed(type, origin);
 
             Set<PrestationScopeType> allowedScopes = type.getAllowedScopes();
             if (allowedScopes != null && !allowedScopes.isEmpty()) {
@@ -344,7 +345,7 @@ public class CreateConsultationInstanceUseCase {
     }
 
     /** Paso 5: valida especialidad (D-61) y ubicación (D-08), crea el tratamiento y, si trae condición explícita, su fila de historial (D-19, D-51, D-64). */
-    private TreatmentInstance createTreatmentInstance(TreatmentInstanceItemRequestDTO item, Patient patient, Dentist dentist, ConsultationInstance consultationInstance) {
+    private TreatmentInstance createTreatmentInstance(TreatmentInstanceCreateRequestDTO item, Patient patient, Dentist dentist, ConsultationInstance consultationInstance) {
         Treatment treatment = treatmentService.findById(item.treatmentId());
         validateTreatmentSpecialty(dentist, treatment);
 
@@ -381,7 +382,7 @@ public class CreateConsultationInstanceUseCase {
     private PrestationInstance advanceExistingPrestation(ExistingPrestation existing, ConsultationInstance consultationInstance, Dentist dentist) {
         PrestationInstance prestation = existing.prestation();
         validatePrestationSpecialty(dentist, prestation.getTreatmentInstance(), prestation.getType());
-        List<StepItemRequestDTO> stepItems = existing.item().steps();
+        List<StepCreateRequestDTO> stepItems = existing.item().steps();
         Long typeId = prestation.getType().getId();
 
         List<PrestationStep> catalog = prestationStepService.findAllPrestationStepsByPrestation(typeId);
@@ -389,7 +390,7 @@ public class CreateConsultationInstanceUseCase {
 
         // 6.1 Primero se resuelven todos los steps (404 / 400); recién después se valida el avance completo.
         List<ResolvedStep> resolvedSteps = new ArrayList<>();
-        for (StepItemRequestDTO stepItem : stepItems) {
+        for (StepCreateRequestDTO stepItem : stepItems) {
             if (stepItem.id() != null) {
                 resolvedSteps.add(new ResolvedStep(stepItem, null, prestationStepInstanceQueryService.findByIdAndPrestationInstanceId(stepItem.id(), prestation.getId())));
             } else {
@@ -424,13 +425,13 @@ public class CreateConsultationInstanceUseCase {
     }
 
     /** Paso 7.6 y 7.7: resuelve y valida los steps antes de crear nada, calcula precio y promoción, crea la prestación y sus steps. */
-    private PrestationInstance createPrestationInstance(PrestationInstanceItemRequestDTO item, PrestationType type, TreatmentInstance treatmentInstance,
+    private PrestationInstance createPrestationInstance(PrestationInstanceCreateRequestDTO item, PrestationType type, TreatmentInstance treatmentInstance,
                                                         TreatmentInstance origin, Scope ownScope, Patient patient, ConsultationInstance consultationInstance) {
         Long typeId = type.getId();
         List<PrestationStep> catalog = prestationStepService.findAllPrestationStepsByPrestation(typeId);
 
         List<PrestationStep> catalogSteps = new ArrayList<>();
-        for (StepItemRequestDTO stepItem : item.steps()) {
+        for (StepCreateRequestDTO stepItem : item.steps()) {
             catalogSteps.add(prestationStepService.findById(stepItem.stepId()));
             prestationInstanceDomainService.validatePrestationStep(typeId, stepItem.stepId());
         }
@@ -475,12 +476,12 @@ public class CreateConsultationInstanceUseCase {
     private record TreatmentToClose(TreatmentInstance treatmentInstance, TreatmentConditionType condition) {
     }
 
-    private record ExistingPrestation(PrestationInstanceItemRequestDTO item, PrestationInstance prestation) {
+    private record ExistingPrestation(PrestationInstanceCreateRequestDTO item, PrestationInstance prestation) {
     }
 
-    private record NewPrestation(PrestationInstanceItemRequestDTO item, PrestationType type) {
+    private record NewPrestation(PrestationInstanceCreateRequestDTO item, PrestationType type) {
     }
 
-    private record ResolvedStep(StepItemRequestDTO item, PrestationStep catalogStep, PrestationStepInstance existingStep) {
+    private record ResolvedStep(StepCreateRequestDTO item, PrestationStep catalogStep, PrestationStepInstance existingStep) {
     }
 }

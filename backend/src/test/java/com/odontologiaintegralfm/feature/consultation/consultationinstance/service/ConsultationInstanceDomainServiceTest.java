@@ -7,6 +7,9 @@ import com.odontologiaintegralfm.feature.user.model.UserSec;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashSet;
+import java.util.Set;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -68,5 +71,77 @@ class ConsultationInstanceDomainServiceTest {
         Consultation consultation = consultationOfDentistWithPerson(person(1009L));
 
         assertThat(service.isAssignedDentist(consultation, user)).isFalse();
+    }
+
+    // ─── canCorrect (REQ-021, D-01) ───────────────────────────────────────────
+
+    /** Usuario con su Person y un Role (entidad) mockeado por cada nombre de rol del enum. */
+    private static UserSec userWithPersonAndRoles(Person person,
+                                                  com.odontologiaintegralfm.feature.authentication.enums.Role... roleNames) {
+        Set<com.odontologiaintegralfm.feature.authentication.model.Role> roles = new HashSet<>();
+        for (com.odontologiaintegralfm.feature.authentication.enums.Role roleName : roleNames) {
+            com.odontologiaintegralfm.feature.authentication.model.Role role =
+                    mock(com.odontologiaintegralfm.feature.authentication.model.Role.class);
+            when(role.getName()).thenReturn(roleName.name());
+            roles.add(role);
+        }
+        UserSec user = mock(UserSec.class);
+        when(user.getPerson()).thenReturn(person);
+        when(user.getRolesList()).thenReturn(roles);
+        return user;
+    }
+
+    /**
+     * CASO: Pérez, que solo tiene el rol DENTIST, corrige su propia consulta (Person 1007 de los dos lados).
+     * Regla: D-01 — quien solo es DENTIST tiene que ser el odontólogo de la consulta.
+     * Validación: canCorrect devuelve true.
+     */
+    @Test
+    void canCorrect_onlyDentistAssigned_returnsTrue() {
+        UserSec user = userWithPersonAndRoles(person(1007L), com.odontologiaintegralfm.feature.authentication.enums.Role.DENTIST);
+        Consultation consultation = consultationOfDentistWithPerson(person(1007L));
+
+        assertThat(service.canCorrect(consultation, user)).isTrue();
+    }
+
+    /**
+     * CASO: otro odontólogo (Person 1007) con solo el rol DENTIST quiere corregir la consulta de Pérez (Person 1009).
+     * Regla: D-01 — quien solo es DENTIST y no es el asignado no puede corregir.
+     * Validación: canCorrect devuelve false.
+     */
+    @Test
+    void canCorrect_onlyDentistNotAssigned_returnsFalse() {
+        UserSec user = userWithPersonAndRoles(person(1007L), com.odontologiaintegralfm.feature.authentication.enums.Role.DENTIST);
+        Consultation consultation = consultationOfDentistWithPerson(person(1009L));
+
+        assertThat(service.canCorrect(consultation, user)).isFalse();
+    }
+
+    /**
+     * CASO: el usuario de administración (solo rol ADMINISTRATOR, Person 1007) corrige la consulta de Pérez (Person 1009).
+     * Regla: D-01 — con un rol que no es DENTIST, cualquiera puede corregir.
+     * Validación: canCorrect devuelve true.
+     */
+    @Test
+    void canCorrect_otherRoleNotAssigned_returnsTrue() {
+        UserSec user = userWithPersonAndRoles(person(1007L), com.odontologiaintegralfm.feature.authentication.enums.Role.ADMINISTRATOR);
+        Consultation consultation = consultationOfDentistWithPerson(person(1009L));
+
+        assertThat(service.canCorrect(consultation, user)).isTrue();
+    }
+
+    /**
+     * CASO: usuario con los roles DENTIST y ADMINISTRATOR (Person 1007) que no es el odontólogo de la consulta (Person 1009).
+     * Regla: D-01 — la restricción rige para quien tiene solo DENTIST, no para quien tiene DENTIST además de otro rol.
+     * Validación: canCorrect devuelve true.
+     */
+    @Test
+    void canCorrect_dentistAndOtherRoleNotAssigned_returnsTrue() {
+        UserSec user = userWithPersonAndRoles(person(1007L),
+                com.odontologiaintegralfm.feature.authentication.enums.Role.DENTIST,
+                com.odontologiaintegralfm.feature.authentication.enums.Role.ADMINISTRATOR);
+        Consultation consultation = consultationOfDentistWithPerson(person(1009L));
+
+        assertThat(service.canCorrect(consultation, user)).isTrue();
     }
 }
