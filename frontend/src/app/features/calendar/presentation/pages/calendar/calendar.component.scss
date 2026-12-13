@@ -1085,6 +1085,11 @@
         pointer-events: none;
       }
 
+      // Days before today: dimmed like the ones the dentist does not work, but still clickable (their appointments can be opened).
+      &.past {
+        opacity: 0.4;
+      }
+
       .day-number {
         font-size: 14px;
         font-weight: 500;

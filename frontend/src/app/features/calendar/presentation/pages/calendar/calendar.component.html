@@ -949,6 +949,7 @@
                           date.toDateString() === selectedDate.toDateString()
                         "
                                 [class.disabled]="isNotAvailableDay(date)"
+                                [class.past]="isPastDay(date)"
                                 (click)="selectDate(date)"
                                 >
                                 <div class="day-number">{{ date.getDate() }}</div>

@@ -408,6 +408,12 @@ export class CalendarComponent implements OnInit, AfterViewInit {
     return weeks;
   }
 
+  /** Days before today (today itself is not past). */
+  isPastDay(date: Date): boolean {
+    const startOfToday = new Date().setHours(0, 0, 0, 0);
+    return date.getTime() < startOfToday;
+  }
+
   isToday(date: Date): boolean {
     const today = new Date();
     return date.toDateString() === today.toDateString();
