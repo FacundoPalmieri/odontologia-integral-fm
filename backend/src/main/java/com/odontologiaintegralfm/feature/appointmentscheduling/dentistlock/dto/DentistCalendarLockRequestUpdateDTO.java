@@ -5,7 +5,7 @@ import jakarta.validation.constraints.NotNull;
 
 public record DentistCalendarLockRequestUpdateDTO(
 
-        @NotNull(message = "dentistCalendarLockCreateRequestDTO.lockType.empty")
+        @NotNull(message = "dentistCalendarLockRequestUpdateDTO.idDentistCalendarLock.empty")
         Long idDentistCalendarLock,
 
         String observationUpdate
