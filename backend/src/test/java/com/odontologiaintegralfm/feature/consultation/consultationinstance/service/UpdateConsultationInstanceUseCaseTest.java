@@ -93,6 +93,7 @@ import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -220,6 +221,7 @@ class UpdateConsultationInstanceUseCaseTest {
     @Captor private ArgumentCaptor<TreatmentInstanceHistory> treatmentHistoryCaptor;
     @Captor private ArgumentCaptor<PrestationStepInstanceHistory> stepHistoryCaptor;
     @Captor private ArgumentCaptor<HistoryContext> contextCaptor;
+    @Captor private ArgumentCaptor<Collection<LocalDateTime>> anchorRowsCaptor;
     @Captor private ArgumentCaptor<ConsultationEvent> eventCaptor;
     @Captor private ArgumentCaptor<List<PrestationInstance>> prestationListCaptor;
 
@@ -434,6 +436,16 @@ class UpdateConsultationInstanceUseCaseTest {
         });
         lenient().when(consultationInstanceCorrectionDomainService.resolveHistoryAction(any(), any(), any()))
                 .thenAnswer(this::defaultHistoryAction);
+        // Ancla de nacimiento (D-03): el menor valor de las fechas recibidas. Sin fechas (colección vacía o con nulls) devuelve
+        // la de la instancia que se corrige, para que los casos que no tratan el ancla no dependan de ella; el 409 de "sin
+        // filas" lo pisa cada caso que lo prueba.
+        lenient().when(consultationInstanceCorrectionDomainService.resolveBirthAnchor(any())).thenAnswer(inv -> {
+            Collection<LocalDateTime> createdAts = inv.getArgument(0);
+            if (createdAts == null) {
+                return null;
+            }
+            return createdAts.stream().filter(java.util.Objects::nonNull).min(Comparator.naturalOrder()).orElse(instanceCreatedAt.get());
+        });
         lenient().when(scopeMapper.toScope(any())).thenAnswer(inv -> new ScopeMapperImpl().toScope(inv.getArgument(0)));
         lenient().when(scopeDomainService.sameContent(any(), any())).thenAnswer(inv -> sameScopeContent(inv.getArgument(0), inv.getArgument(1)));
         lenient().when(prestationInstanceDomainService.resolveLocation(any(), any())).thenAnswer(inv -> {
@@ -605,11 +617,15 @@ class UpdateConsultationInstanceUseCaseTest {
     /**
      * CASO: La ventana configurada es "48"; el request cambia la observation y trae además un tratamiento existente
      * (3) y dos prestaciones existentes (7 y 8), todos con ubicación igual a la guardada, cada uno con un createdAt
-     * distinto (así hay varias comparaciones contra la ventana y una lectura por nodo se detectaría).
-     * Regla: D-03 — la ventana llega como Duration.ofHours(48) a cada chequeo y `now` se fija una sola vez.
+     * distinto (así hay varias comparaciones contra la ventana y una lectura por nodo se detectaría). El tratamiento y
+     * los steps de las dos prestaciones tienen filas de historial vivas de tres instancias distintas (hace 50, 40 y
+     * 30 horas), con createdAt conocidos y distintos del createdAt de cada entidad.
+     * Regla: D-03 — la ventana llega como Duration.ofHours(48) a cada chequeo y `now` se fija una sola vez; las anclas
+     * son la de la instancia para la observation y la de las instancias de las filas para tratamiento y prestaciones.
      * Validación: getByKey(CONSULTATION_INSTANCE_CORRECTIONS) una sola vez; en todas las llamadas del flujo a
      * shouldApply, isInWindow y resolveHistoryAction la ventana es Duration.ofHours(48) y el `now` es el mismo;
-     * shouldApply se llamó con el createdAt de la instancia, del tratamiento 3 y de las prestaciones 7 y 8.
+     * shouldApply se llamó con el createdAt de la instancia y con los de las instancias de las filas del tratamiento 3
+     * y de las prestaciones 7 y 8, y con ningún createdAt de esas entidades.
      */
     @Test
     void execute_readsWindowFromSystemParameter_passesDurationOfHours() {
@@ -617,11 +633,17 @@ class UpdateConsultationInstanceUseCaseTest {
         LocalDateTime t3Created = hoursAgo(5);
         LocalDateTime p7Created = hoursAgo(6);
         LocalDateTime p8Created = hoursAgo(7);
+        LocalDateTime t3RowInstanceCreated = hoursAgo(50);
+        LocalDateTime p7RowInstanceCreated = hoursAgo(40);
+        LocalDateTime p8RowInstanceCreated = hoursAgo(30);
         TreatmentInstance t3 = treatment(TREATMENT_3, scope(Tooth.T16), catalogTreatment, TreatmentConditionType.IN_PROGRESS, t3Created);
+        treatmentRow(t3, earlierInstance(381L, t3RowInstanceCreated), TreatmentConditionType.IN_PROGRESS, t3RowInstanceCreated, true);
         PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope(Tooth.T26), PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, p7Created);
-        step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, p7Created);
+        PrestationStepInstance step70 = step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, p7Created);
+        stepRow(step70, earlierInstance(382L, p7RowInstanceCreated), PrestationStepStatus.IN_PROGRESS, p7RowInstanceCreated, true);
         PrestationInstance p8 = prestation(PRESTATION_8, type9, null, null, scope(Tooth.T36), PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, p8Created);
-        step(480L, p8, catalogStepOf(TYPE_9, 1), PrestationStepStatus.IN_PROGRESS, p8Created);
+        PrestationStepInstance step480 = step(480L, p8, catalogStepOf(TYPE_9, 1), PrestationStepStatus.IN_PROGRESS, p8Created);
+        stepRow(step480, earlierInstance(383L, p8RowInstanceCreated), PrestationStepStatus.IN_PROGRESS, p8RowInstanceCreated, true);
         ConsultationInstanceUpdateRequestDTO dto = request("texto nuevo",
                 List.of(treatmentItemOf(t3).build()),
                 List.of(prestationItemOf(p7).build(), prestationItemOf(p8).build()));
@@ -652,7 +674,8 @@ class UpdateConsultationInstanceUseCaseTest {
                 }
             }
         }
-        assertThat(shouldApplyAnchors).contains(instanceCreatedAt.get(), t3Created, p7Created, p8Created);
+        assertThat(shouldApplyAnchors).contains(instanceCreatedAt.get(), t3RowInstanceCreated, p7RowInstanceCreated, p8RowInstanceCreated);
+        assertThat(shouldApplyAnchors).doesNotContain(t3Created, p7Created, p8Created);
         assertThat(windows).containsOnly(Duration.ofHours(48));
         assertThat(new HashSet<>(nows)).hasSize(1);
     }
@@ -778,47 +801,56 @@ class UpdateConsultationInstanceUseCaseTest {
     }
 
     /**
-     * CASO: La ubicación (scope propio) de la prestación 7, creada hace 3 días, llega distinta (diente 16 a 26).
-     * Regla: D-03 — un campo de nacimiento distinto fuera de ventana es 409 y no se cambia nada.
-     * Validación: shouldApply(true, createdAt de la prestación 7, any, 48h) lanza ConflictException y se propaga;
-     * prestation7.changeScope(any()) y consultationEventService.create(any()) nunca.
+     * CASO: La ubicación (scope propio) de la prestación 7, que pertenece a la consulta 1 guardada hace 3 días (así lo
+     * dicen las filas de historial vivas de sus steps), llega distinta (diente 16 a 26). El createdAt del registro de la
+     * prestación y de su step es de hace 1 hora (dentro de ventana).
+     * Regla: D-03 — un campo de nacimiento distinto fuera de ventana es 409 y no se cambia nada; la ventana se mide
+     * desde la instancia de nacimiento (resolveBirthAnchor), no desde el createdAt del registro.
+     * Validación: resolveBirthAnchor devuelve el createdAt de la instancia 1; shouldApply(true, createdAt de la
+     * instancia 1, any, 48h) lanza ConflictException y se propaga; prestation7.changeScope(any()) y
+     * consultationEventService.create(any()) nunca.
      */
     @Test
     void execute_changedFieldOutsideWindow_throwsConflictAndAppliesNothing() {
-        LocalDateTime p7Created = hoursAgo(72);
+        LocalDateTime instance1Created = hoursAgo(72);
+        ConsultationInstance instance1 = earlierInstance(381L, instance1Created);
         Scope scope16 = scope(Tooth.T16);
         Scope scope26 = scope(Tooth.T26);
-        PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope16, PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, p7Created);
-        step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, p7Created);
+        PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope16, PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, hoursAgo(1));
+        PrestationStepInstance step70 = step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, hoursAgo(1));
+        stepRow(step70, instance1, PrestationStepStatus.IN_PROGRESS, instance1Created, true);
         ScopeRequestDTO dto26 = scopeDto(Tooth.T26);
         when(scopeMapper.toScope(dto26)).thenReturn(scope26);
         when(scopeDomainService.sameContent(scope16, scope26)).thenReturn(false);
         ConflictException conflict = conflict("exception.consultationInstanceCorrectionDomainService.shouldApply.outsideWindow.user");
-        doThrow(conflict).when(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(p7Created), any(LocalDateTime.class), eq(WINDOW));
+        doThrow(conflict).when(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), eq(WINDOW));
         ConsultationInstanceUpdateRequestDTO dto = request(STORED_OBSERVATION, List.of(),
                 List.of(prestationItemOf(p7).scope(dto26).build()));
 
         assertThatThrownBy(() -> useCase.execute(INSTANCE_ID, dto)).isSameAs(conflict);
 
-        verify(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(p7Created), any(LocalDateTime.class), eq(WINDOW));
+        verify(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), eq(WINDOW));
         verify(p7, never()).changeScope(any());
         verify(consultationEventService, never()).create(any());
     }
 
     /**
-     * CASO: La prestación 7, creada hace 3 días, llega con la misma ubicación mientras Marta corrige la observation.
+     * CASO: La prestación 7, que pertenece a la consulta 1 de hace 3 días (filas de historial vivas de sus steps),
+     * llega con la misma ubicación mientras Marta corrige la observation.
      * Regla: D-03 y D-27 — lo igual fuera de ventana se ignora sin error, sin reasignar el mismo Scope, y el resto se aplica.
-     * Validación: sameContent da true; shouldApply se llama con changed = false y el createdAt de la prestación 7
-     * (al menos una vez, el plan dice una: el diseño no fija si se llama por campo o agregado) y nunca con true y esa
-     * ancla; prestation7.changeScope(any()) nunca; instance.updateObservation("texto nuevo") una vez; respuesta 200.
+     * Validación: sameContent da true; resolveBirthAnchor devuelve el createdAt de la instancia 1; shouldApply se llama
+     * una vez con changed = false y ese createdAt, y nunca con true y esa ancla; prestation7.changeScope(any())
+     * nunca; instance.updateObservation("texto nuevo") una vez; respuesta 200.
      */
     @Test
     void execute_unchangedFieldOutsideWindow_isIgnoredWithoutError() {
-        LocalDateTime p7Created = hoursAgo(72);
+        LocalDateTime instance1Created = hoursAgo(72);
+        ConsultationInstance instance1 = earlierInstance(381L, instance1Created);
         Scope scope16 = scope(Tooth.T16);
         Scope scope16Again = scope(Tooth.T16);
-        PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope16, PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, p7Created);
-        step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, p7Created);
+        PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope16, PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, hoursAgo(1));
+        PrestationStepInstance step70 = step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, hoursAgo(1));
+        stepRow(step70, instance1, PrestationStepStatus.IN_PROGRESS, instance1Created, true);
         ScopeRequestDTO dto16 = scopeDto(Tooth.T16);
         when(scopeMapper.toScope(dto16)).thenReturn(scope16Again);
         when(scopeDomainService.sameContent(scope16, scope16Again)).thenReturn(true);
@@ -827,43 +859,52 @@ class UpdateConsultationInstanceUseCaseTest {
 
         Response<Long> result = useCase.execute(INSTANCE_ID, dto);
 
-        verify(consultationInstanceCorrectionDomainService, atLeastOnce()).shouldApply(eq(false), eq(p7Created), any(LocalDateTime.class), eq(WINDOW));
-        verify(consultationInstanceCorrectionDomainService, never()).shouldApply(eq(true), eq(p7Created), any(LocalDateTime.class), any(Duration.class));
+        verify(consultationInstanceCorrectionDomainService, times(1)).shouldApply(eq(false), eq(instance1Created), any(LocalDateTime.class), eq(WINDOW));
+        verify(consultationInstanceCorrectionDomainService, never()).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), any(Duration.class));
         verify(p7, never()).changeScope(any());
         verify(instance, times(1)).updateObservation("texto nuevo");
         assertThat(result.success()).isTrue();
     }
 
     /**
-     * CASO: Prestación 7 creada hace 10 días con su step 70 (también viejo) y una fila de historial de esta consulta
-     * de hace 1 hora. Primera corrida: cambia el status del step 70 y la ubicación de la prestación. Segunda corrida:
-     * cambia solo el status.
-     * Regla: D-03 — la ubicación se mide desde el createdAt de la prestación (nacimiento) y el avance del step desde
-     * la fila de historial de esta consulta.
-     * Validación: primera corrida, shouldApply(true, createdAt de la prestación 7, any, 48h) lanza ConflictException.
-     * Segunda corrida, resolveHistoryAction recibe HistoryContext.liveRowCreatedAt igual a la fecha de la fila de esta
-     * consulta y distinta del createdAt del step 70.
+     * CASO: Prestación 7 nacida en la consulta 1 (hace 10 días). Su step 70 tiene dos filas de historial vivas: una de
+     * la instancia 1 y una de esta consulta de hace 1 hora. Primera corrida: cambia el status del step 70 y la ubicación
+     * de la prestación. Segunda corrida: cambia solo el status.
+     * Regla: D-03 — la ubicación se mide desde la instancia de nacimiento (resolveBirthAnchor sobre las filas de los
+     * steps) y el avance del step desde la fila de historial de esta consulta; son dos anclas distintas.
+     * Validación: primera corrida, resolveBirthAnchor recibe las fechas de las instancias de las dos filas del step 70
+     * y devuelve la de la instancia 1; shouldApply(true, createdAt de la instancia 1, any, 48h) lanza ConflictException.
+     * Segunda corrida (solo el status), resolveHistoryAction recibe HistoryContext.liveRowCreatedAt igual al
+     * createdAt de la instancia que se corrige (hace 3 h, no el de la fila de esta consulta, de hace 1 h) y ningún
+     * shouldApply recibe changed = true: el avance no se mide con el ancla de nacimiento.
      */
     @Test
     void execute_birthAnchorVsAdvanceAnchor_measuresEachFromItsOwnAnchor() {
-        LocalDateTime oldCreated = hoursAgo(240);
+        LocalDateTime instance1Created = hoursAgo(240);
+        LocalDateTime thisInstanceCreated = hoursAgo(3);
         LocalDateTime rowCreated = hoursAgo(1);
+        instanceCreatedAt.set(thisInstanceCreated);
+        ConsultationInstance instance1 = earlierInstance(381L, instance1Created);
         Scope scope16 = scope(Tooth.T16);
         Scope scope26 = scope(Tooth.T26);
-        PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope16, PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, oldCreated);
-        PrestationStepInstance step70 = step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, oldCreated);
+        PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope16, PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, hoursAgo(1));
+        PrestationStepInstance step70 = step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, hoursAgo(1));
+        stepRow(step70, instance1, PrestationStepStatus.IN_PROGRESS, instance1Created, true);
         stepRow(step70, instance, PrestationStepStatus.IN_PROGRESS, rowCreated, true);
         ScopeRequestDTO dto26 = scopeDto(Tooth.T26);
         when(scopeMapper.toScope(dto26)).thenReturn(scope26);
         when(scopeDomainService.sameContent(scope16, scope26)).thenReturn(false);
         ConflictException conflict = conflict("exception.consultationInstanceCorrectionDomainService.shouldApply.outsideWindow.user");
-        doThrow(conflict).when(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(oldCreated), any(LocalDateTime.class), eq(WINDOW));
+        doThrow(conflict).when(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), eq(WINDOW));
         StepUpdateRequestDTO finishedStep = new StepUpdateRequestDTO(STEP_70, null, PrestationStepStatus.FINISHED, true);
 
         ConsultationInstanceUpdateRequestDTO locationAndStatus = request(STORED_OBSERVATION, List.of(),
                 List.of(prestationItemOf(p7).scope(dto26).steps(finishedStep).build()));
         assertThatThrownBy(() -> useCase.execute(INSTANCE_ID, locationAndStatus)).isSameAs(conflict);
-        verify(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(oldCreated), any(LocalDateTime.class), eq(WINDOW));
+        verify(consultationInstanceCorrectionDomainService, atLeastOnce()).resolveBirthAnchor(anchorRowsCaptor.capture());
+        assertThat(anchorRowsCaptor.getAllValues())
+                .anySatisfy(createdAts -> assertThat(createdAts).containsExactlyInAnyOrder(instance1Created, thisInstanceCreated));
+        verify(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), eq(WINDOW));
 
         clearInvocations(consultationInstanceCorrectionDomainService);
         ConsultationInstanceUpdateRequestDTO onlyStatus = request(STORED_OBSERVATION, List.of(),
@@ -871,7 +912,8 @@ class UpdateConsultationInstanceUseCaseTest {
         useCase.execute(INSTANCE_ID, onlyStatus);
 
         verify(consultationInstanceCorrectionDomainService).resolveHistoryAction(contextCaptor.capture(), any(LocalDateTime.class), eq(WINDOW));
-        assertThat(contextCaptor.getValue().liveRowCreatedAt()).isEqualTo(rowCreated).isNotEqualTo(step70.getCreatedAt());
+        assertThat(contextCaptor.getValue().liveRowCreatedAt()).isEqualTo(thisInstanceCreated).isNotEqualTo(rowCreated);
+        verify(consultationInstanceCorrectionDomainService, never()).shouldApply(eq(true), any(), any(), any());
     }
 
     // ─── Dinero (D-13) ───
@@ -967,26 +1009,36 @@ class UpdateConsultationInstanceUseCaseTest {
     }
 
     /**
-     * CASO: Marta da de baja la prestación 7, creada hace 60 horas y sin pagos, que tiene un step 70 agregado hace 1
-     * hora (dentro de ventana); shouldApply rechaza por la ventana solo para el createdAt de la prestación.
-     * Regla: D-16 y D-03 — la ventana de la baja la decide shouldApply, medida desde el createdAt de la propia
-     * prestación (no el de su step); fuera de ventana no se mira el pago ni se aplica la baja.
-     * Validación: la excepción de shouldApply(true, createdAt de la 7, any, 48h) se propaga y esa llamada ocurre;
-     * validateDisableAllowed(any(), anyBoolean()) nunca; prestation7.disable(any()) nunca.
+     * CASO: Marta da de baja la prestación 7, nacida en la consulta 1 hace 60 horas y sin pagos. Su step 70 tiene una
+     * fila viva de la instancia 1 (hace 60 h) y una de esta instancia (hace 1 h, dentro de ventana).
+     * Regla: D-16 y D-03 — la ventana de la baja la decide shouldApply, medida desde la instancia de nacimiento de la
+     * prestación (la fila más antigua entre los steps vivos), no desde la fila más reciente ni desde el createdAt de la
+     * prestación; fuera de ventana no se mira el pago ni se aplica la baja.
+     * Validación: resolveBirthAnchor devuelve el createdAt de la instancia 1; la excepción de shouldApply(true,
+     * createdAt de la instancia 1, any, 48h) se propaga; shouldApply nunca con true y el createdAt de la fila de esta
+     * consulta ni el de la prestación; validateDisableAllowed(any(), anyBoolean()) nunca; prestation7.disable(any()) nunca.
      */
     @Test
     void execute_prestationDownOutsideWindow_throwsConflictFromShouldApplyAndNeverChecksPayment() {
-        LocalDateTime created = hoursAgo(60);
-        PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope(Tooth.T16), PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, created);
+        LocalDateTime instance1Created = hoursAgo(60);
+        LocalDateTime thisInstanceCreated = hoursAgo(1);
+        LocalDateTime p7Created = hoursAgo(5);
+        instanceCreatedAt.set(thisInstanceCreated);
+        ConsultationInstance instance1 = earlierInstance(381L, instance1Created);
+        PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope(Tooth.T16), PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, p7Created);
         PrestationStepInstance step70 = step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, hoursAgo(1));
+        stepRow(step70, instance1, PrestationStepStatus.IN_PROGRESS, instance1Created, true);
+        stepRow(step70, instance, PrestationStepStatus.IN_PROGRESS, thisInstanceCreated, true);
         ConflictException conflict = conflict("exception.consultationInstanceCorrectionDomainService.shouldApply.outsideWindow.user");
-        doThrow(conflict).when(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(created), any(LocalDateTime.class), eq(WINDOW));
+        doThrow(conflict).when(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), eq(WINDOW));
         ConsultationInstanceUpdateRequestDTO dto = request(STORED_OBSERVATION, List.of(),
                 List.of(prestationItemOf(p7).enabled(false).steps(new StepUpdateRequestDTO(step70.getId(), null, PrestationStepStatus.IN_PROGRESS, false)).build()));
 
         assertThatThrownBy(() -> useCase.execute(INSTANCE_ID, dto)).isSameAs(conflict);
 
-        verify(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(created), any(LocalDateTime.class), eq(WINDOW));
+        verify(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), eq(WINDOW));
+        verify(consultationInstanceCorrectionDomainService, never()).shouldApply(eq(true), eq(thisInstanceCreated), any(LocalDateTime.class), any(Duration.class));
+        verify(consultationInstanceCorrectionDomainService, never()).shouldApply(eq(true), eq(p7Created), any(LocalDateTime.class), any(Duration.class));
         verify(prestationInstanceDomainService, never()).validateDisableAllowed(any(), anyBoolean());
         verify(p7, never()).disable(any());
     }
@@ -1214,22 +1266,55 @@ class UpdateConsultationInstanceUseCaseTest {
 
     /**
      * CASO: Agregan una prestación a "Prótesis removible" (tratamiento 3), que hoy está FINISHED y tiene una fila de
-     * historial de esta consulta de hace 1 hora que isInWindow da por dentro de la ventana.
-     * Regla: D-22 — se valida con la condición de antes del PUT (FINISHED) y con la fila de esta consulta en ventana (true).
-     * Validación: validateReferenceAllowedInCorrection(treatment3, FINISHED, true).
+     * historial de esta consulta de hace 1 hora; la instancia que se corrige es de hace 3 horas y isInWindow la da por
+     * dentro de la ventana.
+     * Regla: D-22 — se valida con la condición de antes del PUT (FINISHED) y con la fila de esta consulta en ventana
+     * (true), medida desde el createdAt de la instancia y no desde el de la fila.
+     * Validación: validateReferenceAllowedInCorrection(treatment3, FINISHED, true); isInWindow se llama con el
+     * createdAt de la instancia y nunca con el de la fila.
      */
     @Test
     void execute_newPrestationOnFinishedTreatment_callsValidateReferenceWithConditionBeforePutAndRowInWindow() {
+        LocalDateTime instanceCreated = hoursAgo(3);
         LocalDateTime rowCreated = hoursAgo(1);
+        instanceCreatedAt.set(instanceCreated);
         TreatmentInstance t3 = treatment(TREATMENT_3, scope(Tooth.T16), catalogTreatment, TreatmentConditionType.FINISHED, hoursAgo(240));
         treatmentRow(t3, instance, TreatmentConditionType.FINISHED, rowCreated, true);
-        when(consultationInstanceCorrectionDomainService.isInWindow(eq(rowCreated), any(LocalDateTime.class), eq(WINDOW))).thenReturn(true);
+        when(consultationInstanceCorrectionDomainService.isInWindow(eq(instanceCreated), any(LocalDateTime.class), eq(WINDOW))).thenReturn(true);
         ConsultationInstanceUpdateRequestDTO dto = request(STORED_OBSERVATION, List.of(),
                 List.of(newPrestationItem(TYPE_4, ref(TREATMENT_3), null, null, null, newStepItem(catalogStepOf(TYPE_4, 1).getId(), PrestationStepStatus.IN_PROGRESS))));
 
         useCase.execute(INSTANCE_ID, dto);
 
         verify(treatmentInstanceDomainService).validateReferenceAllowedInCorrection(t3, TreatmentConditionType.FINISHED, true);
+        verify(consultationInstanceCorrectionDomainService, atLeastOnce()).isInWindow(eq(instanceCreated), any(LocalDateTime.class), eq(WINDOW));
+        verify(consultationInstanceCorrectionDomainService, never()).isInWindow(eq(rowCreated), any(LocalDateTime.class), any(Duration.class));
+    }
+
+    /**
+     * CASO: El tratamiento 3 está FINISHED y su fila de historial de esta consulta nació hace 1 hora, pero la
+     * instancia que se corrige se guardó hace 60 horas: agregarle una prestación no se puede reabrir.
+     * Regla: D-22 y D-03 — la reapertura se mide desde el createdAt de la instancia, no desde el de la fila (que en un
+     * PUT es la hora del PUT y renovaría la ventana).
+     * Validación: isInWindow se llama con el createdAt de la instancia (da false) y nunca con el de la fila;
+     * validateReferenceAllowedInCorrection(treatment3, FINISHED, false).
+     */
+    @Test
+    void execute_newPrestationOnFinishedTreatmentRowBornInLaterPut_measuresFromInstance() {
+        LocalDateTime instanceCreated = hoursAgo(60);
+        LocalDateTime rowCreated = hoursAgo(1);
+        instanceCreatedAt.set(instanceCreated);
+        TreatmentInstance t3 = treatment(TREATMENT_3, scope(Tooth.T16), catalogTreatment, TreatmentConditionType.FINISHED, hoursAgo(240));
+        treatmentRow(t3, instance, TreatmentConditionType.FINISHED, rowCreated, true);
+        when(consultationInstanceCorrectionDomainService.isInWindow(eq(instanceCreated), any(LocalDateTime.class), eq(WINDOW))).thenReturn(false);
+        ConsultationInstanceUpdateRequestDTO dto = request(STORED_OBSERVATION, List.of(),
+                List.of(newPrestationItem(TYPE_4, ref(TREATMENT_3), null, null, null, newStepItem(catalogStepOf(TYPE_4, 1).getId(), PrestationStepStatus.IN_PROGRESS))));
+
+        useCase.execute(INSTANCE_ID, dto);
+
+        verify(consultationInstanceCorrectionDomainService, atLeastOnce()).isInWindow(eq(instanceCreated), any(LocalDateTime.class), eq(WINDOW));
+        verify(consultationInstanceCorrectionDomainService, never()).isInWindow(eq(rowCreated), any(LocalDateTime.class), any(Duration.class));
+        verify(treatmentInstanceDomainService).validateReferenceAllowedInCorrection(t3, TreatmentConditionType.FINISHED, false);
     }
 
     /**
@@ -1333,52 +1418,68 @@ class UpdateConsultationInstanceUseCaseTest {
     }
 
     /**
-     * CASO: La prestación 7 se creó hace 6 días y su step 6 hace 5 días; llega con el step 6 dado de baja.
-     * Regla: D-03 y D-10 — la baja de un step se mide desde el createdAt del propio step (no el de la prestación) y
-     * fuera de ventana es 409 sin tocar el step ni su historial.
-     * Validación: shouldApply(true, createdAt del step 6, any, 48h) lanza ConflictException y se propaga;
-     * step6.disable(any()) y el disable(any()) de la fila de historial del step 6 (de la consulta 1) nunca.
+     * CASO: La prestación 7 de Marta nació en la consulta 1 hace 5 días; sus steps 5 y 6 tienen filas de historial
+     * vivas de la instancia 1. Llega igual a lo guardado, con su step 6 dado de baja. El createdAt del registro del
+     * step y el de la prestación son de hace 1 y 2 horas (dentro de ventana).
+     * Regla: D-03 y D-10 — la baja de un step se mide desde la instancia de nacimiento de sus filas de historial
+     * (resolveBirthAnchor), no desde el createdAt del step ni el de la prestación; fuera de ventana es 409 sin tocar
+     * el step ni su historial.
+     * Validación: resolveBirthAnchor recibe las fechas de las filas del step 6 y devuelve la de la instancia 1;
+     * shouldApply(true, createdAt de la instancia 1, any, 48h) lanza ConflictException y se propaga, y nunca se llama
+     * con true y el createdAt del step ni el de la prestación; step6.disable(any()) y el disable(any()) de la fila de
+     * historial del step 6 nunca.
      */
     @Test
     void execute_stepDownOutsideWindow_throwsConflictAndKeepsHistoryRows() {
-        LocalDateTime p7Created = hoursAgo(144);
-        LocalDateTime step6Created = hoursAgo(120);
+        LocalDateTime instance1Created = hoursAgo(120);
+        LocalDateTime p7Created = hoursAgo(2);
+        LocalDateTime step6Created = hoursAgo(1);
+        ConsultationInstance instance1 = earlierInstance(381L, instance1Created);
         PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope(Tooth.T16), PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, p7Created);
         PrestationStepInstance step5 = step(STEP_5, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.FINISHED, p7Created);
         PrestationStepInstance step6 = step(STEP_6, p7, catalogStepOf(TYPE_4, 2), PrestationStepStatus.IN_PROGRESS, step6Created);
-        PrestationStepInstanceHistory row = stepRow(step6, otherInstance, PrestationStepStatus.IN_PROGRESS, step6Created, true);
+        stepRow(step5, instance1, PrestationStepStatus.FINISHED, instance1Created, true);
+        PrestationStepInstanceHistory row = stepRow(step6, instance1, PrestationStepStatus.IN_PROGRESS, instance1Created, true);
         ConflictException conflict = conflict("exception.consultationInstanceCorrectionDomainService.shouldApply.outsideWindow.user");
-        doThrow(conflict).when(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(step6Created), any(LocalDateTime.class), eq(WINDOW));
+        doThrow(conflict).when(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), eq(WINDOW));
         ConsultationInstanceUpdateRequestDTO dto = request(STORED_OBSERVATION, List.of(),
                 List.of(prestationItemOf(p7).steps(stepItemOf(step5), new StepUpdateRequestDTO(STEP_6, null, PrestationStepStatus.IN_PROGRESS, false)).build()));
 
         assertThatThrownBy(() -> useCase.execute(INSTANCE_ID, dto)).isSameAs(conflict);
 
-        verify(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(step6Created), any(LocalDateTime.class), eq(WINDOW));
+        verify(consultationInstanceCorrectionDomainService, atLeastOnce()).resolveBirthAnchor(anchorRowsCaptor.capture());
+        assertThat(anchorRowsCaptor.getAllValues()).anySatisfy(createdAts -> assertThat(createdAts).containsExactly(instance1Created));
+        verify(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), eq(WINDOW));
+        verify(consultationInstanceCorrectionDomainService, never()).shouldApply(eq(true), eq(step6Created), any(LocalDateTime.class), any(Duration.class));
+        verify(consultationInstanceCorrectionDomainService, never()).shouldApply(eq(true), eq(p7Created), any(LocalDateTime.class), any(Duration.class));
         verify(step6, never()).disable(any());
         verify(row, never()).disable(any());
     }
 
     /**
-     * CASO: Marta da de baja un step que cargó hace 1 hora.
-     * Regla: D-10 y D-03 — dentro de la ventana medida desde el createdAt del step, la baja se aplica.
-     * Validación: shouldApply(true, createdAt del step 6, ...) devuelve true y se llamó con el createdAt del step;
-     * step6.disable(usuario autenticado) una vez.
+     * CASO: Marta da de baja un step que cargó hace 1 hora en esta consulta (fila de historial viva de esta instancia).
+     * El createdAt del registro del step es de hace 30 horas y el de la prestación de hace 40.
+     * Regla: D-10 y D-03 — dentro de la ventana medida desde la instancia de la fila del step, la baja se aplica.
+     * Validación: resolveBirthAnchor devuelve la fecha de la instancia de la fila del step 6; shouldApply(true, esa
+     * fecha, ...) devuelve true y se llamó con ella; step6.disable(usuario autenticado) una vez.
      */
     @Test
     void execute_stepDownInsideWindow_disablesStep() {
-        LocalDateTime step6Created = hoursAgo(1);
-        PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope(Tooth.T16), PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, hoursAgo(2));
-        PrestationStepInstance step5 = step(STEP_5, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, hoursAgo(2));
-        PrestationStepInstance step6 = step(STEP_6, p7, catalogStepOf(TYPE_4, 2), PrestationStepStatus.IN_PROGRESS, step6Created);
-        when(consultationInstanceCorrectionDomainService.shouldApply(eq(true), eq(step6Created), any(LocalDateTime.class), eq(WINDOW))).thenReturn(true);
+        LocalDateTime thisInstanceCreated = hoursAgo(1);
+        instanceCreatedAt.set(thisInstanceCreated);
+        PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope(Tooth.T16), PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, hoursAgo(40));
+        PrestationStepInstance step5 = step(STEP_5, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, hoursAgo(40));
+        PrestationStepInstance step6 = step(STEP_6, p7, catalogStepOf(TYPE_4, 2), PrestationStepStatus.IN_PROGRESS, hoursAgo(30));
+        stepRow(step5, instance, PrestationStepStatus.IN_PROGRESS, hoursAgo(1), true);
+        stepRow(step6, instance, PrestationStepStatus.IN_PROGRESS, hoursAgo(1), true);
+        when(consultationInstanceCorrectionDomainService.shouldApply(eq(true), eq(thisInstanceCreated), any(LocalDateTime.class), eq(WINDOW))).thenReturn(true);
         ConsultationInstanceUpdateRequestDTO dto = request(STORED_OBSERVATION, List.of(),
                 List.of(prestationItemOf(p7).steps(stepItemOf(step5), new StepUpdateRequestDTO(STEP_6, null, PrestationStepStatus.IN_PROGRESS, false)).build()));
 
         useCase.execute(INSTANCE_ID, dto);
 
         verify(step6, times(1)).disable(authUser);
-        verify(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(step6Created), any(LocalDateTime.class), eq(WINDOW));
+        verify(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(thisInstanceCreated), any(LocalDateTime.class), eq(WINDOW));
     }
 
     /**
@@ -1662,12 +1763,14 @@ class UpdateConsultationInstanceUseCaseTest {
      * de esta consulta (FINISHED, de hace 1 hora) existe viva. resolveHistoryAction devuelve DISABLE_ROW.
      * Regla: D-28 caso 1 — si el estado final repite el de la fila anterior de otra consulta, la fila de esta consulta se da de baja.
      * Validación: resolveHistoryAction(context, any, 48h) con context.finalEqualsPreviousLiveRow() == true y
-     * liveRowCreatedAt igual a la fecha de la fila de esta consulta; fila de esta consulta .disable(usuario); la fila
-     * de la consulta 1 sin disable.
+     * liveRowCreatedAt igual al createdAt de la instancia que se corrige (hace 3 h) y no al de la fila de esta consulta
+     * (hace 1 h); fila de esta consulta .disable(usuario); la fila de la consulta 1 sin disable.
      */
     @Test
     void execute_stateRepeatsPreviousRow_disablesHistoryRow() {
+        LocalDateTime instanceCreated = hoursAgo(3);
         LocalDateTime rowCreated = hoursAgo(1);
+        instanceCreatedAt.set(instanceCreated);
         PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope(Tooth.T16), PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, hoursAgo(240));
         PrestationStepInstance step5 = step(STEP_5, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.FINISHED, hoursAgo(240));
         PrestationStepInstanceHistory rowThis = stepRow(step5, instance, PrestationStepStatus.FINISHED, rowCreated, true);
@@ -1681,7 +1784,7 @@ class UpdateConsultationInstanceUseCaseTest {
 
         verify(consultationInstanceCorrectionDomainService).resolveHistoryAction(contextCaptor.capture(), any(LocalDateTime.class), eq(WINDOW));
         HistoryContext context = contextCaptor.getValue();
-        assertThat(context.liveRowCreatedAt()).isEqualTo(rowCreated);
+        assertThat(context.liveRowCreatedAt()).isEqualTo(instanceCreated).isNotEqualTo(rowCreated);
         assertThat(context.disabledRowCreatedAt()).isNull();
         assertThat(context.liveRowStateEqualsFinal()).isFalse();
         assertThat(context.finalEqualsPreviousLiveRow()).isTrue();
@@ -1896,7 +1999,8 @@ class UpdateConsultationInstanceUseCaseTest {
 
     /**
      * CASO: "Prótesis removible" (tratamiento 3) está FINISHED, con una fila de historial de esta consulta de hace 1
-     * hora dentro de la ventana, y Marta le agrega una prestación nueva: el recálculo lo deja IN_PROGRESS. Otra
+     * hora; la instancia que se corrige es de hace 3 horas y isInWindow la da por dentro de la ventana (el createdAt
+     * de la fila es distinto). Marta le agrega una prestación nueva: el recálculo lo deja IN_PROGRESS. Otra
      * "Prótesis removible" activa (la 8) ocupa el mismo diente 16.
      * Regla: D-04 y D-22 — el tratamiento que se reabre por una prestación nueva entra en los tocados, aunque el
      * request no declare ninguna condición.
@@ -1905,11 +2009,13 @@ class UpdateConsultationInstanceUseCaseTest {
      */
     @Test
     void execute_finishedTreatmentReopenedByNewPrestation_isPassedToLocationCollision() {
+        LocalDateTime instanceCreated = hoursAgo(3);
         LocalDateTime rowCreated = hoursAgo(1);
+        instanceCreatedAt.set(instanceCreated);
         TreatmentInstance t3 = treatment(TREATMENT_3, scope(Tooth.T16), catalogTreatment, TreatmentConditionType.FINISHED, hoursAgo(240));
         treatmentRow(t3, instance, TreatmentConditionType.FINISHED, rowCreated, true);
         TreatmentInstance t8 = treatment(TREATMENT_8, scope(Tooth.T16), catalogTreatment, TreatmentConditionType.REQUIRED, hoursAgo(2));
-        when(consultationInstanceCorrectionDomainService.isInWindow(eq(rowCreated), any(LocalDateTime.class), eq(WINDOW))).thenReturn(true);
+        when(consultationInstanceCorrectionDomainService.isInWindow(eq(instanceCreated), any(LocalDateTime.class), eq(WINDOW))).thenReturn(true);
         ConflictException conflict = conflict("exception.treatmentInstanceDomainService.validateLocationCollision.user");
         lenient().doThrow(conflict).when(treatmentInstanceDomainService).validateLocationCollision(List.of(t3), List.of(t3, t8));
         ConsultationInstanceUpdateRequestDTO dto = request(STORED_OBSERVATION, List.of(),
@@ -2209,13 +2315,16 @@ class UpdateConsultationInstanceUseCaseTest {
      * la instancia y condición IN_PROGRESS (captor). EDIT_ROW, row.applyCondition(IN_PROGRESS). DISABLE_ROW,
      * row.disable(usuario). ENABLE_ROW, row.enable(usuario) y row.applyCondition(IN_PROGRESS). En cada caso el
      * HistoryContext del tratamiento (único con bornInThisPut == false) trae liveRowCreatedAt y disabledRowCreatedAt
-     * armados desde las filas de esta consulta (viva o deshabilitada; null donde no hay). Caso extra NONE: fila viva
+     * armados con el createdAt de la instancia que se corrige donde esta consulta tiene fila (viva o deshabilitada; null
+     * donde no hay), nunca con el createdAt de la fila. Caso extra NONE: fila viva
      * de esta consulta que ya tiene IN_PROGRESS, con liveRowStateEqualsFinal == true y sin cambios sobre la fila.
      */
     @ParameterizedTest
     @EnumSource(value = HistoryAction.class, names = {"CREATE_ROW", "EDIT_ROW", "DISABLE_ROW", "ENABLE_ROW", "NONE"})
     void execute_treatmentHistoryActions_applyEachActionToTheTreatmentRow(HistoryAction action) {
+        LocalDateTime instanceCreated = hoursAgo(3);
         LocalDateTime rowCreated = hoursAgo(1);
+        instanceCreatedAt.set(instanceCreated);
         TreatmentInstance t3 = treatment(TREATMENT_3, scope(Tooth.T16), catalogTreatment, TreatmentConditionType.REQUIRED, hoursAgo(240));
         TreatmentInstanceHistory row = switch (action) {
             case EDIT_ROW, DISABLE_ROW -> treatmentRow(t3, instance, TreatmentConditionType.REQUIRED, rowCreated, true);
@@ -2237,12 +2346,12 @@ class UpdateConsultationInstanceUseCaseTest {
         HistoryContext context = treatmentContexts.get(0);
         switch (action) {
             case EDIT_ROW, DISABLE_ROW, NONE -> {
-                assertThat(context.liveRowCreatedAt()).isEqualTo(rowCreated);
+                assertThat(context.liveRowCreatedAt()).isEqualTo(instanceCreated).isNotEqualTo(rowCreated);
                 assertThat(context.disabledRowCreatedAt()).isNull();
             }
             case ENABLE_ROW -> {
                 assertThat(context.liveRowCreatedAt()).isNull();
-                assertThat(context.disabledRowCreatedAt()).isEqualTo(rowCreated);
+                assertThat(context.disabledRowCreatedAt()).isEqualTo(instanceCreated).isNotEqualTo(rowCreated);
             }
             default -> {
                 assertThat(context.liveRowCreatedAt()).isNull();
@@ -2277,13 +2386,15 @@ class UpdateConsultationInstanceUseCaseTest {
      * hay una deshabilitada de hace 1 hora, existe una fila viva anterior de la consulta 1 (IN_PROGRESS) y el estado
      * final es FINISHED. resolveHistoryAction devuelve ENABLE_ROW.
      * Regla: D-28 caso 2 — se rehabilita la fila deshabilitada con el estado nuevo; no se crea una segunda fila.
-     * Validación: HistoryContext capturado con liveRowCreatedAt == null, disabledRowCreatedAt = fecha de la fila
-     * deshabilitada, finalEqualsPreviousLiveRow == false y bornInThisPut == false; row.enable(usuario) y
+     * Validación: HistoryContext capturado con liveRowCreatedAt == null, disabledRowCreatedAt = createdAt de la
+     * instancia que se corrige (no el de la fila deshabilitada, de hace 1 h), finalEqualsPreviousLiveRow == false y bornInThisPut == false; row.enable(usuario) y
      * row.applyStatus(FINISHED); prestationStepInstanceHistoryRepository.save(any()) nunca.
      */
     @Test
     void execute_undoCorrection_buildsContextWithDisabledRowAndEnablesIt() {
+        LocalDateTime instanceCreated = hoursAgo(3);
         LocalDateTime disabledCreated = hoursAgo(1);
+        instanceCreatedAt.set(instanceCreated);
         PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope(Tooth.T16), PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, hoursAgo(240));
         PrestationStepInstance step70 = step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, hoursAgo(240));
         PrestationStepInstanceHistory disabledRow = stepRow(step70, instance, PrestationStepStatus.FINISHED, disabledCreated, false);
@@ -2298,7 +2409,7 @@ class UpdateConsultationInstanceUseCaseTest {
         verify(consultationInstanceCorrectionDomainService).resolveHistoryAction(contextCaptor.capture(), any(LocalDateTime.class), eq(WINDOW));
         HistoryContext context = contextCaptor.getValue();
         assertThat(context.liveRowCreatedAt()).isNull();
-        assertThat(context.disabledRowCreatedAt()).isEqualTo(disabledCreated);
+        assertThat(context.disabledRowCreatedAt()).isEqualTo(instanceCreated).isNotEqualTo(disabledCreated);
         assertThat(context.finalEqualsPreviousLiveRow()).isFalse();
         assertThat(context.bornInThisPut()).isFalse();
         verify(disabledRow).enable(authUser);
@@ -2414,94 +2525,105 @@ class UpdateConsultationInstanceUseCaseTest {
     // ─── Ancla de nacimiento de cada nodo (D-03) ───
 
     /**
-     * CASO: El tratamiento 3 se creó hace 72 horas y llega con otra ubicación (diente 16 a 26). La instancia (10 h) y
-     * su prestación 7 (20 h) tienen createdAt distintos entre sí y dentro de ventana; la prestación 7 no viaja.
-     * Regla: D-03 — la ubicación del tratamiento se mide desde el createdAt del propio tratamiento, no desde el de la
-     * instancia ni el de la prestación.
-     * Validación: shouldApply(true, createdAt del tratamiento 3, any, 48h) lanza ConflictException y se propaga;
-     * ninguna llamada con true y el createdAt de la instancia o de la prestación; treatment3.changeScope(any()) nunca.
+     * CASO: El tratamiento 3 nació en la consulta 1 hace 72 horas (sus filas de historial vivas son de la instancia 1)
+     * y llega con otra ubicación (diente 16 a 26). La instancia que se corrige (10 h) y la instancia de las filas de
+     * los steps de su prestación 7 (20 h) son otras y están dentro de ventana; la prestación 7 no viaja.
+     * Regla: D-03 — la ubicación del tratamiento se mide desde la instancia de nacimiento de sus propias filas
+     * (resolveBirthAnchor), no desde la instancia que se corrige ni desde las filas de los steps.
+     * Validación: resolveBirthAnchor recibe las fechas de las filas del tratamiento 3 (solo la de la instancia 1, no
+     * la de las filas de los steps) y devuelve la de la instancia 1; shouldApply(true, createdAt de la instancia 1,
+     * any, 48h) lanza ConflictException y se propaga; treatment3.changeScope(any()) nunca.
      */
     @Test
     void execute_treatmentBirthAnchor_changedScopeOutsideWindow_throwsConflict() {
         LocalDateTime instanceCreated = hoursAgo(10);
-        LocalDateTime p7Created = hoursAgo(20);
-        LocalDateTime t3Created = hoursAgo(72);
+        LocalDateTime stepsInstanceCreated = hoursAgo(20);
+        LocalDateTime instance1Created = hoursAgo(72);
         instanceCreatedAt.set(instanceCreated);
+        ConsultationInstance instance1 = earlierInstance(381L, instance1Created);
+        ConsultationInstance stepsInstance = earlierInstance(382L, stepsInstanceCreated);
         Scope scope16 = scope(Tooth.T16);
         Scope scope26 = scope(Tooth.T26);
-        TreatmentInstance t3 = treatment(TREATMENT_3, scope16, catalogTreatment, TreatmentConditionType.IN_PROGRESS, t3Created);
-        PrestationInstance p7 = prestation(PRESTATION_7, type4, t3, null, Scope.empty(), PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, p7Created);
-        step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, p7Created);
+        TreatmentInstance t3 = treatment(TREATMENT_3, scope16, catalogTreatment, TreatmentConditionType.IN_PROGRESS, hoursAgo(5));
+        treatmentRow(t3, instance1, TreatmentConditionType.IN_PROGRESS, instance1Created, true);
+        PrestationInstance p7 = prestation(PRESTATION_7, type4, t3, null, Scope.empty(), PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, hoursAgo(5));
+        PrestationStepInstance step70 = step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, hoursAgo(5));
+        stepRow(step70, stepsInstance, PrestationStepStatus.IN_PROGRESS, stepsInstanceCreated, true);
         ScopeRequestDTO dto26 = scopeDto(Tooth.T26);
         when(scopeMapper.toScope(dto26)).thenReturn(scope26);
         when(scopeDomainService.sameContent(scope16, scope26)).thenReturn(false);
         ConflictException conflict = conflict("exception.consultationInstanceCorrectionDomainService.shouldApply.outsideWindow.user");
-        doThrow(conflict).when(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(t3Created), any(LocalDateTime.class), eq(WINDOW));
+        doThrow(conflict).when(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), eq(WINDOW));
         ConsultationInstanceUpdateRequestDTO dto = request(STORED_OBSERVATION,
                 List.of(treatmentItemOf(t3).scope(dto26).build()), List.of());
 
         assertThatThrownBy(() -> useCase.execute(INSTANCE_ID, dto)).isSameAs(conflict);
 
-        verify(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(t3Created), any(LocalDateTime.class), eq(WINDOW));
-        verify(consultationInstanceCorrectionDomainService, never()).shouldApply(eq(true), eq(instanceCreated), any(LocalDateTime.class), any(Duration.class));
-        verify(consultationInstanceCorrectionDomainService, never()).shouldApply(eq(true), eq(p7Created), any(LocalDateTime.class), any(Duration.class));
+        verify(consultationInstanceCorrectionDomainService, atLeastOnce()).resolveBirthAnchor(anchorRowsCaptor.capture());
+        assertThat(anchorRowsCaptor.getAllValues()).anySatisfy(createdAts -> assertThat(createdAts).containsExactly(instance1Created));
+        assertThat(anchorRowsCaptor.getAllValues()).noneSatisfy(createdAts -> assertThat(createdAts).contains(stepsInstanceCreated));
+        verify(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), eq(WINDOW));
         verify(t3, never()).changeScope(any());
     }
 
     /**
-     * CASO: La prestación 7 (parte de la instancia de 10 h y colgada del tratamiento 3 de 30 h) se creó hace 72 horas,
-     * no tiene pagos y llega con otra promoción.
-     * Regla: D-03 — el dinero se mide desde el createdAt de la propia prestación, no desde el de la instancia ni el
-     * del tratamiento.
-     * Validación: shouldApply(true, createdAt de la prestación 7, any, 48h) lanza ConflictException y se propaga;
-     * ninguna llamada con true y el createdAt de la instancia o del tratamiento;
-     * prestation7.changeMoney(any(), any(), any(), any()) nunca.
+     * CASO: La prestación 7 nació en la consulta 1 hace 72 horas (las filas de historial vivas de sus steps son de la
+     * instancia 1), no tiene pagos y llega con otra promoción. La instancia que se corrige es de hace 10 horas y el
+     * tratamiento 3 del que cuelga tiene filas de una instancia de hace 30 horas.
+     * Regla: D-03 — el dinero se mide desde la instancia de nacimiento de la prestación (resolveBirthAnchor sobre las
+     * filas de sus steps), no desde la instancia que se corrige ni desde el tratamiento.
+     * Validación: resolveBirthAnchor devuelve el createdAt de la instancia 1; shouldApply(true, createdAt de la
+     * instancia 1, any, 48h) lanza ConflictException y se propaga; prestation7.changeMoney(any(), any(), any(), any()) nunca.
      */
     @Test
     void execute_prestationBirthAnchor_changedMoneyOutsideWindow_throwsConflict() {
         LocalDateTime instanceCreated = hoursAgo(10);
-        LocalDateTime t3Created = hoursAgo(30);
-        LocalDateTime p7Created = hoursAgo(72);
+        LocalDateTime instance1Created = hoursAgo(72);
+        LocalDateTime treatmentInstanceCreated = hoursAgo(30);
         instanceCreatedAt.set(instanceCreated);
-        TreatmentInstance t3 = treatment(TREATMENT_3, scope(Tooth.T16), catalogTreatment, TreatmentConditionType.IN_PROGRESS, t3Created);
-        PrestationInstance p7 = prestation(PRESTATION_7, type4, t3, null, Scope.empty(), PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, p7Created);
-        step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, p7Created);
+        ConsultationInstance instance1 = earlierInstance(381L, instance1Created);
+        ConsultationInstance treatmentInstance = earlierInstance(382L, treatmentInstanceCreated);
+        TreatmentInstance t3 = treatment(TREATMENT_3, scope(Tooth.T16), catalogTreatment, TreatmentConditionType.IN_PROGRESS, hoursAgo(5));
+        treatmentRow(t3, treatmentInstance, TreatmentConditionType.IN_PROGRESS, treatmentInstanceCreated, true);
+        PrestationInstance p7 = prestation(PRESTATION_7, type4, t3, null, Scope.empty(), PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, hoursAgo(5));
+        PrestationStepInstance step70 = step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, hoursAgo(5));
+        stepRow(step70, instance1, PrestationStepStatus.IN_PROGRESS, instance1Created, true);
         ConflictException conflict = conflict("exception.consultationInstanceCorrectionDomainService.shouldApply.outsideWindow.user");
-        doThrow(conflict).when(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(p7Created), any(LocalDateTime.class), eq(WINDOW));
+        doThrow(conflict).when(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), eq(WINDOW));
         ConsultationInstanceUpdateRequestDTO dto = request(STORED_OBSERVATION, List.of(),
                 List.of(prestationItemOf(p7).promotionId(PROMOTION_3).build()));
 
         assertThatThrownBy(() -> useCase.execute(INSTANCE_ID, dto)).isSameAs(conflict);
 
-        verify(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(p7Created), any(LocalDateTime.class), eq(WINDOW));
-        verify(consultationInstanceCorrectionDomainService, never()).shouldApply(eq(true), eq(instanceCreated), any(LocalDateTime.class), any(Duration.class));
-        verify(consultationInstanceCorrectionDomainService, never()).shouldApply(eq(true), eq(t3Created), any(LocalDateTime.class), any(Duration.class));
+        verify(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), eq(WINDOW));
         verify(p7, never()).changeMoney(any(), any(), any(), any());
     }
 
     /**
-     * CASO: La prestación 7 (colgada del tratamiento 3 de 30 h, con origen en el tratamiento 2 de 40 h; instancia de
-     * 10 h) se creó hace 72 horas. Parametrizada: llega con otro padre (de 3 a 4) o con otro origen (de 2 a 4).
-     * Regla: D-03 — el padre y el origen se miden desde el createdAt de la propia prestación.
-     * Validación: en cada caso shouldApply(true, createdAt de la prestación 7, any, 48h) lanza ConflictException y se
-     * propaga; ninguna llamada con true y el createdAt de la instancia ni de los tratamientos;
-     * prestation7.changeTreatmentInstance(any()) y prestation7.changeOriginTreatmentInstance(any()) nunca.
+     * CASO: La prestación 7 nació en la consulta 1 hace 72 horas (filas de historial vivas de sus steps de la instancia
+     * 1), colgada del tratamiento 3 con origen en el tratamiento 2. Parametrizada: llega con otro padre (de 3 a 4) o con
+     * otro origen (de 2 a 4). La instancia que se corrige es de hace 10 horas.
+     * Regla: D-03 — el padre y el origen se miden desde la instancia de nacimiento de la prestación (resolveBirthAnchor
+     * sobre las filas de sus steps).
+     * Validación: en cada caso resolveBirthAnchor devuelve el createdAt de la instancia 1; shouldApply(true, createdAt
+     * de la instancia 1, any, 48h) lanza ConflictException y se propaga; prestation7.changeTreatmentInstance(any()) y
+     * prestation7.changeOriginTreatmentInstance(any()) nunca.
      */
     @ParameterizedTest
     @ValueSource(strings = {"parent", "origin"})
     void execute_prestationBirthAnchor_changedParentAndOriginOutsideWindow_throwsConflict(String changed) {
         LocalDateTime instanceCreated = hoursAgo(10);
-        LocalDateTime t3Created = hoursAgo(30);
-        LocalDateTime t2Created = hoursAgo(40);
-        LocalDateTime p7Created = hoursAgo(72);
+        LocalDateTime instance1Created = hoursAgo(72);
         instanceCreatedAt.set(instanceCreated);
-        TreatmentInstance t2 = treatment(TREATMENT_2, scope(Tooth.T12), catalogTreatment, TreatmentConditionType.IN_PROGRESS, t2Created);
-        TreatmentInstance t3 = treatment(TREATMENT_3, scope(Tooth.T13), catalogTreatment, TreatmentConditionType.IN_PROGRESS, t3Created);
+        ConsultationInstance instance1 = earlierInstance(381L, instance1Created);
+        TreatmentInstance t2 = treatment(TREATMENT_2, scope(Tooth.T12), catalogTreatment, TreatmentConditionType.IN_PROGRESS, hoursAgo(40));
+        TreatmentInstance t3 = treatment(TREATMENT_3, scope(Tooth.T13), catalogTreatment, TreatmentConditionType.IN_PROGRESS, hoursAgo(30));
         treatment(TREATMENT_4, scope(Tooth.T14), catalogTreatment, TreatmentConditionType.IN_PROGRESS, hoursAgo(50));
-        PrestationInstance p7 = prestation(PRESTATION_7, type4, t3, t2, Scope.empty(), PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, p7Created);
-        step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, p7Created);
+        PrestationInstance p7 = prestation(PRESTATION_7, type4, t3, t2, Scope.empty(), PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, hoursAgo(5));
+        PrestationStepInstance step70 = step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, hoursAgo(5));
+        stepRow(step70, instance1, PrestationStepStatus.IN_PROGRESS, instance1Created, true);
         ConflictException conflict = conflict("exception.consultationInstanceCorrectionDomainService.shouldApply.outsideWindow.user");
-        doThrow(conflict).when(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(p7Created), any(LocalDateTime.class), eq(WINDOW));
+        doThrow(conflict).when(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), eq(WINDOW));
         PItem item = prestationItemOf(p7);
         if (changed.equals("parent")) {
             item.parent(ref(TREATMENT_4));
@@ -2512,12 +2634,269 @@ class UpdateConsultationInstanceUseCaseTest {
 
         assertThatThrownBy(() -> useCase.execute(INSTANCE_ID, dto)).isSameAs(conflict);
 
-        verify(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(p7Created), any(LocalDateTime.class), eq(WINDOW));
-        verify(consultationInstanceCorrectionDomainService, never()).shouldApply(eq(true), eq(instanceCreated), any(LocalDateTime.class), any(Duration.class));
-        verify(consultationInstanceCorrectionDomainService, never()).shouldApply(eq(true), eq(t3Created), any(LocalDateTime.class), any(Duration.class));
-        verify(consultationInstanceCorrectionDomainService, never()).shouldApply(eq(true), eq(t2Created), any(LocalDateTime.class), any(Duration.class));
+        verify(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), eq(WINDOW));
         verify(p7, never()).changeTreatmentInstance(any());
         verify(p7, never()).changeOriginTreatmentInstance(any());
+    }
+
+    // ─── Altas y ancla de nacimiento medida desde la instancia (D-03) ───
+
+    /**
+     * CASO: La instancia 4 de Marta se guardó hace 60 horas y sigue siendo la última. Parametrizada con los tres tipos
+     * de alta: un tratamiento nuevo, una prestación nueva y un step nuevo en una prestación existente. Lo demás del
+     * request es igual a lo guardado.
+     * Regla: D-03 — las altas se miden desde el createdAt de la instancia que se corrige: fuera de ventana es 409 y no
+     * se crea nada.
+     * Validación: shouldApply(true, instance.getCreatedAt(), any, 48h) lanza ConflictException y se propaga; ningún
+     * save de tratamientos, prestaciones ni steps y consultationEventService.create(any()) nunca.
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"newTreatment", "newPrestation", "newStepOnExistingPrestation"})
+    void execute_newItemsOnInstanceOutsideWindow_throwsConflictBeforeCreatingAnything(String addition) {
+        LocalDateTime instanceCreated = hoursAgo(60);
+        instanceCreatedAt.set(instanceCreated);
+        ConflictException conflict = conflict("exception.consultationInstanceCorrectionDomainService.shouldApply.outsideWindow.user");
+        doThrow(conflict).when(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instanceCreated), any(LocalDateTime.class), eq(WINDOW));
+        ConsultationInstanceUpdateRequestDTO built;
+        if (addition.equals("newTreatment")) {
+            built = request(STORED_OBSERVATION,
+                    List.of(newTreatmentItem("t1", scopeDto(Tooth.T26), CATALOG_TREATMENT, TreatmentConditionType.PREEXISTING)), List.of());
+        } else if (addition.equals("newPrestation")) {
+            built = request(STORED_OBSERVATION, List.of(),
+                    List.of(newPrestationItem(TYPE_4, null, scopeDto(Tooth.T16), null, null, newStepItem(catalogStepOf(TYPE_4, 1).getId(), PrestationStepStatus.IN_PROGRESS))));
+        } else {
+            PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope(Tooth.T16), PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, hoursAgo(61));
+            PrestationStepInstance step70 = step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, hoursAgo(61));
+            stepRow(step70, instance, PrestationStepStatus.IN_PROGRESS, instanceCreated, true);
+            built = request(STORED_OBSERVATION, List.of(),
+                    List.of(prestationItemOf(p7).steps(stepItemOf(step70), newStepItem(catalogStepOf(TYPE_4, 2).getId(), PrestationStepStatus.IN_PROGRESS)).build()));
+        }
+        ConsultationInstanceUpdateRequestDTO dto = built;
+
+        assertThatThrownBy(() -> useCase.execute(INSTANCE_ID, dto)).isSameAs(conflict);
+
+        verify(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instanceCreated), any(LocalDateTime.class), eq(WINDOW));
+        verify(treatmentInstanceRepository, never()).save(any());
+        verify(prestationInstanceRepository, never()).save(any());
+        verify(prestationStepInstanceRepository, never()).save(any());
+        verify(consultationEventService, never()).create(any());
+    }
+
+    /**
+     * CASO: Marta agrega una prestación nueva a la instancia 4, guardada hace 1 hora.
+     * Regla: D-03 — las altas se miden desde el createdAt de la instancia que se corrige; dentro de ventana se crean.
+     * Validación: shouldApply(true, instance.getCreatedAt(), any, 48h) devuelve true y se llama una vez para las
+     * altas; la prestación nueva se persiste (ArgumentCaptor).
+     */
+    @Test
+    void execute_newItemsOnInstanceInsideWindow_measuresFromInstanceCreatedAt() {
+        LocalDateTime instanceCreated = hoursAgo(1);
+        instanceCreatedAt.set(instanceCreated);
+        when(consultationInstanceCorrectionDomainService.shouldApply(eq(true), eq(instanceCreated), any(LocalDateTime.class), eq(WINDOW))).thenReturn(true);
+        ConsultationInstanceUpdateRequestDTO dto = request(STORED_OBSERVATION, List.of(),
+                List.of(newPrestationItem(TYPE_4, null, scopeDto(Tooth.T16), null, null, newStepItem(catalogStepOf(TYPE_4, 1).getId(), PrestationStepStatus.IN_PROGRESS))));
+
+        useCase.execute(INSTANCE_ID, dto);
+
+        verify(consultationInstanceCorrectionDomainService, times(1)).shouldApply(eq(true), eq(instanceCreated), any(LocalDateTime.class), eq(WINDOW));
+        verify(prestationInstanceRepository, atLeastOnce()).save(prestationCaptor.capture());
+        assertThat(realOnly(prestationCaptor.getAllValues())).hasSize(1);
+    }
+
+    /**
+     * CASO: La prestación 7, el tratamiento 3 o el step 70 los agregó Marta en un PUT de la consulta 1 (instancia 1
+     * guardada hace 60 horas). El registro tiene createdAt de hace 1 hora (la hora de ese PUT) pero sus filas de
+     * historial vivas son de la instancia 1. Parametrizada: cambia la ubicación de la prestación 7, cambia la
+     * ubicación del tratamiento 3, o se da de baja el step 70.
+     * Regla: D-03 — la ventana se mide desde la instancia de nacimiento (la de sus filas de historial), no desde el
+     * createdAt del registro, que en un PUT es la hora del PUT y renovaría la ventana.
+     * Validación: resolveBirthAnchor recibe [createdAt de la instancia 1]; shouldApply(true, createdAt de la instancia
+     * 1, any, 48h) lanza ConflictException y se propaga, y nunca se llama con true y el createdAt del registro;
+     * prestation7.changeScope, treatment3.changeScope y step70.disable nunca (el del caso que corresponde).
+     */
+    @ParameterizedTest
+    @ValueSource(strings = {"prestationLocation", "treatmentLocation", "stepDown"})
+    void execute_bornInPutOfOlderConsultation_measuresFromInstanceOfBirthNotFromRowCreation(String changed) {
+        LocalDateTime instance1Created = hoursAgo(60);
+        LocalDateTime registryCreated = hoursAgo(1);
+        ConsultationInstance instance1 = earlierInstance(381L, instance1Created);
+        Scope scope16 = scope(Tooth.T16);
+        Scope scope26 = scope(Tooth.T26);
+        ScopeRequestDTO dto26 = scopeDto(Tooth.T26);
+        ConflictException conflict = conflict("exception.consultationInstanceCorrectionDomainService.shouldApply.outsideWindow.user");
+        doThrow(conflict).when(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), eq(WINDOW));
+        ConsultationInstanceUpdateRequestDTO built;
+        Runnable nothingApplied;
+        if (changed.equals("treatmentLocation")) {
+            TreatmentInstance t3 = treatment(TREATMENT_3, scope16, catalogTreatment, TreatmentConditionType.PREEXISTING, registryCreated);
+            treatmentRow(t3, instance1, TreatmentConditionType.PREEXISTING, instance1Created, true);
+            when(scopeMapper.toScope(dto26)).thenReturn(scope26);
+            when(scopeDomainService.sameContent(scope16, scope26)).thenReturn(false);
+            built = request(STORED_OBSERVATION, List.of(treatmentItemOf(t3).scope(dto26).build()), List.of());
+            nothingApplied = () -> verify(t3, never()).changeScope(any());
+        } else if (changed.equals("prestationLocation")) {
+            PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope16, PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, registryCreated);
+            PrestationStepInstance step70 = step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, registryCreated);
+            stepRow(step70, instance1, PrestationStepStatus.IN_PROGRESS, instance1Created, true);
+            when(scopeMapper.toScope(dto26)).thenReturn(scope26);
+            when(scopeDomainService.sameContent(scope16, scope26)).thenReturn(false);
+            built = request(STORED_OBSERVATION, List.of(), List.of(prestationItemOf(p7).scope(dto26).build()));
+            nothingApplied = () -> verify(p7, never()).changeScope(any());
+        } else {
+            PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope16, PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, registryCreated);
+            PrestationStepInstance step5 = step(STEP_5, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.FINISHED, registryCreated);
+            PrestationStepInstance step6 = step(STEP_6, p7, catalogStepOf(TYPE_4, 2), PrestationStepStatus.IN_PROGRESS, registryCreated);
+            stepRow(step5, instance1, PrestationStepStatus.FINISHED, instance1Created, true);
+            stepRow(step6, instance1, PrestationStepStatus.IN_PROGRESS, instance1Created, true);
+            built = request(STORED_OBSERVATION, List.of(),
+                    List.of(prestationItemOf(p7).steps(stepItemOf(step5), new StepUpdateRequestDTO(STEP_6, null, PrestationStepStatus.IN_PROGRESS, false)).build()));
+            nothingApplied = () -> verify(step6, never()).disable(any());
+        }
+        ConsultationInstanceUpdateRequestDTO dto = built;
+
+        assertThatThrownBy(() -> useCase.execute(INSTANCE_ID, dto)).isSameAs(conflict);
+
+        verify(consultationInstanceCorrectionDomainService, atLeastOnce()).resolveBirthAnchor(anchorRowsCaptor.capture());
+        assertThat(anchorRowsCaptor.getAllValues()).anySatisfy(createdAts -> assertThat(createdAts).containsExactly(instance1Created));
+        verify(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), eq(WINDOW));
+        verify(consultationInstanceCorrectionDomainService, never()).shouldApply(eq(true), eq(registryCreated), any(LocalDateTime.class), any(Duration.class));
+        nothingApplied.run();
+    }
+
+    /**
+     * CASO: La prestación 7 tiene el step 70 con una fila viva de la instancia 1 (hace 60 h) y el step 71, agregado
+     * después, con una fila viva de la instancia 3 (hace 1 h). Cambia la ubicación de la prestación.
+     * Regla: D-03 — el nacimiento de una prestación es el más antiguo entre las filas de todos sus steps vivos.
+     * Validación: resolveBirthAnchor recibe (ArgumentCaptor) las fechas de las instancias de las filas de los dos
+     * steps, la de la instancia 1 y la de la 3.
+     */
+    @Test
+    void execute_prestationBirthAnchor_usesEarliestRowAmongAllLiveSteps() {
+        LocalDateTime instance1Created = hoursAgo(60);
+        LocalDateTime instance3Created = hoursAgo(1);
+        ConsultationInstance instance1 = earlierInstance(381L, instance1Created);
+        ConsultationInstance instance3 = earlierInstance(383L, instance3Created);
+        Scope scope16 = scope(Tooth.T16);
+        Scope scope26 = scope(Tooth.T26);
+        PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope16, PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, hoursAgo(1));
+        PrestationStepInstance step70 = step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, hoursAgo(1));
+        PrestationStepInstance step71 = step(STEP_71, p7, catalogStepOf(TYPE_4, 2), PrestationStepStatus.IN_PROGRESS, hoursAgo(1));
+        stepRow(step70, instance1, PrestationStepStatus.IN_PROGRESS, instance1Created, true);
+        stepRow(step71, instance3, PrestationStepStatus.IN_PROGRESS, instance3Created, true);
+        ScopeRequestDTO dto26 = scopeDto(Tooth.T26);
+        when(scopeMapper.toScope(dto26)).thenReturn(scope26);
+        when(scopeDomainService.sameContent(scope16, scope26)).thenReturn(false);
+        ConsultationInstanceUpdateRequestDTO dto = request(STORED_OBSERVATION, List.of(),
+                List.of(prestationItemOf(p7).scope(dto26).build()));
+
+        useCase.execute(INSTANCE_ID, dto);
+
+        verify(consultationInstanceCorrectionDomainService, atLeastOnce()).resolveBirthAnchor(anchorRowsCaptor.capture());
+        assertThat(anchorRowsCaptor.getAllValues())
+                .anySatisfy(createdAts -> assertThat(createdAts).containsExactlyInAnyOrder(instance1Created, instance3Created));
+    }
+
+    /**
+     * CASO: El tratamiento 3 existe pero no tiene ninguna fila de historial viva (dato inconsistente) y llega con otra
+     * ubicación (diente 16 a 26).
+     * Regla: D-03 — sin filas no hay ancla de nacimiento: el 409 de resolveBirthAnchor se propaga y no se usa el
+     * createdAt del tratamiento como valor de reserva.
+     * Validación: resolveBirthAnchor recibe una colección vacía y su ConflictException se propaga; shouldApply nunca
+     * con changed = true (un valor de reserva reabriría la ventana); treatment3.changeScope(any()) nunca.
+     */
+    @Test
+    void execute_entityWithoutLiveRows_propagatesNoRowsConflictAndAppliesNothing() {
+        TreatmentInstance t3 = treatment(TREATMENT_3, scope(Tooth.T16), catalogTreatment, TreatmentConditionType.PREEXISTING, hoursAgo(1));
+        ScopeRequestDTO dto26 = scopeDto(Tooth.T26);
+        ConflictException noRows = conflict("exception.consultationInstanceCorrectionDomainService.resolveBirthAnchor.noRows.user");
+        when(consultationInstanceCorrectionDomainService.resolveBirthAnchor(argThat((Collection<LocalDateTime> c) -> c != null && c.isEmpty())))
+                .thenThrow(noRows);
+        ConsultationInstanceUpdateRequestDTO dto = request(STORED_OBSERVATION,
+                List.of(treatmentItemOf(t3).scope(dto26).build()), List.of());
+
+        assertThatThrownBy(() -> useCase.execute(INSTANCE_ID, dto)).isSameAs(noRows);
+
+        verify(consultationInstanceCorrectionDomainService, atLeastOnce()).resolveBirthAnchor(anchorRowsCaptor.capture());
+        assertThat(anchorRowsCaptor.getAllValues()).allSatisfy(createdAts -> assertThat(createdAts).isEmpty());
+        verify(consultationInstanceCorrectionDomainService, never()).shouldApply(eq(true), any(), any(), any());
+        verify(t3, never()).changeScope(any());
+    }
+
+    /**
+     * CASO: La prestación 7 de Marta nació en la consulta 1 hace 72 horas (fila viva de su step 70 en la instancia 1).
+     * Hoy, en una instancia de hace 1 hora, agrega un step nuevo del catálogo de su tipo ("Prueba de metal").
+     * Regla: D-03 — un step nuevo es un alta y se mide desde el createdAt de la instancia que se corrige, no desde el
+     * nacimiento de la prestación a la que se agrega.
+     * Validación: respuesta 200; el step nuevo se guarda con la prestación 7 (ArgumentCaptor);
+     * shouldApply(true, createdAt de la instancia 1, any, 48h) nunca (lanzaría ConflictException) y
+     * shouldApply(true, createdAt de la instancia corregida, any, 48h) se llama y devuelve true.
+     */
+    @Test
+    void execute_newStepOnOldPrestation_measuresFromCorrectedInstanceNotPrestationBirth() {
+        LocalDateTime instance1Created = hoursAgo(72);
+        LocalDateTime instanceCreated = hoursAgo(1);
+        instanceCreatedAt.set(instanceCreated);
+        ConsultationInstance instance1 = earlierInstance(381L, instance1Created);
+        PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope(Tooth.T16), PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, hoursAgo(72));
+        PrestationStepInstance step70 = step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.FINISHED, hoursAgo(72));
+        stepRow(step70, instance1, PrestationStepStatus.FINISHED, instance1Created, true);
+        ConflictException conflict = conflict("exception.consultationInstanceCorrectionDomainService.shouldApply.outsideWindow.user");
+        // Trampa que el código correcto no activa: el stub no se usa, por eso va lenient().
+        lenient().doThrow(conflict).when(consultationInstanceCorrectionDomainService).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), eq(WINDOW));
+        when(consultationInstanceCorrectionDomainService.shouldApply(eq(true), eq(instanceCreated), any(LocalDateTime.class), eq(WINDOW))).thenReturn(true);
+        PrestationStep newCatalogStep = catalogStepOf(TYPE_4, 2);
+        ConsultationInstanceUpdateRequestDTO dto = request(STORED_OBSERVATION, List.of(),
+                List.of(prestationItemOf(p7).steps(stepItemOf(step70), newStepItem(newCatalogStep.getId(), PrestationStepStatus.IN_PROGRESS)).build()));
+
+        Response<Long> result = useCase.execute(INSTANCE_ID, dto);
+
+        assertThat(result.success()).isTrue();
+        ArgumentCaptor<PrestationStepInstance> stepCaptor = ArgumentCaptor.forClass(PrestationStepInstance.class);
+        verify(prestationStepInstanceRepository, atLeastOnce()).save(stepCaptor.capture());
+        PrestationStepInstance created = realOnly(stepCaptor.getAllValues()).get(0);
+        assertThat(created.getPrestationInstance()).isSameAs(p7);
+        assertThat(created.getStep()).isSameAs(newCatalogStep);
+        verify(consultationInstanceCorrectionDomainService, never()).shouldApply(eq(true), eq(instance1Created), any(LocalDateTime.class), any(Duration.class));
+        verify(consultationInstanceCorrectionDomainService, atLeastOnce()).shouldApply(eq(true), eq(instanceCreated), any(LocalDateTime.class), eq(WINDOW));
+    }
+
+    /**
+     * CASO: La instancia 4 de Marta se guardó hace 60 horas y sigue siendo la última. Un PUT anterior le agregó el
+     * step 70, cuya fila de historial de esta consulta nació hace 1 hora. Hoy llega solo el cambio de status del step 70.
+     * Regla: D-28 y D-03 — el avance se mide desde el createdAt de la instancia, no desde el de la fila (que en un PUT
+     * es la hora del PUT y renovaría la ventana): fuera de ventana es 409.
+     * Validación: resolveHistoryAction recibe un HistoryContext con liveRowCreatedAt igual al createdAt de la
+     * instancia (hace 60 h) y no al de la fila (hace 1 h); su ConflictException (liveRowOutsideWindow) se propaga;
+     * row.applyStatus(any()) y consultationEventService.create(any()) nunca.
+     */
+    @Test
+    void execute_stateRowBornInLaterPut_measuresFromInstanceNotFromRow() {
+        LocalDateTime instanceCreated = hoursAgo(60);
+        LocalDateTime rowCreated = hoursAgo(1);
+        instanceCreatedAt.set(instanceCreated);
+        PrestationInstance p7 = prestation(PRESTATION_7, type4, null, null, scope(Tooth.T16), PrestationInstanceStatus.IN_PROGRESS, DEFAULT_PRICE, rowCreated);
+        PrestationStepInstance step70 = step(STEP_70, p7, catalogStepOf(TYPE_4, 1), PrestationStepStatus.IN_PROGRESS, rowCreated);
+        PrestationStepInstanceHistory row = stepRow(step70, instance, PrestationStepStatus.IN_PROGRESS, rowCreated, true);
+        ConflictException conflict = conflict("exception.consultationInstanceCorrectionDomainService.resolveHistoryAction.liveRowOutsideWindow.user");
+        when(consultationInstanceCorrectionDomainService.resolveHistoryAction(any(HistoryContext.class), any(LocalDateTime.class), eq(WINDOW)))
+                .thenAnswer(inv -> {
+                    HistoryContext context = inv.getArgument(0);
+                    LocalDateTime now = inv.getArgument(1);
+                    Duration window = inv.getArgument(2);
+                    if (context.liveRowCreatedAt() != null && now.isAfter(context.liveRowCreatedAt().plus(window))) {
+                        throw conflict;
+                    }
+                    return defaultHistoryAction(inv);
+                });
+        ConsultationInstanceUpdateRequestDTO dto = request(STORED_OBSERVATION, List.of(),
+                List.of(prestationItemOf(p7).steps(new StepUpdateRequestDTO(STEP_70, null, PrestationStepStatus.FINISHED, true)).build()));
+
+        assertThatThrownBy(() -> useCase.execute(INSTANCE_ID, dto)).isSameAs(conflict);
+
+        verify(consultationInstanceCorrectionDomainService).resolveHistoryAction(contextCaptor.capture(), any(LocalDateTime.class), eq(WINDOW));
+        assertThat(contextCaptor.getValue().liveRowCreatedAt()).isEqualTo(instanceCreated).isNotEqualTo(rowCreated);
+        verify(row, never()).applyStatus(any());
+        verify(consultationEventService, never()).create(any());
     }
 
     // ─── Cambio neto, evento y transacción (D-05, D-23, D-26) ───
@@ -2609,6 +2988,14 @@ class UpdateConsultationInstanceUseCaseTest {
 
     private LocalDateTime hoursAgo(long hours) {
         return LocalDateTime.now().minusHours(hours);
+    }
+
+    /** Instancia de consulta anterior a la que se corrige (otro id), con el createdAt indicado: de ahí sale el ancla de nacimiento. */
+    private ConsultationInstance earlierInstance(Long id, LocalDateTime createdAt) {
+        ConsultationInstance earlier = mock(ConsultationInstance.class);
+        lenient().when(earlier.getId()).thenReturn(id);
+        lenient().when(earlier.getCreatedAt()).thenReturn(createdAt);
+        return earlier;
     }
 
     private Scope scope(Tooth... teeth) {

@@ -220,18 +220,18 @@ public class TreatmentInstanceDomainService {
     public void validateDeclaredCondition(TreatmentInstance treatment, TreatmentConditionType declared, boolean prestationsRemovedByThisPut) {
         TreatmentConditionType persisted = treatment.getTreatmentCondition();
         if (declared == TreatmentConditionType.IN_PROGRESS || declared == TreatmentConditionType.FINISHED) {
-            throw declaredConflict("invalidDeclared", treatment, persisted, declared);
+            throw invalidDeclaredConflict(treatment, persisted, declared);
         }
         boolean closes = declared == TreatmentConditionType.CANCELED || declared == TreatmentConditionType.REPLACED;
         if (prestationsRemovedByThisPut) {
             if (declared == null) {
-                throw declaredConflict("conditionRequired", treatment, persisted, null);
+                throw conditionRequiredConflict(treatment, persisted);
             }
             if (declared == TreatmentConditionType.PREEXISTING) {
-                throw declaredConflict("invalidDeclared", treatment, persisted, declared);
+                throw invalidDeclaredConflict(treatment, persisted, declared);
             }
             if (closes && persisted == TreatmentConditionType.PREEXISTING) {
-                throw declaredConflict("closeNotAllowed", treatment, persisted, declared);
+                throw closeNotAllowedConflict(treatment, persisted, declared);
             }
             return;
         }
@@ -239,24 +239,36 @@ public class TreatmentInstanceDomainService {
             return;
         }
         if (declared == TreatmentConditionType.PREEXISTING) {
-            throw declaredConflict("invalidDeclared", treatment, persisted, declared);
+            throw invalidDeclaredConflict(treatment, persisted, declared);
         }
         if (declared == TreatmentConditionType.REQUIRED) {
             boolean undoesClose = persisted == TreatmentConditionType.CANCELED || persisted == TreatmentConditionType.REPLACED;
             if (!undoesClose) {
-                throw declaredConflict("invalidDeclared", treatment, persisted, declared);
+                throw invalidDeclaredConflict(treatment, persisted, declared);
             }
             return;
         }
         if (persisted != TreatmentConditionType.REQUIRED) {
-            throw declaredConflict("closeNotAllowed", treatment, persisted, declared);
+            throw closeNotAllowedConflict(treatment, persisted, declared);
         }
     }
 
-    private ConflictException declaredConflict(String reason, TreatmentInstance treatment, TreatmentConditionType persisted, TreatmentConditionType declared) {
-        String prefix = "exception.treatmentInstanceDomainService.validateDeclaredCondition." + reason;
-        return new ConflictException(prefix + ".user", new Object[]{declared}, prefix + ".log",
+    private ConflictException invalidDeclaredConflict(TreatmentInstance treatment, TreatmentConditionType persisted, TreatmentConditionType declared) {
+        return new ConflictException("exception.treatmentInstanceDomainService.validateDeclaredCondition.invalidDeclared.user", new Object[]{declared},
+                "exception.treatmentInstanceDomainService.validateDeclaredCondition.invalidDeclared.log",
                 new Object[]{treatment.getId(), persisted, declared, "TreatmentInstanceDomainService", "validateDeclaredCondition"}, LogLevel.ERROR);
+    }
+
+    private ConflictException closeNotAllowedConflict(TreatmentInstance treatment, TreatmentConditionType persisted, TreatmentConditionType declared) {
+        return new ConflictException("exception.treatmentInstanceDomainService.validateDeclaredCondition.closeNotAllowed.user", new Object[]{declared},
+                "exception.treatmentInstanceDomainService.validateDeclaredCondition.closeNotAllowed.log",
+                new Object[]{treatment.getId(), persisted, declared, "TreatmentInstanceDomainService", "validateDeclaredCondition"}, LogLevel.ERROR);
+    }
+
+    private ConflictException conditionRequiredConflict(TreatmentInstance treatment, TreatmentConditionType persisted) {
+        return new ConflictException("exception.treatmentInstanceDomainService.validateDeclaredCondition.conditionRequired.user", new Object[]{null},
+                "exception.treatmentInstanceDomainService.validateDeclaredCondition.conditionRequired.log",
+                new Object[]{treatment.getId(), persisted, null, "TreatmentInstanceDomainService", "validateDeclaredCondition"}, LogLevel.ERROR);
     }
 
     /**

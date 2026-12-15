@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.Objects;
 
 /**
@@ -72,6 +74,20 @@ public class ConsultationInstanceCorrectionDomainService {
         return true;
     }
 
+    /**
+     * Ancla de nacimiento (D-03): la fecha más antigua entre los {@code createdAt} de las instancias de las filas de
+     * historial vivas de la entidad. Sin ninguna fila no se sabe dónde nació y es 409; no hay valor de reserva, porque
+     * usar el {@code createdAt} del registro reabriría la ventana.
+     */
+    public LocalDateTime resolveBirthAnchor(Collection<LocalDateTime> rowInstanceCreatedAts) {
+        return rowInstanceCreatedAts.stream()
+                .min(Comparator.naturalOrder())
+                .orElseThrow(() -> new ConflictException(
+                        "exception.consultationInstanceCorrectionDomainService.resolveBirthAnchor.noRows.user", null,
+                        "exception.consultationInstanceCorrectionDomainService.resolveBirthAnchor.noRows.log",
+                        new Object[]{CLASS_NAME, "resolveBirthAnchor"}, LogLevel.WARN));
+    }
+
     /** Qué hacer con la fila de historial de una entidad en esta consulta (D-28, T-03). */
     public HistoryAction resolveHistoryAction(HistoryContext context, LocalDateTime now, Duration window) {
         if (context.bornInThisPut()) {
@@ -79,7 +95,10 @@ public class ConsultationInstanceCorrectionDomainService {
         }
         if (context.liveRowCreatedAt() != null) {
             if (!isInWindow(context.liveRowCreatedAt(), now, window)) {
-                throw historyConflict("liveRowOutsideWindow", context.liveRowCreatedAt(), now);
+                throw historyConflict(
+                        "exception.consultationInstanceCorrectionDomainService.resolveHistoryAction.liveRowOutsideWindow.user",
+                        "exception.consultationInstanceCorrectionDomainService.resolveHistoryAction.liveRowOutsideWindow.log",
+                        context.liveRowCreatedAt(), now);
             }
             if (context.finalEqualsPreviousLiveRow()) {
                 return HistoryAction.DISABLE_ROW;
@@ -91,16 +110,21 @@ public class ConsultationInstanceCorrectionDomainService {
                 return HistoryAction.NONE;
             }
             if (!isInWindow(context.disabledRowCreatedAt(), now, window)) {
-                throw historyConflict("disabledRowOutsideWindow", context.disabledRowCreatedAt(), now);
+                throw historyConflict(
+                        "exception.consultationInstanceCorrectionDomainService.resolveHistoryAction.disabledRowOutsideWindow.user",
+                        "exception.consultationInstanceCorrectionDomainService.resolveHistoryAction.disabledRowOutsideWindow.log",
+                        context.disabledRowCreatedAt(), now);
             }
             return HistoryAction.ENABLE_ROW;
         }
-        throw historyConflict("neverTouched", null, now);
+        throw historyConflict(
+                "exception.consultationInstanceCorrectionDomainService.resolveHistoryAction.neverTouched.user",
+                "exception.consultationInstanceCorrectionDomainService.resolveHistoryAction.neverTouched.log",
+                null, now);
     }
 
-    private ConflictException historyConflict(String reason, LocalDateTime rowCreatedAt, LocalDateTime now) {
-        String prefix = "exception.consultationInstanceCorrectionDomainService.resolveHistoryAction." + reason;
-        return new ConflictException(prefix + ".user", null, prefix + ".log",
+    private ConflictException historyConflict(String userKey, String logKey, LocalDateTime rowCreatedAt, LocalDateTime now) {
+        return new ConflictException(userKey, null, logKey,
                 new Object[]{rowCreatedAt, now, CLASS_NAME, "resolveHistoryAction"}, LogLevel.WARN);
     }
 }

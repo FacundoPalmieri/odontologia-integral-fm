@@ -1,6 +1,7 @@
 package com.odontologiaintegralfm.feature.consultation.prestationinstance.repository;
 
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.model.PrestationStepInstanceHistory;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,7 +13,11 @@ import java.util.List;
 @Repository
 public interface IPrestationStepInstanceHistoryRepository extends JpaRepository<PrestationStepInstanceHistory, Long> {
 
-    /** Filas vivas de varios steps, de cualquier consulta; el {@code @Where(enabled = true)} de la entidad oculta las dadas de baja (REQ-021, D-28). */
+    /**
+     * Filas vivas de varios steps, de cualquier consulta; el {@code @Where(enabled = true)} de la entidad oculta las dadas de baja
+     * (REQ-021, D-28). Trae la {@code consultationInstance} de cada fila porque su {@code createdAt} es el ancla de la ventana (D-03).
+     */
+    @EntityGraph(attributePaths = "consultationInstance")
     List<PrestationStepInstanceHistory> findByPrestationStepInstanceIdIn(Collection<Long> prestationStepInstanceIds);
 
     /**
