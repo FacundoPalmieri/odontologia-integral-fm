@@ -338,4 +338,48 @@ class ConsultationInstanceCorrectionDomainServiceTest {
         assertThatThrownBy(() -> service.resolveHistoryAction(context, NOW, WINDOW))
                 .satisfies(e -> assertConflictWithUserKey(e, KEY_PREFIX + "resolveHistoryAction.liveRowOutsideWindow.user"));
     }
+
+    // ─── resolveBirthAnchor ───────────────────────────────────────────────────
+
+    /**
+     * CASO: un tratamiento de la consulta 1 con filas de historial de las consultas 3, 1 y 2, entregadas en ese
+     * orden desordenado: su nacimiento es el de la consulta 1.
+     * Regla: D-03 — el ancla de nacimiento es la fecha más antigua entre las instancias de las filas vivas.
+     * Validación: resolveBirthAnchor devuelve la fecha de la consulta 1, sin depender del orden de la colección.
+     */
+    @Test
+    void resolveBirthAnchor_severalRowsUnsorted_returnsEarliest() {
+        LocalDateTime consultation1 = NOW.minusDays(5);
+        LocalDateTime consultation2 = NOW.minusDays(3);
+        LocalDateTime consultation3 = NOW.minusHours(1);
+
+        LocalDateTime anchor = service.resolveBirthAnchor(List.of(consultation3, consultation1, consultation2));
+
+        assertThat(anchor).isEqualTo(consultation1);
+    }
+
+    /**
+     * CASO: un step con una sola fila viva, de la consulta 1 de hace 10 días.
+     * Regla: D-03 — con una sola fila, el nacimiento es el de esa fila.
+     * Validación: resolveBirthAnchor devuelve ese mismo valor.
+     */
+    @Test
+    void resolveBirthAnchor_singleRow_returnsThatValue() {
+        LocalDateTime onlyRow = NOW.minusDays(10);
+
+        assertThat(service.resolveBirthAnchor(List.of(onlyRow))).isEqualTo(onlyRow);
+    }
+
+    /**
+     * CASO: una entidad existente sin ninguna fila de historial viva (dato inconsistente): no se puede saber en qué
+     * consulta nació.
+     * Regla: D-03 — sin filas no hay ancla; no se usa una fecha de reserva porque reabriría la ventana.
+     * Validación: ConflictException con clave de usuario
+     * exception.consultationInstanceCorrectionDomainService.resolveBirthAnchor.noRows.user.
+     */
+    @Test
+    void resolveBirthAnchor_empty_throwsConflictNoRows() {
+        assertThatThrownBy(() -> service.resolveBirthAnchor(List.of()))
+                .satisfies(e -> assertConflictWithUserKey(e, KEY_PREFIX + "resolveBirthAnchor.noRows.user"));
+    }
 }

@@ -2,6 +2,9 @@ package com.odontologiaintegralfm.feature.consultation.prestationinstance.reposi
 
 import com.odontologiaintegralfm.feature.consultation.prestationinstance.model.PrestationStepInstanceHistory;
 import jakarta.persistence.EntityManager;
+import org.hibernate.Hibernate;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
@@ -219,5 +222,39 @@ class IPrestationStepInstanceHistoryRepositoryTest {
         List<PrestationStepInstanceHistory> result = repository.findByPrestationStepInstanceIdIn(List.of());
 
         assertThat(result).isEmpty();
+    }
+
+    /**
+     * CASO: el step 70 tiene una fila viva de la consulta 3 y el otro step una fila viva de la consulta 4 (dos
+     * instancias de consulta distintas), leídas con el persistence context limpio y Hibernate Statistics.
+     * Regla: D-03 — el use case lee row.getConsultationInstance().getCreatedAt() de cada fila para medir la ventana;
+     * la consulta trae la instancia con JOIN FETCH y no dispara una sentencia por fila.
+     * Validación: la cantidad de sentencias con 2 filas (2 instancias distintas) es igual a la de 1 fila, y cada fila
+     * tiene su consultationInstance inicializada con createdAt legible.
+     */
+    @Test
+    void findByPrestationStepInstanceIdIn_loadsConsultationInstanceWithoutExtraQueries() {
+        insertHistory(step70Id, consultation3Id, "IN_PROGRESS", true);
+        insertHistory(otherStepId, consultation4Id, "IN_PROGRESS", true);
+        em.flush();
+        em.clear();
+        Statistics statistics = em.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+
+        statistics.clear();
+        List<PrestationStepInstanceHistory> oneRow = repository.findByPrestationStepInstanceIdIn(List.of(step70Id));
+        oneRow.forEach(row -> assertThat(row.getConsultationInstance().getCreatedAt()).isNotNull());
+        long statementsWithOneRow = statistics.getPrepareStatementCount();
+        em.clear();
+
+        statistics.clear();
+        List<PrestationStepInstanceHistory> twoRows = repository.findByPrestationStepInstanceIdIn(List.of(step70Id, otherStepId));
+        twoRows.forEach(row -> assertThat(row.getConsultationInstance().getCreatedAt()).isNotNull());
+        long statementsWithTwoRows = statistics.getPrepareStatementCount();
+
+        assertThat(oneRow).hasSize(1);
+        assertThat(twoRows).hasSize(2);
+        assertThat(twoRows).allSatisfy(row -> assertThat(Hibernate.isInitialized(row.getConsultationInstance())).isTrue());
+        assertThat(statementsWithTwoRows).as("Sentencias con 2 filas igual a las de 1 fila").isEqualTo(statementsWithOneRow);
     }
 }

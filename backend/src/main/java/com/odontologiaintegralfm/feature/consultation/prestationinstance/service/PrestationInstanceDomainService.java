@@ -419,15 +419,14 @@ public class PrestationInstanceDomainService {
         if (allowed != null && !allowed.isEmpty()) {
             return;
         }
-        String prefix = "exception.prestationInstanceDomainService.validatePrestationWithoutOwnLocation.";
         if (originTreatmentInstance == null) {
-            throw new ConflictException(prefix + "originMissing.user", new Object[]{type.getLabel()}, prefix + "originMissing.log", new Object[]{type.getId(), "PrestationInstanceDomainService", "validatePrestationWithoutOwnLocationOfEntities"}, LogLevel.ERROR);
+            throw new ConflictException("exception.prestationInstanceDomainService.validatePrestationWithoutOwnLocation.originMissing.user", new Object[]{type.getLabel()}, "exception.prestationInstanceDomainService.validatePrestationWithoutOwnLocation.originMissing.log", new Object[]{type.getId(), "PrestationInstanceDomainService", "validatePrestationWithoutOwnLocationOfEntities"}, LogLevel.ERROR);
         }
         if (ownScope != null && !ownScope.isEmpty()) {
-            throw new ConflictException(prefix + "scopePopulated.user", new Object[]{type.getLabel()}, prefix + "scopePopulated.log", new Object[]{type.getId(), "PrestationInstanceDomainService", "validatePrestationWithoutOwnLocationOfEntities"}, LogLevel.ERROR);
+            throw new ConflictException("exception.prestationInstanceDomainService.validatePrestationWithoutOwnLocation.scopePopulated.user", new Object[]{type.getLabel()}, "exception.prestationInstanceDomainService.validatePrestationWithoutOwnLocation.scopePopulated.log", new Object[]{type.getId(), "PrestationInstanceDomainService", "validatePrestationWithoutOwnLocationOfEntities"}, LogLevel.ERROR);
         }
         if (treatmentInstance != null) {
-            throw new ConflictException(prefix + "treatmentRefPopulated.user", new Object[]{type.getLabel()}, prefix + "treatmentRefPopulated.log", new Object[]{type.getId(), "PrestationInstanceDomainService", "validatePrestationWithoutOwnLocationOfEntities"}, LogLevel.ERROR);
+            throw new ConflictException("exception.prestationInstanceDomainService.validatePrestationWithoutOwnLocation.treatmentRefPopulated.user", new Object[]{type.getLabel()}, "exception.prestationInstanceDomainService.validatePrestationWithoutOwnLocation.treatmentRefPopulated.log", new Object[]{type.getId(), "PrestationInstanceDomainService", "validatePrestationWithoutOwnLocationOfEntities"}, LogLevel.ERROR);
         }
     }
 

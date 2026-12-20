@@ -258,7 +258,7 @@ public class PatientService implements IPatientService {
      * Método privado para validar:
      * Si existe el paciente por combinación Tipo dni + Dni Número
      * Si existe un paciente con N° de afiliado a un plan de salud.
-     * Si existe arroja la exception {@link ConflictException } con el mensaje "exception.patientExists"
+     * Si existe arroja la exception {@link ConflictException } con el mensaje "exception.affiliateNumber"
      * Si no existe no se realiza ninguna acción.
      * @param affiliateNumber del paciente a buscar.
      */

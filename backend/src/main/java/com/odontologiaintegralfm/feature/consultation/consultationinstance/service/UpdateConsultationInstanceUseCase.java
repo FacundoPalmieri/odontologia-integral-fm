@@ -456,7 +456,11 @@ public class UpdateConsultationInstanceUseCase {
             validateAllLiveStepsPresent(flow.prestationsById.get(item.id()), flow.liveStepsByPrestationId.getOrDefault(item.id(), List.of()), item.steps());
         }
 
-        // 3.3: observation, tratamientos, prestaciones y bajas de steps, cada uno medido desde su propia ancla.
+        // 3.3: la ventana se mide contra la instancia a la que pertenece cada dato (D-03). Las altas y la observation,
+        // contra la instancia que se corrige; tratamientos, prestaciones y bajas de steps, contra la instancia donde nacieron.
+        if (hasNewItems(flow)) {
+            consultationInstanceCorrectionDomainService.shouldApply(true, flow.instance.getCreatedAt(), flow.now, flow.window);
+        }
         boolean observationChanged = !Objects.equals(flow.dto.observation(), flow.instance.getObservation());
         flow.applyObservation = consultationInstanceCorrectionDomainService.shouldApply(
                 observationChanged, flow.instance.getCreatedAt(), flow.now, flow.window);
@@ -471,7 +475,7 @@ public class UpdateConsultationInstanceUseCase {
             boolean typeChanged = !Objects.equals(item.treatmentId(), treatment.getTreatment().getId());
             boolean disable = Boolean.FALSE.equals(item.enabled());
             boolean apply = consultationInstanceCorrectionDomainService.shouldApply(
-                    scopeChanged || typeChanged || disable, treatment.getCreatedAt(), flow.now, flow.window);
+                    scopeChanged || typeChanged || disable, treatmentBirthAnchor(flow, item.id()), flow.now, flow.window);
             flow.treatmentChanges.put(item.id(), apply
                     ? new TreatmentChange(newScope, scopeChanged, typeChanged, disable)
                     : new TreatmentChange(newScope, false, false, false));
@@ -487,7 +491,7 @@ public class UpdateConsultationInstanceUseCase {
             boolean disable = Boolean.FALSE.equals(item.enabled());
             boolean apply = consultationInstanceCorrectionDomainService.shouldApply(
                     scopeChanged || parentChanged || originChanged || moneyChanged || disable,
-                    prestation.getCreatedAt(), flow.now, flow.window);
+                    prestationBirthAnchor(flow, item.id()), flow.now, flow.window);
             flow.prestationChanges.put(item.id(), apply
                     ? new PrestationChange(newScope, scopeChanged, parentChanged, originChanged, moneyChanged, disable)
                     : new PrestationChange(newScope, false, false, false, false, false));
@@ -495,7 +499,7 @@ public class UpdateConsultationInstanceUseCase {
             for (StepUpdateRequestDTO stepItem : item.steps()) {
                 if (stepItem.id() != null && Boolean.FALSE.equals(stepItem.enabled())) {
                     PrestationStepInstance step = findLiveStep(flow, item.id(), stepItem.id());
-                    if (consultationInstanceCorrectionDomainService.shouldApply(true, step.getCreatedAt(), flow.now, flow.window)) {
+                    if (consultationInstanceCorrectionDomainService.shouldApply(true, stepBirthAnchor(flow, step.getId()), flow.now, flow.window)) {
                         flow.stepsToDisable.add(step.getId());
                     }
                 }
@@ -551,6 +555,35 @@ public class UpdateConsultationInstanceUseCase {
     private boolean isPromotionChanged(PrestationInstanceUpdateRequestDTO item, PrestationInstance prestation) {
         Long storedPromotionId = prestation.getPromotion() == null ? null : prestation.getPromotion().getId();
         return !Objects.equals(item.promotionId(), storedPromotionId);
+    }
+
+    /** Hay alguna alta en el request: un tratamiento o una prestación sin {@code id}, o un step sin {@code id} (D-03). */
+    private boolean hasNewItems(Flow flow) {
+        return flow.treatmentItems.stream().anyMatch(item -> item.id() == null)
+                || flow.prestationItems.stream().anyMatch(item -> item.id() == null
+                || item.steps().stream().anyMatch(step -> step.id() == null));
+    }
+
+    /** Ancla de nacimiento de un tratamiento: la instancia más antigua de sus filas de historial vivas (D-03). */
+    private LocalDateTime treatmentBirthAnchor(Flow flow, Long treatmentId) {
+        return consultationInstanceCorrectionDomainService.resolveBirthAnchor(
+                flow.treatmentLiveRows.getOrDefault(treatmentId, List.of()).stream()
+                        .map(row -> row.getConsultationInstance().getCreatedAt()).toList());
+    }
+
+    /** Ancla de nacimiento de un step: la instancia más antigua de sus filas de historial vivas (D-03). */
+    private LocalDateTime stepBirthAnchor(Flow flow, Long stepId) {
+        return consultationInstanceCorrectionDomainService.resolveBirthAnchor(
+                flow.stepLiveRows.getOrDefault(stepId, List.of()).stream()
+                        .map(row -> row.getConsultationInstance().getCreatedAt()).toList());
+    }
+
+    /** Ancla de nacimiento de una prestación, que no tiene historial propio: la instancia más antigua entre las filas de todos sus steps vivos (D-03). */
+    private LocalDateTime prestationBirthAnchor(Flow flow, Long prestationId) {
+        return consultationInstanceCorrectionDomainService.resolveBirthAnchor(
+                flow.liveStepsByPrestationId.getOrDefault(prestationId, List.of()).stream()
+                        .flatMap(step -> flow.stepLiveRows.getOrDefault(step.getId(), List.of()).stream())
+                        .map(row -> row.getConsultationInstance().getCreatedAt()).toList());
     }
 
     /** Una referencia por {@code tempId} apunta a un tratamiento que nace en este PUT: nunca es igual a uno guardado. */
@@ -738,22 +771,23 @@ public class UpdateConsultationInstanceUseCase {
             }
         }
         for (TreatmentInstance treatment : referenced.values()) {
-            LocalDateTime rowCreatedAt = thisConsultationTreatmentRowCreatedAt(flow, treatment.getId());
-            boolean inWindow = rowCreatedAt != null
-                    && consultationInstanceCorrectionDomainService.isInWindow(rowCreatedAt, flow.now, flow.window);
+            LocalDateTime anchor = thisConsultationTreatmentAnchor(flow, treatment.getId());
+            boolean inWindow = anchor != null
+                    && consultationInstanceCorrectionDomainService.isInWindow(anchor, flow.now, flow.window);
             treatmentInstanceDomainService.validateReferenceAllowedInCorrection(
                     treatment, flow.treatmentSnapshots.get(treatment.getId()).treatmentCondition(), inWindow);
         }
     }
 
-    private LocalDateTime thisConsultationTreatmentRowCreatedAt(Flow flow, Long treatmentId) {
-        Optional<TreatmentInstanceHistory> live = thisConsultationRow(flow, flow.treatmentLiveRows.get(treatmentId),
-                row -> row.getConsultationInstance().getId());
-        if (live.isPresent()) {
-            return live.get().getCreatedAt();
-        }
-        return thisConsultationRow(flow, flow.treatmentDisabledRows.get(treatmentId), row -> row.getConsultationInstance().getId())
-                .map(TreatmentInstanceHistory::getCreatedAt).orElse(null);
+    /**
+     * Ancla de estado de un tratamiento (D-03, D-22): el {@code createdAt} de la instancia que se corrige si esta consulta
+     * tiene alguna fila del tratamiento, viva o deshabilitada, y {@code null} si no tiene ninguna. El {@code createdAt} de
+     * la fila no se usa: en un PUT es la hora del PUT y renovaría la ventana.
+     */
+    private LocalDateTime thisConsultationTreatmentAnchor(Flow flow, Long treatmentId) {
+        boolean hasRow = thisConsultationRow(flow, flow.treatmentLiveRows.get(treatmentId), row -> row.getConsultationInstance().getId()).isPresent()
+                || thisConsultationRow(flow, flow.treatmentDisabledRows.get(treatmentId), row -> row.getConsultationInstance().getId()).isPresent();
+        return hasRow ? flow.instance.getCreatedAt() : null;
     }
 
     private <R> Optional<R> thisConsultationRow(Flow flow, List<R> rows, Function<R, Long> consultationInstanceIdOf) {
@@ -937,8 +971,8 @@ public class UpdateConsultationInstanceUseCase {
                 .filter(row -> !Objects.equals(consultationInstanceIdOf.apply(row), flow.instance.getId()))
                 .max(Comparator.comparing(H::getCreatedAt)).orElse(null);
         HistoryContext context = new HistoryContext(
-                thisLive == null ? null : thisLive.getCreatedAt(),
-                thisDisabled == null ? null : thisDisabled.getCreatedAt(),
+                thisLive == null ? null : flow.instance.getCreatedAt(),
+                thisDisabled == null ? null : flow.instance.getCreatedAt(),
                 thisLive != null && valueOf.apply(thisLive) == finalValue,
                 previous != null && valueOf.apply(previous) == finalValue,
                 born);
