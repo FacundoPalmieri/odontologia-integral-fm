@@ -16,10 +16,10 @@ describe("buildConsultationInstanceRequest", () => {
     const promo = { ...standalone(), discount: { promotionId: 4, label: "-10%" } };
     const manual = { ...standalone(), discount: { discountType: "PERCENTAGE", discountValue: 15, label: "-15%" } } as any;
     const r = buildConsultationInstanceRequest(draft({ standalone: [promo, manual] })) as any;
-    expect(r.request.prestation[0].promotionId).toBe(4);
-    expect(r.request.prestation[0].discountType).toBeUndefined();
-    expect(r.request.prestation[1]).toEqual(jasmine.objectContaining({ discountType: "PERCENTAGE", discountValue: 15 }));
-    expect(r.request.prestation[1].promotionId).toBeUndefined();
+    expect(r.request.prestationInstance[0].promotionId).toBe(4);
+    expect(r.request.prestationInstance[0].discountType).toBeUndefined();
+    expect(r.request.prestationInstance[1]).toEqual(jasmine.objectContaining({ discountType: "PERCENTAGE", discountValue: 15 }));
+    expect(r.request.prestationInstance[1].promotionId).toBeUndefined();
   });
 
   it("rejects an empty consultation", () => {
@@ -29,7 +29,7 @@ describe("buildConsultationInstanceRequest", () => {
   it("sends a standalone prestation alone (the bug: no prestation[] was sent)", () => {
     const r = buildConsultationInstanceRequest(draft({ standalone: [standalone()] })) as any;
     expect(r.request.treatmentInstance).toBeUndefined();
-    expect(r.request.prestation).toEqual([{ prestationTypeId: 12, scope: { fullMouth: true }, steps: [{ stepId: 21, status: "IN_PROGRESS" }] }]);
+    expect(r.request.prestationInstance).toEqual([{ prestationTypeId: 12, scope: { fullMouth: true }, steps: [{ stepId: 21, status: "IN_PROGRESS" }] }]);
   });
 
   it("treatment with prestation: tempId, no condition, prestation references it", () => {
@@ -40,7 +40,7 @@ describe("buildConsultationInstanceRequest", () => {
     }];
     const r = buildConsultationInstanceRequest(draft({ odontogram: o })) as any;
     expect(r.request.treatmentInstance).toEqual([{ treatmentId: 5, scope: { tooth: ["T21"] }, tempId: "t0" }]);
-    expect(r.request.prestation[0].treatmentInstanceRef).toEqual({ tempId: "t0" });
+    expect(r.request.prestationInstance[0].treatmentInstanceRef).toEqual({ tempId: "t0" });
   });
 
   it("treatment without prestation keeps its condition and has no tempId", () => {
@@ -66,7 +66,7 @@ describe("buildConsultationInstanceRequest", () => {
       { treatmentId: 9, scope: { tooth: ["T21", "T22"] }, tempId: "t0", treatmentCondition: "PREEXISTING" },
       { treatmentId: 9, scope: { tooth: ["T22"] }, tempId: "t1" },
     ]);
-    expect(r.request.prestation).toEqual([
+    expect(r.request.prestationInstance).toEqual([
       { prestationTypeId: 15, treatmentInstanceRef: { tempId: "t1" }, originTreatmentInstanceRef: { tempId: "t0" }, steps: [{ stepId: 21, status: "IN_PROGRESS" }] },
     ]);
   });
@@ -74,7 +74,7 @@ describe("buildConsultationInstanceRequest", () => {
   it("a repair without own location sends only its origin (saved prosthesis by id)", () => {
     const p: StandalonePrestation = { prestationTypeId: 18, label: "Rebasado", price: 1, isUnique: false, origin: { instanceId: 145, label: "Prótesis" }, steps: [step] };
     const r = buildConsultationInstanceRequest(draft({ standalone: [p] })) as any;
-    expect(r.request.prestation).toEqual([{ prestationTypeId: 18, originTreatmentInstanceRef: { id: 145 }, steps: [{ stepId: 21, status: "IN_PROGRESS" }] }]);
+    expect(r.request.prestationInstance).toEqual([{ prestationTypeId: 18, originTreatmentInstanceRef: { id: 145 }, steps: [{ stepId: 21, status: "IN_PROGRESS" }] }]);
   });
 
   it("reports an origin that is no longer in the consultation", () => {

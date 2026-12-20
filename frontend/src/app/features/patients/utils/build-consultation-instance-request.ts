@@ -54,7 +54,7 @@ export function buildConsultationInstanceRequest(d: Draft): { request: Consultat
       consultationId: d.consultationId,
       observation: d.observation,
       ...(treatmentInstance.length && { treatmentInstance }),
-      ...(prestation.length && { prestation }),
+      ...(prestation.length && { prestationInstance: prestation }),
     },
   };
 }

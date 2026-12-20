@@ -6,7 +6,7 @@ export interface ConsultationInstanceRequest {
     consultationId: number;
     observation?: string;
     treatmentInstance?: TreatmentInstanceItem[];
-    prestation?: PrestationInstanceItem[];
+    prestationInstance?: PrestationInstanceItem[];
 }
 
 /** Location. Exactly one group: tooth (+ optional toothFace), quadrant, maxillary or fullMouth. */
