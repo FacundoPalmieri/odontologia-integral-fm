@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from "@angular/core";
-import { DomSanitizer } from "@angular/platform-browser";
+import { ChangeDetectionStrategy, Component, signal } from "@angular/core";
 import { NgIcon, provideIcons } from "@ng-icons/core";
 import {
   lucideArrowRight, lucideBaby, lucideCalendarCheck, lucideCircleCheck, lucideClipboardList, lucideClock, lucideHeartPulse,
@@ -10,8 +9,11 @@ import { ZardAccordionImports } from "@/shared/components/accordion/accordion.im
 import { ZardBadgeComponent } from "@/shared/components/badge/badge.component";
 import { ZardButtonComponent } from "@/shared/components/button/button.component";
 import { ZardCardImports } from "@/shared/components/card/card.imports";
+import { ParallaxDirective } from "../shared/directives/parallax.directive";
+import { RevealDirective } from "../shared/directives/reveal.directive";
+import { ClinicMapComponent } from "@/shared/components/clinic-map/clinic-map.component";
 import { ImagePlaceholderComponent } from "@/shared/components/image-placeholder/image-placeholder.component";
-import { BENEFITS, BOOKING_URL, CLINIC, FAQ, MAP_EMBED_URL, MAP_LINK, NAV, REVIEWS, SERVICES, STATS, STEPS, TEAM } from "./landing.data";
+import { BENEFITS, BOOKING_URL, CLINIC, FAQ, MAP_CENTER, MAP_LINK, NAV, REVIEWS, SERVICES, STATS, STEPS, TEAM } from "./landing.data";
 
 @Component({
   selector: "app-root",
@@ -25,13 +27,12 @@ import { BENEFITS, BOOKING_URL, CLINIC, FAQ, MAP_EMBED_URL, MAP_LINK, NAV, REVIE
       lucideStar, lucideStethoscope, lucideSun,
     }),
   ],
-  imports: [NgIcon, ImagePlaceholderComponent, ZardBadgeComponent, ZardButtonComponent, ...ZardAccordionImports, ...ZardCardImports],
+  imports: [NgIcon, ClinicMapComponent, ParallaxDirective, RevealDirective, ImagePlaceholderComponent, ZardBadgeComponent, ZardButtonComponent, ...ZardAccordionImports, ...ZardCardImports],
 })
 export class LandingComponent {
   protected readonly bookingUrl = BOOKING_URL;
   protected readonly mapLink = MAP_LINK;
-  /** Our own constant (not user input), so it is safe to trust as an iframe source. */
-  protected readonly mapUrl = inject(DomSanitizer).bypassSecurityTrustResourceUrl(MAP_EMBED_URL);
+  protected readonly mapCenter = MAP_CENTER;
   protected readonly clinic = CLINIC;
   protected readonly nav = NAV;
   protected readonly stats = STATS;
@@ -41,6 +42,10 @@ export class LandingComponent {
   protected readonly team = TEAM;
   protected readonly reviews = REVIEWS;
   protected readonly faq = FAQ;
+  /** Hero title split into words so each one animates in. */
+  protected readonly titleWords = [..."Tu sonrisa, en manos de".split(" "), "especialistas."].map((text, i, all) => ({ text, accent: i === all.length - 1 }));
+  /** Service panel currently expanded. */
+  protected readonly active = signal(0);
   protected readonly stars = [1, 2, 3, 4, 5];
   protected readonly whatsappUrl = `https://wa.me/${CLINIC.whatsapp}?text=${encodeURIComponent("Hola! Quisiera consultar por un turno.")}`;
 

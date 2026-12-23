@@ -19,11 +19,15 @@
 <main>
   <!-- Hero -->
   <section class="from-accent/70 to-background relative overflow-hidden bg-linear-to-b">
-    <div class="bg-primary/10 pointer-events-none absolute -top-24 -right-24 size-72 rounded-full blur-3xl"></div>
+    <div appParallax="-0.12" class="bg-primary/10 pointer-events-none absolute -top-24 -right-24 size-72 rounded-full blur-3xl"></div>
     <div class="section relative grid items-center gap-10 pt-10 md:grid-cols-2 md:gap-14 md:pt-20">
       <div class="flex flex-col items-start gap-5">
         <z-badge zType="secondary" class="gap-1.5 px-3 py-3.5 text-xs"><ng-icon name="lucideCalendarCheck" class="text-primary" />Turnos online, sin llamadas</z-badge>
-        <h1 class="text-4xl leading-[1.1] font-semibold tracking-tight text-balance md:text-6xl">Tu sonrisa, en manos de <span class="text-primary">especialistas</span>.</h1>
+        <h1 class="text-4xl leading-[1.1] font-semibold tracking-tight md:text-6xl" aria-label="Tu sonrisa, en manos de especialistas.">
+          @for (word of titleWords; track $index) {
+            <span class="word" [class.text-primary]="word.accent" [style.--i]="$index" aria-hidden="true">{{ word.text }}</span>{{ " " }}
+          }
+        </h1>
         <p class="section-lead max-w-prose">Cuidamos tu salud bucal con tecnología actual y un trato cercano. Sacá tu turno desde el celular en menos de un minuto.</p>
         <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
           <a z-button [href]="bookingUrl" class="h-12 gap-2 px-6 text-base">Sacar turno<ng-icon name="lucideArrowRight" /></a>
@@ -37,7 +41,7 @@
         </div>
       </div>
 
-      <div class="relative">
+      <div class="relative" appParallax="0.06">
         <app-image-placeholder label="Hero · Paciente sonriendo" class="aspect-4/5 w-full md:aspect-square" />
         <div class="bg-card absolute -bottom-5 left-4 flex items-center gap-3 rounded-2xl border p-3 pr-5 shadow-lg md:-left-6">
           <span class="bg-primary/10 text-primary flex size-10 items-center justify-center rounded-xl"><ng-icon name="lucideClock" class="text-xl" /></span>
@@ -52,7 +56,7 @@
 
   <!-- Stats -->
   <section class="mx-auto w-full max-w-6xl px-5 pt-6 md:pt-10">
-    <dl class="bg-card grid grid-cols-2 gap-px overflow-hidden rounded-2xl border md:grid-cols-4">
+    <dl appReveal class="bg-card grid grid-cols-2 gap-px overflow-hidden rounded-2xl border md:grid-cols-4">
       @for (stat of stats; track stat.label) {
         <div class="bg-card flex flex-col items-center gap-1 px-4 py-6 text-center">
           <dt class="text-primary text-3xl font-semibold tracking-tight">{{ stat.value }}</dt>
@@ -64,18 +68,18 @@
 
   <!-- How it works -->
   <section class="section" id="como-funciona">
-    <p class="section-eyebrow">Sacar turno es simple</p>
-    <h2 class="section-heading mt-2 max-w-xl">Tres pasos y listo</h2>
+    <p appReveal class="section-eyebrow">Sacar turno es simple</p>
+    <h2 appReveal="80" class="section-heading mt-2 max-w-xl">Tres pasos y listo</h2>
     <ol class="mt-8 grid gap-4 md:grid-cols-3">
       @for (step of steps; track step.title; let i = $index) {
-        <li z-card class="relative gap-3 p-5">
+        <li z-card [appReveal]="i * 120" class="relative gap-3 p-5">
           <span class="bg-primary text-primary-foreground flex size-10 items-center justify-center rounded-full text-lg font-semibold">{{ i + 1 }}</span>
           <h3 class="text-lg font-semibold">{{ step.title }}</h3>
           <p class="text-muted-foreground text-sm">{{ step.text }}</p>
         </li>
       }
     </ol>
-    <div class="mt-8 flex">
+    <div appReveal class="mt-8 flex">
       <a z-button [href]="bookingUrl" class="h-12 w-full gap-2 px-6 text-base sm:w-auto">Sacar turno ahora<ng-icon name="lucideArrowRight" /></a>
     </div>
   </section>
@@ -83,15 +87,29 @@
   <!-- Services -->
   <section class="bg-muted/50 border-y" id="tratamientos">
     <div class="section">
-      <p class="section-eyebrow">Tratamientos</p>
-      <h2 class="section-heading mt-2 max-w-xl">Todo lo que tu sonrisa necesita, en un solo lugar</h2>
-      <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        @for (service of services; track service.title) {
-          <article z-card class="gap-3 p-5 transition-shadow hover:shadow-md">
-            <span class="bg-primary/10 text-primary flex size-11 items-center justify-center rounded-xl"><ng-icon [name]="service.icon" class="text-2xl" /></span>
-            <h3 class="text-lg font-semibold">{{ service.title }}</h3>
-            <p class="text-muted-foreground text-sm">{{ service.text }}</p>
-          </article>
+      <p appReveal class="section-eyebrow">Tratamientos</p>
+      <h2 appReveal="80" class="section-heading mt-2 max-w-xl">Todo lo que tu sonrisa necesita, en un solo lugar</h2>
+      <div appReveal="160" class="mt-8 flex h-136 flex-col gap-3 md:h-96 md:flex-row">
+        @for (service of services; track service.title; let i = $index) {
+          <button
+            type="button"
+            class="group bg-card relative flex min-h-0 min-w-0 flex-1 cursor-pointer overflow-hidden rounded-2xl border text-left transition-[flex-grow] duration-500 ease-out data-[active=true]:grow-4 motion-reduce:transition-none"
+            [attr.data-active]="active() === i"
+            [attr.aria-expanded]="active() === i"
+            (mouseenter)="active.set(i)"
+            (focus)="active.set(i)"
+            (click)="active.set(i)"
+          >
+            <app-image-placeholder [label]="service.title" class="absolute inset-0 rounded-none border-0 opacity-0 transition-opacity duration-500 group-data-[active=true]:opacity-100" />
+            <div class="from-background/95 via-background/60 absolute inset-0 bg-linear-to-t to-transparent opacity-0 transition-opacity duration-500 group-data-[active=true]:opacity-100"></div>
+            <div class="relative flex w-full flex-row items-center gap-3 p-4 group-data-[active=true]:flex-col group-data-[active=true]:items-start group-data-[active=true]:justify-end md:flex-col md:items-start md:justify-between md:p-5 md:group-data-[active=true]:justify-end">
+              <span class="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl md:size-11"><ng-icon [name]="service.icon" class="text-2xl" /></span>
+              <div class="flex min-w-0 flex-col gap-1.5">
+                <h3 class="font-semibold md:text-lg md:group-data-[active=false]:rotate-180 md:group-data-[active=false]:[writing-mode:vertical-rl]">{{ service.title }}</h3>
+                <p class="text-muted-foreground hidden max-w-sm text-sm group-data-[active=true]:block">{{ service.text }}</p>
+              </div>
+            </div>
+          </button>
         }
       </div>
     </div>
@@ -99,8 +117,8 @@
 
   <!-- Clinic -->
   <section class="section grid items-center gap-10 md:grid-cols-2 md:gap-14">
-    <app-image-placeholder label="Consultorio" class="aspect-4/3 w-full" />
-    <div class="flex flex-col items-start gap-5">
+    <app-image-placeholder appReveal label="Consultorio" class="aspect-4/3 w-full" />
+    <div appReveal="120" class="flex flex-col items-start gap-5">
       <p class="section-eyebrow">Por qué elegirnos</p>
       <h2 class="section-heading">Atención profesional, con calidez de verdad</h2>
       <p class="section-lead">Un equipo que te escucha, te explica cada paso y se ocupa de que te sientas cómodo desde la primera visita.</p>
@@ -115,11 +133,11 @@
   <!-- Team -->
   <section class="bg-muted/50 border-y" id="equipo">
     <div class="section">
-      <p class="section-eyebrow">Equipo</p>
-      <h2 class="section-heading mt-2 max-w-xl">Profesionales que cuidan de vos</h2>
+      <p appReveal class="section-eyebrow">Equipo</p>
+      <h2 appReveal="80" class="section-heading mt-2 max-w-xl">Profesionales que cuidan de vos</h2>
       <div class="-mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
         @for (member of team; track member.name) {
-          <article z-card class="w-64 shrink-0 snap-center gap-0 overflow-hidden p-0 md:w-auto">
+          <article z-card [appReveal]="$index * 120" class="w-64 shrink-0 snap-center gap-0 overflow-hidden p-0 md:w-auto">
             <app-image-placeholder label="Retrato" class="aspect-square w-full rounded-none border-0 border-b" />
             <div class="flex flex-col gap-0.5 p-4">
               <h3 class="font-semibold">{{ member.name }}</h3>
@@ -133,11 +151,11 @@
 
   <!-- Reviews -->
   <section class="section" id="opiniones">
-    <p class="section-eyebrow">Opiniones</p>
-    <h2 class="section-heading mt-2 max-w-xl">Lo que dicen nuestros pacientes</h2>
+    <p appReveal class="section-eyebrow">Opiniones</p>
+    <h2 appReveal="80" class="section-heading mt-2 max-w-xl">Lo que dicen nuestros pacientes</h2>
     <div class="-mx-5 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0">
       @for (review of reviews; track review.name) {
-        <figure z-card class="w-72 shrink-0 snap-center gap-4 p-5 md:w-auto">
+        <figure z-card [appReveal]="$index * 120" class="w-72 shrink-0 snap-center gap-4 p-5 md:w-auto">
           <span class="text-warning flex" [attr.aria-label]="review.stars + ' de 5 estrellas'">
             @for (s of stars; track s) { <ng-icon name="lucideStar" class="size-4 fill-current" /> }
           </span>
@@ -151,12 +169,12 @@
   <!-- FAQ -->
   <section class="bg-muted/50 border-y" id="preguntas">
     <div class="section grid gap-8 md:grid-cols-[1fr_1.4fr] md:gap-14">
-      <div class="flex flex-col gap-2">
+      <div appReveal class="flex flex-col gap-2">
         <p class="section-eyebrow">Preguntas frecuentes</p>
         <h2 class="section-heading">¿Tenés dudas?</h2>
         <p class="section-lead">Te respondemos las consultas más comunes. Si no encontrás la tuya, escribinos.</p>
       </div>
-      <z-accordion zType="single" class="bg-card w-full rounded-2xl border px-4">
+      <z-accordion appReveal="120" zType="single" class="bg-card w-full rounded-2xl border px-4">
         @for (item of faq; track item.q; let i = $index) {
           <z-accordion-item [zTitle]="item.q" [zValue]="'faq-' + i">{{ item.a }}</z-accordion-item>
         }
@@ -166,7 +184,7 @@
 
   <!-- Contact -->
   <section class="section grid gap-6 md:grid-cols-2 md:gap-10" id="contacto">
-    <div class="flex flex-col gap-5">
+    <div appReveal class="flex flex-col gap-5">
       <div class="flex flex-col gap-2">
         <p class="section-eyebrow">Contacto</p>
         <h2 class="section-heading">Visitanos</h2>
@@ -188,12 +206,12 @@
         <a z-button zType="outline" [href]="whatsappUrl" target="_blank" rel="noopener" class="h-12 gap-2 px-6 text-base"><ng-icon name="lucideMessageCircle" />WhatsApp</a>
       </div>
     </div>
-    <iframe [src]="mapUrl" title="Mapa: Las Heras 2443, Lomas del Mirador" class="bg-muted aspect-4/3 w-full rounded-2xl border md:aspect-auto md:min-h-80" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    <app-clinic-map appReveal="120" [center]="mapCenter" label="Mapa: Las Heras 2443, Lomas del Mirador" class="aspect-4/3 w-full md:aspect-auto md:min-h-80" />
   </section>
 
   <!-- Final call to action -->
   <section class="mx-auto w-full max-w-6xl px-5 pb-14 md:pb-20">
-    <div class="bg-primary text-primary-foreground relative overflow-hidden rounded-3xl px-6 py-12 text-center md:px-12 md:py-16">
+    <div appReveal class="bg-primary text-primary-foreground relative overflow-hidden rounded-3xl px-6 py-12 text-center md:px-12 md:py-16">
       <div class="bg-primary-foreground/10 pointer-events-none absolute -top-16 -left-16 size-56 rounded-full blur-2xl"></div>
       <h2 class="relative mx-auto max-w-xl text-3xl font-semibold tracking-tight text-balance md:text-4xl">Empezá a cuidar tu sonrisa hoy</h2>
       <p class="relative mx-auto mt-3 max-w-md opacity-90">Reservá tu turno online y recibí la confirmación por WhatsApp.</p>

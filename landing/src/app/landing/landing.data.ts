@@ -15,9 +15,8 @@ export const CLINIC = {
   ],
 };
 
-/** Google Maps embed of the clinic (iframe `src` copied from "Compartir > Incorporar un mapa") and the link to open it. */
-export const MAP_EMBED_URL =
-  "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d15096.202459397378!2d-58.54659363726691!3d-34.65906981865468!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x95bcc8622f3e0a03%3A0xa4a2cc9389ac00a5!2sLas%20Heras%202443%2C%20B1752%20Lomas%20del%20Mirador%2C%20Provincia%20de%20Buenos%20Aires!5e0!3m2!1ses!2sar!4v1796619205888!5m2!1ses!2sar";
+/** Clinic location `[longitude, latitude]` for the map, and the link that opens it in Google Maps. */
+export const MAP_CENTER: [number, number] = [-58.54659, -34.65907];
 export const MAP_LINK = "https://www.google.com/maps/search/?api=1&query=Las+Heras+2443+Lomas+del+Mirador";
 
 export const NAV = [

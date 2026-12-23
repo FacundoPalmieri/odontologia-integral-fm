@@ -165,3 +165,59 @@
 @utility section-lead {
   @apply text-muted-foreground text-base text-pretty md:text-lg;
 }
+
+/* Motion: blur + fade on reveal, kinetic words in the hero title. Off with reduced motion. */
+.reveal {
+  opacity: 0;
+  filter: blur(10px);
+  transform: translateY(1rem);
+  transition:
+    opacity 0.7s ease,
+    filter 0.7s ease,
+    transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-visible {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+.word {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateY(0.45em);
+  animation: word-in 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) forwards;
+  animation-delay: calc(var(--i) * 90ms + 150ms);
+}
+@keyframes word-in {
+  to {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .word {
+    opacity: 1;
+    filter: none;
+    transform: none;
+    transition: none;
+    animation: none;
+  }
+}
+
+/* MapLibre controls follow the theme (the library ships them white). */
+.maplibregl-ctrl-group,
+.maplibregl-ctrl-attrib {
+  background: color-mix(in oklab, var(--card) 92%, transparent) !important;
+  color: var(--muted-foreground);
+}
+.maplibregl-ctrl-attrib a {
+  color: inherit !important;
+}
+.dark .maplibregl-ctrl-group button .maplibregl-ctrl-icon,
+.dark .maplibregl-ctrl-attrib-button {
+  filter: invert(1);
+}
