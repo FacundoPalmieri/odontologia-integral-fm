@@ -4,7 +4,7 @@
   } @else if (!users().length) {
     <app-empty-state message="No se encontraron usuarios" description="Probá con otra búsqueda o creá un usuario nuevo." />
   } @else {
-    <table cdk-table appSort [dataSource]="dataSource">
+    <table cdk-table appSort (appSortChange)="sort.emit($event)" [dataSource]="dataSource">
       <ng-container cdkColumnDef="user">
         <th cdk-header-cell *cdkHeaderCellDef appSortHeader>Usuario</th>
         <td cdk-cell *cdkCellDef="let u">
@@ -63,6 +63,6 @@
       <tr cdk-header-row *cdkHeaderRowDef="columns"></tr>
       <tr cdk-row *cdkRowDef="let row; columns: columns" [class.cursor-pointer]="canUpdate()" (click)="canUpdate() && editUser.emit(row)"></tr>
     </table>
-    <app-paginator [pageSizeOptions]="[10, 25, 50]" />
+    <app-paginator [length]="length()" [pageIndex]="pageIndex()" [pageSize]="pageSize()" [pageSizeOptions]="[12, 24, 48]" (page)="page.emit($event)" />
   }
 </div>

@@ -1,8 +1,8 @@
 import { CdkTableModule } from "@angular/cdk/table";
-import { ChangeDetectionStrategy, Component, effect, input, output, ViewChild } from "@angular/core";
+import { ChangeDetectionStrategy, Component, effect, input, output } from "@angular/core";
 import { NgIcon, provideIcons } from "@ng-icons/core";
 import { lucideEllipsis, lucidePencil } from "@ng-icons/lucide";
-import { AppPaginator, AppSort, AppSortHeader, AppTableDataSource } from "@/shared/components/app-table";
+import { AppPaginator, AppSortHeader, AppSort, AppTableDataSource, PageEvent, Sort } from "@/shared/components/app-table";
 import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
 import { ZardBadgeComponent } from "@/shared/components/badge/badge.component";
 import { ZardButtonComponent } from "@/shared/components/button/button.component";
@@ -38,21 +38,17 @@ export class UsersTableComponent {
   readonly users = input.required<UserDto[]>();
   readonly isLoading = input(false);
   readonly canUpdate = input(false);
+  readonly length = input(0);
+  readonly pageIndex = input(0);
+  readonly pageSize = input(12);
   readonly editUser = output<UserDto>();
-
-  @ViewChild(AppPaginator) set paginator(value: AppPaginator) {
-    this.dataSource.paginator = value;
-  }
-  @ViewChild(AppSort) set sort(value: AppSort) {
-    this.dataSource.sort = value;
-  }
+  readonly page = output<PageEvent>();
+  readonly sort = output<Sort>();
 
   readonly columns = ["user", "dni", "roles", "status", "actions"];
   readonly dataSource = new AppTableDataSource<UserDto>();
 
   constructor() {
-    this.dataSource.sortingDataAccessor = (u, column) =>
-      ({ user: `${u.person?.lastName} ${u.person?.firstName}`.toLowerCase(), dni: u.person?.dni ?? "", status: u.enabled ? 1 : 0 })[column] ?? "";
     effect(() => (this.dataSource.data = this.users()));
   }
 

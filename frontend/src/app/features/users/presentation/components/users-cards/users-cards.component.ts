@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, input, output, signal, computed } from "@angular/core";
+import { Component, ChangeDetectionStrategy, input, output } from "@angular/core";
 import { UserDto } from "../../../data/dtos/user.dto";
 import { UserCardComponent } from "../user-card/user-card.component";
 import { SkeletonCardComponent } from "../../../../../shared/components/skeleton-card/skeleton-card.component";
@@ -20,7 +20,7 @@ import { AppPaginator } from "@/shared/components/app-table/app-paginator.compon
             <app-skeleton-card />
           }
         } @else {
-          @for (user of pagedUsers(); track user.id) {
+          @for (user of users(); track user.id) {
             <app-user-card
               [user]="user"
               (editUser)="editUser.emit($event)"
@@ -32,12 +32,13 @@ import { AppPaginator } from "@/shared/components/app-table/app-paginator.compon
       @if (!isLoading()) {
         <app-paginator
           class="mt-2 !border-t-0 !px-0"
-          [length]="users().length"
-          [pageSize]="12"
-          [pageSizeOptions]="[12, 24, 36]"
+          [length]="length()"
+          [pageIndex]="pageIndex()"
+          [pageSize]="pageSize()"
+          [pageSizeOptions]="[12, 24, 48]"
           [showFirstLastButtons]="true"
           aria-label="Seleccionar página de usuarios"
-          (page)="onPage($event)"
+          (page)="page.emit($event)"
         ></app-paginator>
       }
     }
@@ -54,18 +55,9 @@ export class UsersCardsComponent {
   readonly users = input.required<UserDto[]>();
   readonly isLoading = input(false);
   readonly skeletonRows = input<unknown[]>([]);
+  readonly length = input(0);
+  readonly pageIndex = input(0);
+  readonly pageSize = input(12);
   readonly editUser = output<UserDto>();
-
-  private readonly pageIndex = signal(0);
-  private readonly pageSize = signal(12);
-
-  readonly pagedUsers = computed(() => {
-    const start = this.pageIndex() * this.pageSize();
-    return this.users().slice(start, start + this.pageSize());
-  });
-
-  onPage(event: PageEvent) {
-    this.pageIndex.set(event.pageIndex);
-    this.pageSize.set(event.pageSize);
-  }
+  readonly page = output<PageEvent>();
 }

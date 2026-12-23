@@ -1,3 +1,4 @@
+import { FloatingActionComponent } from "@/shared/components/floating-action/floating-action.component";
 import { ZardSkeletonComponent } from "@/shared/components/skeleton/skeleton.component";
 import { Component, OnDestroy, OnInit, inject, signal } from "@angular/core";
 import { Location } from "@angular/common";
@@ -28,6 +29,7 @@ import { lucideCalendarDays, lucideInfo, lucidePlus } from "@ng-icons/lucide";
   templateUrl: "./dentist-availability.component.html",
   standalone: true,
   imports: [
+    FloatingActionComponent,
     ZardSkeletonComponent,
     PageToolbarComponent,
     DayScheduleComponent,

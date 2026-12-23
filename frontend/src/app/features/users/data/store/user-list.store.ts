@@ -42,12 +42,20 @@ export const UserListStore = signalStore(
         patchState(store, { sortBy, sortDirection: direction, pageIndex: 0 });
       },
 
+      setPage(pageIndex: number, pageSize: number): void {
+        patchState(store, { pageIndex, pageSize });
+      },
+
+      setSearch(search: string): void {
+        patchState(store, { search, pageIndex: 0 });
+      },
+
       loadUsers: rxMethod<LoadUsersParams>(
         pipe(
           tap(() => patchState(store, { isLoading: true, error: null })),
 
-          switchMap(({ page, size, sortBy, direction }) =>
-            userService.getAll(page, size, sortBy, direction).pipe(
+          switchMap(({ page, size, sortBy, direction, search }) =>
+            userService.getAll(page, size, sortBy, direction, search).pipe(
               tap(
                 (
                   response: ApiResponseInterface<PagedDataInterface<UserDto[]>>,

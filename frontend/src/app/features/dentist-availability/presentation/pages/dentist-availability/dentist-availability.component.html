@@ -1,12 +1,12 @@
 <app-page-toolbar
   [title]="'Disponibilidad laboral'"
   [showBackButton]="true"
-  [showActionButton]="!isLoading()"
-  [actionButtonDisabled]="!isFormValid()"
   (back)="goBack()"
-  (action)="saveAvailability()"
->
-</app-page-toolbar>
+></app-page-toolbar>
+
+@if (!isLoading()) {
+  <app-floating-action text="Guardar" [disabled]="!isFormValid()" (action)="saveAvailability()" />
+}
 
 @if (isLoading()) {
   <div class="table-card mt-4 divide-y">

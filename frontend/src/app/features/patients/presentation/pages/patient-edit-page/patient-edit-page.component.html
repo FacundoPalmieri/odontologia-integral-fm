@@ -1,4 +1,4 @@
-<div class="flex flex-col h-full">
+<div class="flex flex-col h-full pb-16">
   <app-page-toolbar
     [title]="patientForm.value.person.firstName + ' ' + patientForm.value.person.lastName"
     [description]="patientMeta()"
@@ -192,7 +192,7 @@
                       <div class="contents">
                         <z-field class="w-full">
                           <label z-field-label>Fecha de nacimiento</label>
-                          <z-date-picker zFormat="dd/MM/yyyy" zLocale="es" [maxDate]="maxDate" formControlName="birthDate" [disabled]="!canUpdate()" />
+                          <z-date-picker zCaptionLayout="dropdown" zFormat="dd/MM/yyyy" zLocale="es" [maxDate]="maxDate" formControlName="birthDate" [disabled]="!canUpdate()" />
                           @if (
                             patientForm.get("birthDate")?.hasError("required") &&
                             patientForm.get("birthDate")?.touched
@@ -549,19 +549,9 @@
                     </div>
                   </div>
                 
-                <div class="mt-5 flex justify-end gap-2 border-t pt-4">
-                  @if (canUpdate()) {
-                    <button
-                      z-button
-                      [disabled]="!patientForm.valid || !patientForm.dirty"
-                      (click)="save()"
-                    >
-                      <div class="flex items-center gap-2">
-                        <span>Guardar</span>
-                      </div>
-                    </button>
-                  }
-                </div>
+                @if (canUpdate()) {
+                  <app-floating-action text="Guardar" [disabled]="!patientForm.valid || !patientForm.dirty" (action)="save()" />
+                }
               </div>
             </form>
           </z-card-content>

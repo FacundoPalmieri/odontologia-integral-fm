@@ -1,8 +1,10 @@
-import { Component, inject, effect, DestroyRef, AfterViewInit, OnInit, signal, computed } from "@angular/core";
+import { Component, inject, effect, OnInit, signal } from "@angular/core";
 
 import { FormControl, ReactiveFormsModule } from "@angular/forms";
 import { Router } from "@angular/router";
-import { toSignal } from "@angular/core/rxjs-interop";
+import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+import { debounceTime, distinctUntilChanged } from "rxjs";
+import { PageEvent, Sort } from "@/shared/components/app-table";
 import { NgIcon, provideIcons } from "@ng-icons/core";
 import { lucideLayoutGrid, lucideList, lucidePlus } from "@ng-icons/lucide";
 import { ZardBadgeComponent } from "@/shared/components/badge";
@@ -31,7 +33,7 @@ import { UsersCardsComponent } from "../../components/users-cards/users-cards.co
     UsersCardsComponent,
   ],
 })
-export class UsersListComponent implements OnInit, AfterViewInit {
+export class UsersListComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly accessControlService = inject(AccessControlService);
 
@@ -43,22 +45,9 @@ export class UsersListComponent implements OnInit, AfterViewInit {
   ];
 
   readonly userFilter = new FormControl("");
-  readonly filterValue = toSignal(this.userFilter.valueChanges, {
-    initialValue: "",
-  });
 
-  readonly filteredUsers = computed(() => {
-    const filter = (this.filterValue() ?? "").trim().toLowerCase();
-    const allUsers = this.store.users();
-
-    if (!filter) return allUsers;
-
-    return allUsers.filter((u) => {
-      const term =
-        `${u.username} ${u.person.firstName} ${u.person.lastName} ${u.person.dni} ${u.person.contactEmails?.[0] || ""} ${u.person.contactPhone?.[0]?.phone || ""}`.toLowerCase();
-      return term.includes(filter);
-    });
-  });
+  /** Table column -> backend sort property. */
+  private readonly sortFields: Record<string, string> = { user: "person.lastName", dni: "person.dni", status: "enabled" };
 
   readonly tableSkeletonRows: UserDto[] = Array(5).fill({}) as UserDto[];
   readonly cardsSkeletonRows: UserDto[] = Array(6).fill({}) as UserDto[];
@@ -71,6 +60,10 @@ export class UsersListComponent implements OnInit, AfterViewInit {
   canUpdate = false;
 
   constructor() {
+    this.userFilter.valueChanges.pipe(debounceTime(300), distinctUntilChanged(), takeUntilDestroyed()).subscribe((search) => {
+      this.store.setSearch(search ?? "");
+      this._loadUsers();
+    });
     effect(() => {
       localStorage.setItem("usersViewMode", this.viewMode());
     });
@@ -95,9 +88,14 @@ export class UsersListComponent implements OnInit, AfterViewInit {
     this._loadUsers();
   }
 
-  ngAfterViewInit(): void {
-    // We could bind table sort changes to store if we had a dedicated sort child.
-    // Right now table works locally with paginator/sort.
+  onPage({ pageIndex, pageSize }: PageEvent): void {
+    this.store.setPage(pageIndex, pageSize);
+    this._loadUsers();
+  }
+
+  onSort({ active, direction }: Sort): void {
+    this.store.updateSort(direction ? (this.sortFields[active] ?? "username") : "username", direction || "asc");
+    this._loadUsers();
   }
 
   createUser(): void {
@@ -114,6 +112,7 @@ export class UsersListComponent implements OnInit, AfterViewInit {
       size: this.store.pageSize(),
       sortBy: this.store.sortBy(),
       direction: this.store.sortDirection() as "asc" | "desc",
+      search: this.store.search(),
     });
   }
 }

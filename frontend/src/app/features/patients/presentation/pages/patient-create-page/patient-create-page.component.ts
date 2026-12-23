@@ -1,3 +1,4 @@
+import { FloatingActionComponent } from "@/shared/components/floating-action/floating-action.component";
 import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
 import { Component, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild } from "@angular/core";
 import { PageToolbarComponent } from "../../../../../shared/components/page-toolbar/page-toolbar.component";
@@ -30,7 +31,7 @@ import { lucideBuilding, lucideCircleUser, lucideCircleX, lucideCross, lucideIdC
   selector: "app-patient-create-page",
   templateUrl: "./patient-create-page.component.html",
   standalone: true,
-  imports: [
+  imports: [FloatingActionComponent, 
     ZardAvatarComponent,
     PageToolbarComponent,
     ReactiveFormsModule,

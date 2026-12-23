@@ -1,16 +1,5 @@
 @if (!readOnly) {
-<div class="fixed bottom-8 right-8 z-[99]">
-  <button
-    z-button zSize="lg"
-    (click)="finishConsultation()"
-    class="!shadow-2xl !bg-primary !text-[var(--primary-foreground)] font-semibold text-base"
-  >
-    <span class="flex items-center gap-2">
-      <ng-icon name="lucideCircleCheck" />
-      Finalizar consulta
-    </span>
-  </button>
-</div>
+<app-floating-action text="Finalizar consulta" icon="lucideCircleCheck" (action)="finishConsultation()" />
 }
 
 <div class="flex flex-col gap-4 pb-16">

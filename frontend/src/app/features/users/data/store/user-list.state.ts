@@ -6,6 +6,7 @@ export interface UserListState {
   totalElements: number;
   pageIndex: number;
   pageSize: number;
+  search: string;
   sortBy: string;
   sortDirection: string;
   isLoading: boolean;
@@ -16,7 +17,8 @@ export const initialUserListState: UserListState = {
   users: [],
   totalElements: 0,
   pageIndex: 0,
-  pageSize: 1000, // TODO: change to 5 when backend accepts server-side search
+  pageSize: 12,
+  search: "",
   sortBy: "username",
   sortDirection: "asc",
   isLoading: false,

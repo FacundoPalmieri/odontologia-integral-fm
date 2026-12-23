@@ -1,3 +1,4 @@
+import { FloatingActionComponent } from "@/shared/components/floating-action/floating-action.component";
 import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
 import { Component, effect, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild } from "@angular/core";
 import { PageToolbarComponent } from "../../../../../shared/components/page-toolbar/page-toolbar.component";
@@ -48,7 +49,7 @@ const CONSULTATION_STATUS: Record<string, string> = {
   viewProviders: [provideIcons({ lucideBuilding, lucideCircleUser, lucideCircleX, lucideCross, lucideFileSearch, lucideFileUp, lucideIdCard, lucideMail, lucideMap, lucideMapPin, lucidePencil, lucidePhone, lucidePlus, lucideTrash2, lucideTriangleAlert, lucideUserRound, lucideVenusAndMars })],
   selector: "app-patient-edit-page",
   templateUrl: "./patient-edit-page.component.html",
-  imports: [
+  imports: [FloatingActionComponent, 
     ZardAvatarComponent,
     EmptyStateComponent,
     CommonModule,

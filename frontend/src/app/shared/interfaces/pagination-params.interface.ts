@@ -3,4 +3,6 @@ export interface PaginationParamsInterface {
   size?: number;
   sortBy?: string;
   direction?: "asc" | "desc";
+  /** Free text matched by the backend (name, username, DNI...). */
+  search?: string;
 }

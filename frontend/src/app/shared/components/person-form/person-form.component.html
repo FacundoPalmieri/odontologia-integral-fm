@@ -57,7 +57,7 @@
     <div class="contents">
       <z-field class="w-full">
         <label z-field-label>Fecha de nacimiento</label>
-        <z-date-picker zFormat="dd/MM/yyyy" zLocale="es" [maxDate]="maxDate" formControlName="birthDate" />
+        <z-date-picker zCaptionLayout="dropdown" zFormat="dd/MM/yyyy" zLocale="es" [maxDate]="maxDate" formControlName="birthDate" />
         @if(personForm.get('birthDate')?.hasError('required') &&
         personForm.get('birthDate')?.touched){
         <z-field-error>Campo requerido</z-field-error>

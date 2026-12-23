@@ -1,14 +1,11 @@
-<div class="flex flex-col h-full">
+<div class="flex flex-col h-full pb-16">
   <app-page-toolbar
     [title]="'Nuevo usuario'"
     [showBackButton]="true"
     (back)="goBack()"
-    [showActionButton]="true"
-    [actionButtonDisabled]="!userForm.valid"
-    [actionButtonIcon]="'user-plus'"
-    [actionButtonText]="'Crear'"
-    (action)="create()"
   ></app-page-toolbar>
+
+  <app-floating-action text="Crear usuario" icon="plus" [disabled]="!userForm.valid" (action)="create()" />
 
   <div class="mt-4">
     <form [formGroup]="userForm" class="w-full">
@@ -235,7 +232,7 @@
                     <div class="contents">
                       <z-field class="w-full">
                         <label z-field-label>Fecha de nacimiento</label>
-                        <z-date-picker zFormat="dd/MM/yyyy" zLocale="es" [maxDate]="maxDate" formControlName="birthDate" />
+                        <z-date-picker zCaptionLayout="dropdown" zFormat="dd/MM/yyyy" zLocale="es" [maxDate]="maxDate" formControlName="birthDate" />
                         @if (
                           userForm
                             .get("person.birthDate")

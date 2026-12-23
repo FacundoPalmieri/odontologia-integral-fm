@@ -39,12 +39,14 @@ export class UserService {
     size: number = 100,
     sortBy: string = "username",
     direction: string = "asc",
+    search: string = "",
   ): Observable<ApiResponseInterface<PagedDataInterface<UserDto[]>>> {
-    const params = new HttpParams()
+    let params = new HttpParams()
       .set("page", page.toString())
       .set("size", size.toString())
       .set("sortBy", sortBy)
       .set("direction", direction);
+    if (search.trim()) params = params.set("search", search.trim());
 
     return this.http.get<ApiResponseInterface<PagedDataInterface<UserDto[]>>>(
       `${this.apiUrl}/user/all`,

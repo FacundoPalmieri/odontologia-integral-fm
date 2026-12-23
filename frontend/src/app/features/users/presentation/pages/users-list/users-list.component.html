@@ -18,9 +18,9 @@
 
   @if (canRead) {
     @if (viewMode() === "table") {
-      <app-users-table [users]="filteredUsers()" [isLoading]="store.isLoading()" [canUpdate]="canUpdate" (editUser)="editUser($event)" />
+      <app-users-table [users]="store.users()" [length]="store.totalElements()" [pageIndex]="store.pageIndex()" [pageSize]="store.pageSize()" [isLoading]="store.isLoading()" [canUpdate]="canUpdate" (editUser)="editUser($event)" (page)="onPage($event)" (sort)="onSort($event)" />
     } @else {
-      <app-users-cards [users]="filteredUsers()" [isLoading]="store.isLoading()" [skeletonRows]="cardsSkeletonRows" (editUser)="editUser($event)" />
+      <app-users-cards [users]="store.users()" [length]="store.totalElements()" [pageIndex]="store.pageIndex()" [pageSize]="store.pageSize()" [isLoading]="store.isLoading()" [skeletonRows]="cardsSkeletonRows" (editUser)="editUser($event)" (page)="onPage($event)" />
     }
   } @else {
     <app-empty-state message="No tenés permisos para acceder a este recurso." />

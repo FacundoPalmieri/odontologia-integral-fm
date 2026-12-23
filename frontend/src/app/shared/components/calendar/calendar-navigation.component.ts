@@ -21,17 +21,19 @@ import {
   calendarCaptionVariants,
   calendarDropdownRootVariants,
   calendarDropdownsVariants,
-  calendarDropdownVariants,
   calendarNavButtonVariants,
   calendarNavSpacerVariants,
   calendarNavVariants,
 } from './calendar.variants';
+import { ZardDropdownImports } from '@/shared/components/dropdown/dropdown.imports';
 import { ZardButtonComponent } from '@/shared/components/button/button.component';
 import type { ZardButtonTypeVariants } from '@/shared/components/button/button.variants';
 
+const captionTrigger = 'h-7 ps-2 pe-1.5 flex items-center gap-1 text-sm cursor-pointer hover:bg-accent focus-visible:outline-none';
+
 @Component({
   selector: 'z-calendar-navigation',
-  imports: [ZardButtonComponent, NgIcon],
+  imports: [ZardButtonComponent, NgIcon, ...ZardDropdownImports],
   template: `
     <div [class]="navClasses()">
       @if (zShowPreviousButton()) {
@@ -73,49 +75,29 @@ import type { ZardButtonTypeVariants } from '@/shared/components/button/button.v
       } @else {
         <div [class]="dropdownsClasses()">
           @if (showMonthDropdown()) {
-            <!--
-              A native select sits invisible on top of the label, exactly like the shadcn
-              calendar: the browser owns the popup, the span owns the looks.
-            -->
-            <div data-slot="calendar-dropdown-root" [class]="dropdownRootClasses()">
-              <select
-                [class]="dropdownClasses()"
-                [disabled]="disabled()"
-                (change)="onMonthChange($event)"
-                [attr.aria-label]="labels().chooseMonth ?? 'Choose the month'"
-              >
-                @for (month of months(); track month; let monthIndex = $index) {
-                  <option [value]="monthIndex" [selected]="monthIndex === selectedMonthIndex()">{{ month }}</option>
-                }
-              </select>
-
-              <span [class]="captionLabelClasses()" aria-hidden="true">
-                {{ currentMonthName() }}
-                <ng-icon name="lucideChevronDown" class="text-muted-foreground size-3.5!" />
-              </span>
-            </div>
+            <button type="button" [class]="triggerClasses()" [disabled]="disabled()" z-dropdown [zDropdownMenu]="monthMenu" [attr.aria-label]="labels().chooseMonth ?? 'Choose the month'">
+              {{ currentMonthName() }}
+              <ng-icon name="lucideChevronDown" class="text-muted-foreground size-3.5!" />
+            </button>
+            <z-dropdown-menu-content #monthMenu="zDropdownMenuContent" class="max-h-56 overflow-y-auto">
+              @for (month of months(); track month; let monthIndex = $index) {
+                <button type="button" z-dropdown-menu-item (click)="monthChange.emit(monthIndex.toString())">{{ month }}</button>
+              }
+            </z-dropdown-menu-content>
           } @else {
             <span [class]="captionLabelClasses()">{{ longMonthName() }}</span>
           }
 
           @if (showYearDropdown()) {
-            <div data-slot="calendar-dropdown-root" [class]="dropdownRootClasses()">
-              <select
-                [class]="dropdownClasses()"
-                [disabled]="disabled()"
-                (change)="onYearChange($event)"
-                [attr.aria-label]="labels().chooseYear ?? 'Choose the year'"
-              >
-                @for (year of availableYears(); track year) {
-                  <option [value]="year" [selected]="year.toString() === currentYear()">{{ year }}</option>
-                }
-              </select>
-
-              <span [class]="captionLabelClasses()" aria-hidden="true">
-                {{ currentYear() }}
-                <ng-icon name="lucideChevronDown" class="text-muted-foreground size-3.5!" />
-              </span>
-            </div>
+            <button type="button" [class]="triggerClasses()" [disabled]="disabled()" z-dropdown [zDropdownMenu]="yearMenu" [attr.aria-label]="labels().chooseYear ?? 'Choose the year'">
+              {{ currentYear() }}
+              <ng-icon name="lucideChevronDown" class="text-muted-foreground size-3.5!" />
+            </button>
+            <z-dropdown-menu-content #yearMenu="zDropdownMenuContent" class="max-h-56 overflow-y-auto">
+              @for (year of availableYears(); track year) {
+                <button type="button" z-dropdown-menu-item (click)="yearChange.emit(year.toString())">{{ year }}</button>
+              }
+            </z-dropdown-menu-content>
           } @else {
             <span [class]="captionLabelClasses()">{{ currentYear() }}</span>
           }
@@ -162,8 +144,7 @@ export class ZardCalendarNavigationComponent {
   protected readonly navSpacerClasses = computed(() => mergeClasses(calendarNavSpacerVariants()));
   protected readonly captionClasses = computed(() => mergeClasses(calendarCaptionVariants()));
   protected readonly dropdownsClasses = computed(() => mergeClasses(calendarDropdownsVariants()));
-  protected readonly dropdownRootClasses = computed(() => mergeClasses(calendarDropdownRootVariants()));
-  protected readonly dropdownClasses = computed(() => mergeClasses(calendarDropdownVariants()));
+  protected readonly triggerClasses = computed(() => mergeClasses(calendarDropdownRootVariants(), captionTrigger));
   protected readonly captionLabelClasses = computed(() =>
     mergeClasses(calendarCaptionLabelVariants({ layout: this.zCaptionLayout() === 'label' ? 'label' : 'dropdown' })),
   );
@@ -179,10 +160,10 @@ export class ZardCalendarNavigationComponent {
   });
 
   protected readonly availableYears = computed(() => {
-    const minYear = this.minDate()?.getFullYear() ?? new Date().getFullYear() - 10;
+    const minYear = this.minDate()?.getFullYear() ?? new Date().getFullYear() - 110;
     const maxYear = this.maxDate()?.getFullYear() ?? new Date().getFullYear() + 10;
     const years = [];
-    for (let i = minYear; i <= maxYear; i++) {
+    for (let i = maxYear; i >= minYear; i--) {
       years.push(i);
     }
     return years;
@@ -249,11 +230,4 @@ export class ZardCalendarNavigationComponent {
     this.nextMonth.emit();
   }
 
-  protected onMonthChange(event: Event): void {
-    this.monthChange.emit((event.target as HTMLSelectElement).value);
-  }
-
-  protected onYearChange(event: Event): void {
-    this.yearChange.emit((event.target as HTMLSelectElement).value);
-  }
 }

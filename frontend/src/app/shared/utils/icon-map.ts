@@ -41,6 +41,7 @@ export const ICON_MAP: Record<string, string> = {
   "circle-filled": "lucideCircle",
   "circle-x": "lucideCircleX",
   "clock": "lucideClock",
+  "clock-cog": "lucideClock",
   "clock-edit": "lucideClock",
   "copy": "lucideCopy",
   "credit-card": "lucideCreditCard",

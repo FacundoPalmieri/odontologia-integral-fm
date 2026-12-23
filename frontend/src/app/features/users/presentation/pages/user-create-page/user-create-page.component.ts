@@ -1,3 +1,4 @@
+import { FloatingActionComponent } from "@/shared/components/floating-action/floating-action.component";
 import { ZardAvatarComponent } from "@/shared/components/avatar/avatar.component";
 import { Component, ElementRef, inject, OnDestroy, OnInit, signal, ViewChild } from "@angular/core";
 import { PageToolbarComponent } from "../../../../../shared/components/page-toolbar/page-toolbar.component";
@@ -29,7 +30,7 @@ import { lucideAward, lucideBuilding, lucideCircleUser, lucideEye, lucideEyeOff,
   selector: "app-user-create-page",
   templateUrl: "./user-create-page.component.html",
   standalone: true,
-  imports: [
+  imports: [FloatingActionComponent, 
     ZardAvatarComponent,
     PageToolbarComponent,
     ReactiveFormsModule,

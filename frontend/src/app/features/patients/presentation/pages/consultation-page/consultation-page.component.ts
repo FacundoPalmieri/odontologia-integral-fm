@@ -1,3 +1,4 @@
+import { FloatingActionComponent } from "@/shared/components/floating-action/floating-action.component";
 import { Component, ChangeDetectionStrategy, signal, computed, inject, OnInit } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { forkJoin } from "rxjs";
@@ -48,7 +49,7 @@ import { lucideChevronDown, lucideCircleCheck, lucideMaximize } from "@ng-icons/
   selector: "app-consultation-page",
   templateUrl: "./consultation-page.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [
+  imports: [FloatingActionComponent, 
     OdontogramComponent,
     ConsultationPatientHeaderComponent,
     PrestationTableComponent,

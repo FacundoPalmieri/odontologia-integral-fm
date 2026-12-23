@@ -12,7 +12,7 @@
           <z-dropdown-menu-content #groupMenu="zDropdownMenuContent" zSide="right" zAlign="start" class="w-48">
             <z-dropdown-menu-label>{{ item.label }}</z-dropdown-menu-label>
             @for (child of item.children; track child.label) {
-              <a z-dropdown-menu-item [routerLink]="child.route">{{ child.label }}</a>
+              <a z-dropdown-menu-item [routerLink]="child.route"><ng-icon [name]="icon(child.icon)" />{{ child.label }}</a>
             }
           </z-dropdown-menu-content>
         </li>
@@ -29,6 +29,7 @@
               @for (child of item.children; track child.label) {
                 <li z-sidebar-menu-sub-item>
                   <a z-sidebar-menu-sub-button [routerLink]="child.route" routerLinkActive #childActive="routerLinkActive" [zActive]="childActive.isActive">
+                    <ng-icon [name]="icon(child.icon)" />
                     <span>{{ child.label }}</span>
                   </a>
                 </li>
