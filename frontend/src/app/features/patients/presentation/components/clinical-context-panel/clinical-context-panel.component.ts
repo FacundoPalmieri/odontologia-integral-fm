@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from "@angular/core";
-import { CardIconTitleComponent } from "../../../../../shared/components/card-icon-title/card-icon-title.component";
 import { EmptyStateComponent } from "../../../../../shared/components/empty-state/empty-state.component";
 import { ClinicalContextResponse, PrestationInstanceContext, StepContext } from "../../../data/interfaces/clinical-context.interface";
 import { PrestationInstanceItem, StepItem } from "../../../data/interfaces/consultation-instance.interface";
@@ -8,7 +7,6 @@ import { scopeLabel } from "../../../utils/scope-label";
 import { canActOn } from "../../../utils/specialty";
 import { STEP_STATUS_LABEL, isResolved, stepDotClass } from "../../../utils/step-status";
 import { ZardButtonComponent } from "@/shared/components/button/button.component";
-import { ZardCardImports } from "@/shared/components/card/card.imports";
 import { ZardFieldImports } from "@/shared/components/field/field.imports";
 import { ZardSelectImports } from "@/shared/components/select/select.imports";
 
@@ -19,7 +17,7 @@ const nextOptions = (step: StepContext): StepStatusEnum[] =>
     : [StepStatusEnum.IN_PROGRESS, StepStatusEnum.FINISHED, ...(step.required ? [] : [StepStatusEnum.OMITTED])];
 
 /**
- * Prestations the patient has in progress, with their steps. The user advances steps or cancels the rest of a prestation;
+ * Section of the prestations card with what the patient has in progress from earlier consultations, with its steps. The user advances steps or cancels the rest of a prestation;
  * the result goes out as `prestation[]` items (`id` + steps) for the consultation request.
  */
 @Component({
@@ -27,10 +25,8 @@ const nextOptions = (step: StepContext): StepStatusEnum[] =>
   templateUrl: "./clinical-context-panel.component.html",
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CardIconTitleComponent,
     EmptyStateComponent,
     ...ZardSelectImports,
-    ...ZardCardImports,
     ...ZardFieldImports,
     ZardButtonComponent,
   ],

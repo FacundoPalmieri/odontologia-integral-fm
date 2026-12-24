@@ -68,6 +68,22 @@
     ></i-tabler>
     }
   </div>
+  } @else if(treatment.name === TreatmentEnum.SURCO_PROFUNDO){
+  <!-- Gum side, shifted to the corner so it does not sit on TC (top) or IM (bottom) -->
+  <div
+    class="absolute left-[85%] transform -translate-x-1/2 flex items-center justify-center scale-125 z-30"
+    [class]="isUpper ? 'top-0 -translate-y-4' : 'bottom-0 translate-y-4'"
+  >
+    @for(icon of getTreatmentIcons(treatment); track $index){
+    <i-tabler
+      [name]="icon"
+      [style.color]="conditionColor(treatment.treatmentType)"
+      [ngClass]="
+        calculateMargin($index, getTreatmentIcons(treatment).length)
+      "
+    ></i-tabler>
+    }
+  </div>
   } @else if(treatment.name === TreatmentEnum.PROTESIS_REMOVIBLES){
   <svg
     class="absolute z-20 h-2 overflow-visible"

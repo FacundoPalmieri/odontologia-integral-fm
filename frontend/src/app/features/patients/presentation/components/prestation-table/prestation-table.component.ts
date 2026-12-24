@@ -27,6 +27,7 @@ export interface PrestationRow {
   removeIndex?: number;
 }
 
+/** Single prestations card: this consultation's new prestations, followed by the projected in-progress section. */
 @Component({
   viewProviders: [provideIcons({ lucideCircleX, lucidePlus })],
   selector: "app-prestation-table",
@@ -45,6 +46,8 @@ export interface PrestationRow {
 })
 export class PrestationTableComponent {
   rows = input<PrestationRow[]>([]);
+  /** Clinical-state view: only what is in progress (the projected section), nothing to add. */
+  readonly = input(false);
   addTreatment = output<void>();
   remove = output<number>();
 

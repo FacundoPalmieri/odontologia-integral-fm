@@ -4,12 +4,14 @@ import { EmptyStateComponent } from "../../../../../shared/components/empty-stat
 import { TreatmentInstanceContext } from "../../../data/interfaces/clinical-context.interface";
 import { scopeLabel } from "../../../utils/scope-label";
 import { canActOn } from "../../../utils/specialty";
+import { DraftTreatmentRow } from "../../../utils/draft-treatments";
 import { conditionColor, conditionLabel } from "../../../../odontogram/utils/treatment-condition";
 import { TreatmentConditionEnum } from "../../../../odontogram/utils/enums/treatment.enum";
 import { ZardButtonComponent } from "@/shared/components/button/button.component";
 import { ZardCardImports } from "@/shared/components/card/card.imports";
 import { ZardDropdownImports } from "@/shared/components/dropdown/dropdown.imports";
 import { NgIcon, provideIcons } from "@ng-icons/core";
+import { NgTemplateOutlet } from "@angular/common";
 import { CdkTableModule } from "@angular/cdk/table";
 import { APP_TABLE_STYLE } from "@/shared/components/app-table/app-table-style";
 import { lucideEllipsis, lucideListPlus, lucideRepeat, lucideUndo2, lucideX } from "@ng-icons/lucide";
@@ -34,6 +36,7 @@ export type TreatmentClosure = TreatmentConditionEnum.REPLACED | TreatmentCondit
     ZardButtonComponent,
     NgIcon,
     CdkTableModule,
+    NgTemplateOutlet,
     ...APP_TABLE_STYLE,
   ],
 })
@@ -46,12 +49,25 @@ export class TreatmentsTableComponent {
   /** Ids of the treatments that already have a new prestation in this consultation. */
   readonly started = input<ReadonlySet<number>>(new Set());
 
+  /** Treatments added in this consultation (not saved yet). */
+  readonly drafts = input<DraftTreatmentRow[]>([]);
+
   /** Clinical-state view: no actions column. */
   readonly readonly = input(false);
   readonly startPrestation = output<TreatmentInstanceContext>();
   readonly close = output<{ id: number; closure: TreatmentClosure | null }>();
 
-  readonly displayedColumns = computed(() => (this.readonly() ? ["label", "scope", "condition"] : ["label", "scope", "condition", "actions"]));
+  readonly savedColumns = computed(() => (this.readonly() ? ["label", "scope", "condition"] : ["label", "scope", "condition", "actions"]));
+  readonly draftColumns = ["label", "scope", "condition"];
+  /** A new treatment with a prestation takes its condition from it; otherwise it keeps the one chosen. */
+  readonly draftRows = computed(() =>
+    this.drafts().map(({ treatment: t, scopeLabel }) => ({
+      label: t.label,
+      scopeText: scopeLabel,
+      treatmentCondition: t.prestations?.length ? TreatmentConditionEnum.IN_PROGRESS : t.treatmentType,
+    })),
+  );
+  readonly showDrafts = computed(() => !this.readonly() && this.drafts().length > 0);
   readonly scopeLabel = scopeLabel;
   readonly conditionLabel = conditionLabel;
   readonly conditionColor = conditionColor;

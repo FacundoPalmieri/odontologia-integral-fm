@@ -1,15 +1,9 @@
-<z-card class="w-full">
-  <z-card-header>
-    <app-card-icon-title
-      [title]="'Prestaciones en curso'"
-      [subtitle]="readonly() ? 'Estado de los pasos' : 'Avanzá los pasos o cancelá lo que falta'"
-      [icon]="'report-search'"
-      [backgroundColor]="'purple'"
-    />
-  </z-card-header>
-
-  <z-card-content>
-    <div class="flex flex-col gap-6 p-4">
+@if (!isEmpty() || readonly()) {
+  <div class="flex flex-col gap-4 px-4 pb-4">
+    @if (!readonly()) {
+      <span class="section-label">En curso de consultas anteriores</span>
+    }
+    <div class="flex flex-col gap-6">
       @if (isEmpty()) {
         <app-empty-state [message]="'El paciente no tiene prestaciones en curso.'" />
       } @else {
@@ -56,5 +50,5 @@
         }
       }
     </div>
-  </z-card-content>
-</z-card>
+  </div>
+}

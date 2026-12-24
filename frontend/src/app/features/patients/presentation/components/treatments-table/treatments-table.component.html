@@ -2,36 +2,52 @@
   <z-card-header>
     <app-card-icon-title
       [title]="'Tratamientos'"
-      [subtitle]="'Diagnósticos abiertos del paciente'"
+      [subtitle]="readonly() ? 'Diagnósticos abiertos del paciente' : 'Lo que cargás en esta consulta y lo que el paciente tiene abierto'"
       [icon]="'report-search'"
       [backgroundColor]="'purple'"
     />
   </z-card-header>
 
   <z-card-content>
-    @if (!treatments().length) {
+    @if (!treatments().length && !showDrafts()) {
       <app-empty-state [message]="'El paciente no tiene tratamientos abiertos'" />
     } @else {
+      <div class="flex flex-col gap-4">
+        @if (showDrafts()) {
+          <div class="flex flex-col gap-2">
+            <span class="section-label px-2">En esta consulta</span>
+            <ng-container *ngTemplateOutlet="grid; context: { rows: draftRows(), columns: draftColumns }" />
+          </div>
+        }
+        @if (treatments().length) {
+          <div class="flex flex-col gap-2">
+            @if (showDrafts()) {
+              <span class="section-label px-2">Abiertos del paciente</span>
+            }
+            <ng-container *ngTemplateOutlet="grid; context: { rows: treatments(), columns: savedColumns() }" />
+          </div>
+        }
+      </div>
+    }
+
+    <ng-template #grid let-rows="rows" let-columns="columns">
       <div class="overflow-x-auto">
-        <table cdk-table  [dataSource]="treatments()" class="w-full">
+        <table cdk-table [dataSource]="rows" class="w-full table-fixed">
           <ng-container cdkColumnDef="label">
-            <th cdk-header-cell   *cdkHeaderCellDef>Tratamiento</th>
-            <td cdk-cell   *cdkCellDef="let row">{{ row.label }}</td>
+            <th cdk-header-cell *cdkHeaderCellDef class="w-[34%]">Tratamiento</th>
+            <td cdk-cell *cdkCellDef="let row">{{ row.label }}</td>
           </ng-container>
 
           <ng-container cdkColumnDef="scope">
-            <th cdk-header-cell   *cdkHeaderCellDef>Ubicación</th>
-            <td cdk-cell   *cdkCellDef="let row">{{ scopeLabel(row.scope) }}</td>
+            <th cdk-header-cell *cdkHeaderCellDef class="w-[24%]">Ubicación</th>
+            <td cdk-cell *cdkCellDef="let row">{{ row.scopeText ?? scopeLabel(row.scope) }}</td>
           </ng-container>
 
           <ng-container cdkColumnDef="condition">
-            <th cdk-header-cell   *cdkHeaderCellDef>Estado</th>
-            <td cdk-cell   *cdkCellDef="let row">
+            <th cdk-header-cell *cdkHeaderCellDef>Estado</th>
+            <td cdk-cell *cdkCellDef="let row">
               <div class="flex items-center gap-2">
-                <span
-                  class="inline-block w-3.5 h-3.5 rounded-full"
-                  [style.background-color]="conditionColor(row.treatmentCondition)"
-                ></span>
+                <span class="inline-block h-3.5 w-3.5 rounded-full" [style.background-color]="conditionColor(row.treatmentCondition)"></span>
                 <span>{{ conditionLabel(row.treatmentCondition) }}</span>
               </div>
             </td>
@@ -67,10 +83,10 @@
             </td>
           </ng-container>
 
-          <tr cdk-header-row   *cdkHeaderRowDef="displayedColumns()"></tr>
-          <tr cdk-row   *cdkRowDef="let row; columns: displayedColumns()"></tr>
+          <tr cdk-header-row *cdkHeaderRowDef="columns"></tr>
+          <tr cdk-row *cdkRowDef="let row; columns: columns"></tr>
         </table>
       </div>
-    }
+    </ng-template>
   </z-card-content>
 </z-card>

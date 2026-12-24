@@ -5,19 +5,23 @@
       [icon]="'bandage'"
       [backgroundColor]="'red'"
     ></app-card-icon-title>
-    <z-card-action>
-      <button z-button zType="ghost" (click)="addTreatment.emit()">
-        <ng-icon name="lucidePlus" />
-        Añadir prestación
-      </button>
-    </z-card-action>
+    @if (!readonly()) {
+      <z-card-action>
+        <button z-button zType="ghost" (click)="addTreatment.emit()">
+          <ng-icon name="lucidePlus" />
+          Añadir prestación
+        </button>
+      </z-card-action>
+    }
   </z-card-header>
 
   <z-card-content>
-    @if (rows().length === 0) {
-      <app-empty-state [message]="'No se encontraron prestaciones registradas'"></app-empty-state>
-    } @else {
+    @if (!readonly()) {
+      @if (rows().length === 0) {
+        <app-empty-state [message]="'Todavía no cargaste prestaciones en esta consulta'"></app-empty-state>
+      } @else {
       <div class="flex flex-col gap-4 p-4">
+        <span class="section-label">En esta consulta</span>
         @for (row of rows(); track $index) {
           <div class="flex flex-col gap-1">
             <div class="flex flex-wrap items-center gap-x-3">
@@ -48,6 +52,8 @@
           </div>
         }
       </div>
+      }
     }
+    <ng-content />
   </z-card-content>
 </z-card>

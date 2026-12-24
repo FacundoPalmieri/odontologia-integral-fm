@@ -45,6 +45,7 @@
   <!-- Treatments the patient has open -->
   <app-treatments-table
     [treatments]="clinicalContext()?.treatmentInstances ?? []"
+    [drafts]="draftTreatmentRows()"
     [specialty]="mySpecialty()"
     [closures]="closures()"
     [started]="started()"
@@ -53,17 +54,17 @@
     (close)="closeTreatment($event)"
   />
 
-  <!-- Open prestations with their steps (temporary, until the prestations table is built) -->
-  <app-clinical-context-panel [context]="clinicalContext()" [specialty]="mySpecialty()" [readonly]="readOnly" (advances)="advances.set($event)" />
-
-  @if (!readOnly) {
-  <!-- Treatments Table -->
+  <!-- Prestations: new in this consultation, plus the ones in progress from earlier ones -->
   <app-prestation-table
     [rows]="prestationRows()"
+    [readonly]="readOnly"
     (addTreatment)="openAddPrestationDialog()"
     (remove)="removeStandalone($event)"
-  />
+  >
+    <app-clinical-context-panel [context]="clinicalContext()" [specialty]="mySpecialty()" [readonly]="readOnly" (advances)="advances.set($event)" />
+  </app-prestation-table>
 
+  @if (!readOnly) {
   <!-- Observations -->
   <app-consultation-observations-panel
     [control]="observationsControl"

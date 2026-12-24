@@ -20,9 +20,7 @@ import { ProsthesesStore } from "../../../data/store/prostheses.store";
 import { CurrentPromotionsStore } from "../../../data/store/current-promotions.store";
 import { buildConsultationInstanceRequest } from "../../../utils/build-consultation-instance-request";
 import { scopeLabel } from "../../../utils/scope-label";
-import { selectionLabel } from "../../../../odontogram/utils/odontogram-selection";
-import { ToothFaceEnum } from "../../../../odontogram/utils/enums/tooth-face.enum";
-import { ToothInterface } from "../../../../odontogram/data/interfaces/tooth.interface";
+import { draftTreatments } from "../../../utils/draft-treatments";
 import { StandalonePrestation } from "../../../data/interfaces/consultation-draft.interface";
 import { ClinicalContextPanelComponent } from "../../components/clinical-context-panel/clinical-context-panel.component";
 import { ClinicalContextResponse, TreatmentInstanceContext } from "../../../data/interfaces/clinical-context.interface";
@@ -131,27 +129,15 @@ export class ConsultationPageComponent implements OnInit {
   /** Steps advanced on prestations already in progress. */
   readonly advances = signal<PrestationInstanceItem[]>([]);
 
-  /** Prestations hanging from the odontogram's new treatments, one row per face when the treatment is by face. */
-  /** Prestations of the new treatments; a treatment over several teeth sits on each of them, so it is taken once. */
-  private readonly attachedRows = computed<PrestationRow[]>(() => {
-    const seen = new Set<string>();
-    return (Object.values(this.odontogram()).flat() as ToothInterface[]).flatMap((tooth) =>
-        (tooth.treatments ?? [])
-          .filter((t) => !t.instanceId && t.prestations?.length && !(t.teeth?.length && t.draftId && (seen.has(t.draftId) || !seen.add(t.draftId))))
-          .flatMap((t) => {
-            const places = t.bridgeStart
-              ? [`T${t.bridgeStart} – T${t.bridgeEnd}`]
-              : t.teeth?.length
-                ? [t.teeth.map((n) => `T${n}`).join(", ")]
-                : t.faces?.length
-                ? t.faces.map((f) => selectionLabel({ tooth: tooth.number, face: f as ToothFaceEnum }))
-                : [`T${tooth.number}`];
-            return places.flatMap((scopeLabel) =>
-              t.prestations!.map((p) => ({ label: p.label, treatmentLabel: t.label, scopeLabel, price: p.price, discount: p.discount, steps: p.steps })),
-            );
-          }),
-      );
-  });
+  /** New treatments of this consultation, listed next to the ones the patient already has open. */
+  readonly draftTreatmentRows = computed(() => draftTreatments(this.odontogram()));
+
+  /** Prestations of the new treatments, one row per location. */
+  private readonly attachedRows = computed<PrestationRow[]>(() =>
+    this.draftTreatmentRows().flatMap(({ treatment: t, scopeLabel }) =>
+      (t.prestations ?? []).map((p) => ({ label: p.label, treatmentLabel: t.label, scopeLabel, price: p.price, discount: p.discount, steps: p.steps })),
+    ),
+  );
 
   readonly prestationRows = computed<PrestationRow[]>(() => [
     ...this.attachedRows(),
